@@ -4,7 +4,7 @@ A browser app that turns a smart trainer with a single rear sprocket (a Van Ryse
 
 You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand.
 
-> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The real Bluetooth link and FIT export are not written yet, so the app currently runs only against the mock (`?mock`). See [Roadmap](#roadmap).
+> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The Bluetooth link is written but untested on real hardware; FIT export is not written yet. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
 
 ## How it works
 
@@ -27,7 +27,7 @@ Recorded power is always what the trainer measures; the model only shapes resist
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173/?mock runs with a fake trainer and strap
+npm run dev          # http://localhost:5173 (add ?mock for a fake trainer and strap)
 ```
 
 | Script            | Purpose                                     |
@@ -68,11 +68,10 @@ specs/            Product requirements
 
 ## Roadmap
 
-Done: gearing model, FTMS and heart-rate parsers, mock devices, state, recorder with recovery, controller, ride view, settings.
+Done: gearing model, Bluetooth FTMS and heart-rate links (unit-tested against fake devices only), mock devices, state, recorder with recovery, controller, ride view, settings.
 
 Next:
 
-- Real Bluetooth link for the trainer (FTMS) and heart-rate strap
 - `.fit` export with the Garmin FIT SDK, and a ride history list
 - PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
 

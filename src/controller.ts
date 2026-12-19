@@ -171,6 +171,8 @@ export class Controller {
         this.trainer = await this.opts.createTrainer();
         this.watch(device, this.trainer);
         this.unsubs.trainer?.push(this.trainer.onData((d) => this.state.updateBike(d)));
+        const off = this.trainer.onLog?.((line) => this.log(line));
+        if (off) this.unsubs.trainer?.push(off);
         await this.trainer.connect();
       } else {
         this.strap = await this.opts.createStrap();

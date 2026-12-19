@@ -3,7 +3,7 @@ import type { BikeData, ConnectionStatus } from '../types';
 
 type Unsubscribe = () => void;
 
-/** What the controller needs from a trainer. Implemented by MockTrainer and (later) the FTMS link. */
+/** What the controller needs from a trainer. Implemented by MockTrainer and FtmsTrainer. */
 export interface TrainerLink {
   readonly status: ConnectionStatus;
   readonly inclinationRange: InclinationRange;
@@ -12,6 +12,8 @@ export interface TrainerLink {
   /** Connect, take control, start. Throws a readable error if the trainer refuses. */
   connect(): Promise<void>;
   disconnect(): void;
+  /** Protocol lines for the debug drawer (control-point responses, status messages) */
+  onLog?(cb: (line: string) => void): Unsubscribe;
   /** Resolves when the trainer has acknowledged the command */
   setSimulation(sim: EncodedSim): void | Promise<void>;
 }

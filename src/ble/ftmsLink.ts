@@ -1,0 +1,193 @@
+import type { EncodedSim, InclinationRange } from '../gearing';
+import type { BikeData, ConnectionStatus } from '../types';
+import { Emitter } from './emitter';
+import {
+  CHAR,
+  ControlError,
+  ControlQueue,
+  FTMS_SERVICE,
+  OP,
+  buildSimulationCommand,
+  parseControlResponse,
+  parseIndoorBikeData,
+  parseInclinationRange,
+  supportsSimulation,
+} from './ftms';
+import type { TrainerLink } from './link';
+
+const DEFAULT_RANGE: InclinationRange = { minPct: -10, maxPct: 20 };
+const hex = (v: DataView) =>
+  Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join(' ');
+
+export interface FtmsOptions {
+  /** Override for tests; defaults to the browser chooser filtered on the FTMS service. */
+  requestDevice?: () => Promise<BluetoothDevice>;
+}
+
+/**
+ * Real trainer over Web Bluetooth FTMS (FR-1.1, FR-2). The first connect() opens the browser's
+ * device chooser, so it must run from a user gesture. Later connect() calls reuse the chosen
+ * device, which is how the controller reconnects after a drop.
+ */
+export class FtmsTrainer implements TrainerLink {
+  status: ConnectionStatus = 'disconnected';
+  inclinationRange: InclinationRange = DEFAULT_RANGE;
+
+  private device?: BluetoothDevice;
+  private cleanup: (() => void)[] = [];
+  private queue?: ControlQueue;
+  private data = new Emitter<BikeData>();
+  private statuses = new Emitter<ConnectionStatus>();
+  private logs = new Emitter<string>();
+
+  constructor(private opts: FtmsOptions = {}) {}
+
+  onData(cb: (d: BikeData) => void) {
+    return this.data.on(cb);
+  }
+  onStatus(cb: (s: ConnectionStatus) => void) {
+    return this.statuses.on(cb);
+  }
+  onLog(cb: (line: string) => void) {
+    return this.logs.on(cb);
+  }
+
+  async connect(): Promise<void> {
+    this.setStatus('connecting');
+    try {
+      if (!this.device) {
+        this.device = await this.pickDevice();
+        this.device.addEventListener('gattserverdisconnected', () => this.onDropped());
+      }
+      const gatt = this.device.gatt;
+      if (!gatt) throw new Error('Device has no GATT server');
+      const server = await gatt.connect();
+      const service = await server.getPrimaryService(FTMS_SERVICE);
+      await this.setup(service);
+      this.setStatus('connected');
+    } catch (e) {
+      this.teardown();
+      this.device?.gatt?.disconnect();
+      this.setStatus('disconnected');
+      throw e;
+    }
+  }
+
+  disconnect(): void {
+    this.device?.gatt?.disconnect();
+    this.teardown();
+    this.setStatus('disconnected');
+  }
+
+  async setSimulation(sim: EncodedSim): Promise<void> {
+    const q = this.queue;
+    if (!q || this.status !== 'connected') throw new Error('Trainer not connected');
+    const cmd = buildSimulationCommand(sim);
+    try {
+      await q.send(cmd);
+    } catch (e) {
+      // Control can be lost (e.g. the trainer was reset): take it back once and retry
+      if (e instanceof ControlError && e.result === 0x05) {
+        await this.takeControl(q);
+        await q.send(cmd);
+      } else throw e;
+    }
+  }
+
+  private async pickDevice(): Promise<BluetoothDevice> {
+    if (this.opts.requestDevice) return this.opts.requestDevice();
+    if (!('bluetooth' in navigator)) throw new Error('Web Bluetooth is not available');
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS_SERVICE] }],
+    });
+    return device;
+  }
+
+  private onDropped(): void {
+    this.teardown();
+    this.log('disconnected');
+    this.setStatus('disconnected');
+  }
+
+  private async setup(service: BluetoothRemoteGATTService): Promise<void> {
+    this.teardown();
+    const get = (id: number) => service.getCharacteristic(id);
+
+    // FR-2.1: read feature and inclination range, subscribe to the three notifying characteristics
+    try {
+      const feature = await (await get(CHAR.feature)).readValue();
+      if (!supportsSimulation(feature)) this.log('WARNING: trainer does not advertise simulation');
+    } catch (e) {
+      this.log(`feature read failed: ${errText(e)}`);
+    }
+    try {
+      const range = parseInclinationRange(await (await get(CHAR.inclinationRange)).readValue());
+      if (range.maxPct > range.minPct) this.inclinationRange = range;
+      this.log(`inclination range ${range.minPct}% to ${range.maxPct}%`);
+    } catch (e) {
+      this.log(`inclination range unavailable, using default: ${errText(e)}`);
+    }
+
+    const bike = await get(CHAR.indoorBikeData);
+    this.listen(bike, (v) => this.data.emit(parseIndoorBikeData(v)));
+    await bike.startNotifications();
+
+    const status = await get(CHAR.status);
+    this.listen(status, (v) => this.log(`status ${hex(v)}`));
+    await status.startNotifications();
+
+    const cp = await get(CHAR.controlPoint);
+    const queue = new ControlQueue(async (bytes) => {
+      this.log(`→ ${hex(new DataView(bytes.buffer))}`);
+      await cp.writeValueWithResponse(bytes as BufferSource);
+    });
+    this.listen(cp, (v) => {
+      this.log(`← ${hex(v)}`);
+      const r = parseControlResponse(v);
+      if (r) queue.handleResponse(r);
+    });
+    await cp.startNotifications(); // indications
+    this.queue = queue;
+
+    await this.takeControl(queue);
+  }
+
+  /** FR-2.2: Request Control, then Start or Resume. */
+  private async takeControl(queue: ControlQueue): Promise<void> {
+    try {
+      await queue.send(new Uint8Array([OP.requestControl]));
+    } catch (e) {
+      if (e instanceof ControlError)
+        throw new Error(`Trainer refused control (${e.message})`, { cause: e });
+      throw e;
+    }
+    await queue.send(new Uint8Array([OP.start]));
+  }
+
+  private listen(char: BluetoothRemoteGATTCharacteristic, fn: (v: DataView) => void): void {
+    const handler = () => char.value && fn(char.value);
+    char.addEventListener('characteristicvaluechanged', handler);
+    this.cleanup.push(() => char.removeEventListener('characteristicvaluechanged', handler));
+  }
+
+  private teardown(): void {
+    this.cleanup.forEach((f) => f());
+    this.cleanup = [];
+    this.queue?.reset(new Error('Trainer disconnected'));
+    this.queue = undefined;
+  }
+
+  private setStatus(s: ConnectionStatus): void {
+    if (this.status === s) return;
+    this.status = s;
+    this.statuses.emit(s);
+  }
+
+  private log(line: string): void {
+    this.logs.emit(line);
+  }
+}
+
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));

@@ -1,6 +1,8 @@
 import { render } from 'preact';
 import type { StrapLink, TrainerLink } from './ble/link';
 import type { MockTrainer } from './ble/mock';
+import { FtmsTrainer } from './ble/ftmsLink';
+import { HrStrap } from './ble/hrLink';
 import { Controller } from './controller';
 import { loadSettings } from './settings';
 import { IdbStore } from './storage';
@@ -11,18 +13,14 @@ const mock = new URLSearchParams(location.search).has('mock');
 let mockTrainer: MockTrainer | undefined;
 
 async function createTrainer(): Promise<TrainerLink> {
-  if (!mock) {
-    throw new Error('The Bluetooth FTMS link is not written yet. Open the page with ?mock.');
-  }
+  if (!mock) return new FtmsTrainer();
   const { MockTrainer } = await import('./ble/mock');
   mockTrainer ??= new MockTrainer({ cadenceNoise: 2 });
   return mockTrainer;
 }
 
 async function createStrap(): Promise<StrapLink> {
-  if (!mock) {
-    throw new Error('The Bluetooth heart-rate link is not written yet. Open the page with ?mock.');
-  }
+  if (!mock) return new HrStrap();
   const { MockStrap } = await import('./ble/mock');
   return new MockStrap({ bpm: 142 });
 }
