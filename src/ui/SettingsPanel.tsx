@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { DEFAULT_SETTINGS, type Settings } from '../types';
+import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from '../types';
 
 type NumKey = {
   [K in keyof Settings]: Settings[K] extends number ? K : never;
@@ -74,6 +74,24 @@ export function SettingsPanel(props: {
           >
             <option value="indoor_cycling">Indoor cycling</option>
             <option value="virtual_activity">Virtual ride</option>
+          </select>
+        </label>
+        <label>
+          Graph window
+          <select
+            value={s.historyWindowMin}
+            onChange={(e) =>
+              setS({
+                ...s,
+                historyWindowMin: Number(e.currentTarget.value) as Settings['historyWindowMin'],
+              })
+            }
+          >
+            {HISTORY_WINDOWS_MIN.map((m) => (
+              <option key={m} value={m}>
+                {m} min
+              </option>
+            ))}
           </select>
         </label>
         <label class="check">

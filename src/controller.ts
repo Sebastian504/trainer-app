@@ -7,6 +7,7 @@ import {
   type EncodedSim,
 } from './gearing';
 import { Calibration } from './calibration';
+import { HistoryBuffer } from './history';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState } from './state';
@@ -41,6 +42,8 @@ type Device = 'trainer' | 'strap';
 export class Controller {
   readonly state: RideState;
   readonly recorder: Recorder;
+  /** Rolling per-second history behind the tile graphs (FR-9) */
+  readonly graphHistory = new HistoryBuffer();
   settings: Settings;
 
   trainer?: TrainerLink;
@@ -63,6 +66,7 @@ export class Controller {
   private lastSentAt = 0;
   private sendTimer: ReturnType<typeof setTimeout> | undefined;
   private keepAlive: ReturnType<typeof setInterval>;
+  private historyTimer: ReturnType<typeof setInterval>;
   private userDisconnected: Record<Device, boolean> = { trainer: true, strap: true };
   private attempting: Record<Device, boolean> = { trainer: false, strap: false };
   private retry: Partial<Record<Device, ReturnType<typeof setTimeout>>> = {};
@@ -77,6 +81,7 @@ export class Controller {
       const modeB = this.settings.gearingMode === 'B';
       if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
     }, 1000);
+    this.historyTimer = setInterval(() => this.sampleHistory(), 1000);
     void opts.store.loadInProgress().then((r) => {
       if (r && r.status !== 'stopped') {
         this.recovered = r;
@@ -87,6 +92,7 @@ export class Controller {
 
   dispose(): void {
     clearInterval(this.keepAlive);
+    clearInterval(this.historyTimer);
     clearTimeout(this.sendTimer);
     keepScreenOn(false);
   }
@@ -177,6 +183,19 @@ export class Controller {
     this.emit();
   }
 
+  // ---- history graphs (FR-9) ----
+
+  /**
+   * Once per second. Records a point from the same snapshot the tiles use while a device is
+   * connected, independent of recording. A pause records nothing, so it shows as a gap.
+   */
+  private sampleHistory(now = Date.now()): void {
+    const connected = this.status.trainer === 'connected' || this.status.strap === 'connected';
+    const live =
+      connected && this.recorder.status !== 'paused' ? this.state.snapshot(now) : undefined;
+    this.graphHistory.tick(now, live);
+  }
+
   // ---- recording (FR-6) ----
 
   toggleRecording(): void {
@@ -219,6 +238,7 @@ export class Controller {
   resumeRecovered(): void {
     if (!this.recovered) return;
     this.recorder.resumeRecovered(this.recovered);
+    this.graphHistory.seed(this.recovered.samples, Date.now());
     this.recovered = undefined;
     keepScreenOn(true);
     this.requestSend();

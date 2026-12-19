@@ -23,6 +23,9 @@ export interface Sample {
 
 export type GearingMode = 'A' | 'B';
 
+export const HISTORY_WINDOWS_MIN = [1, 3, 5, 10] as const;
+export type HistoryWindowMin = (typeof HISTORY_WINDOWS_MIN)[number];
+
 export interface Settings {
   chainring: number;
   cog: number;
@@ -36,6 +39,8 @@ export interface Settings {
   gearingMode: GearingMode;
   autoPause: boolean;
   fitSubSport: 'indoor_cycling' | 'virtual_activity';
+  /** Window of the tile history graphs in minutes (FR-9.3) */
+  historyWindowMin: HistoryWindowMin;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gearingMode: 'A',
   autoPause: true,
   fitSubSport: 'indoor_cycling',
+  historyWindowMin: 5,
 };
 
 export interface TimerEvent {

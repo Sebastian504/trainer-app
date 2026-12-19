@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MockTrainer } from '../src/ble/mock';
+import { MockStrap, MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
 import { MemoryStore } from '../src/storage';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -159,5 +159,63 @@ describe('Controller export', () => {
     fail = true;
     c.exportRide(ride!);
     expect(c.error).toMatch(/Export failed: boom/);
+  });
+
+  describe('history graphs', () => {
+    it('samples before Start, from the live snapshot, and shows a trainer drop as a gap', async () => {
+      const { c, trainer } = await rig();
+      expect(c.recorder.status).toBe('idle');
+      await vi.advanceTimersByTimeAsync(10_000);
+      const before = c.graphHistory.points.length;
+      expect(before).toBeGreaterThanOrEqual(9);
+      expect(c.graphHistory.points.at(-1)?.power).toBe(Math.round(trainer.power));
+
+      trainer.cadence = 90;
+      trainer.dropConnection();
+      // The mock stays away until the first backoff (1 s) passes; keep it away longer
+      c.disconnect('trainer');
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(c.graphHistory.points.length).toBe(before + 0);
+      expect(c.graphHistory.now - (c.graphHistory.points.at(-1)?.t ?? 0)).toBeGreaterThanOrEqual(
+        19_000,
+      );
+    });
+
+    it('leaves a gap during a pause and does not freeze time', async () => {
+      const { c } = await rig();
+      c.toggleRecording();
+      await vi.advanceTimersByTimeAsync(5000);
+      c.toggleRecording(); // pause
+      const n = c.graphHistory.points.length;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(c.graphHistory.points.length).toBe(n);
+      c.toggleRecording(); // resume
+      await vi.advanceTimersByTimeAsync(2000);
+      const ts = c.graphHistory.points.map((p) => p.t);
+      expect(Math.max(...ts.slice(1).map((t, i) => t - (ts[i] as number)))).toBeGreaterThanOrEqual(
+        5000,
+      );
+    });
+
+    it('keeps strap values flowing while the trainer is away', async () => {
+      const trainer = new MockTrainer();
+      const strap = new MockStrap({ bpm: 140 });
+      const c = new Controller({
+        settings: { ...DEFAULT_SETTINGS },
+        store: new MemoryStore(),
+        createTrainer: async () => trainer,
+        createStrap: async () => strap,
+      });
+      await c.connect('trainer');
+      await c.connect('strap');
+      await vi.advanceTimersByTimeAsync(10_000);
+      c.disconnect('trainer');
+      await vi.advanceTimersByTimeAsync(10_000);
+      const last = c.graphHistory.points.at(-1);
+      expect(last?.heartRate).toBe(140);
+      expect(last?.power).toBeUndefined();
+      expect(last?.cadence).toBeUndefined();
+      expect(last?.speed).toBeUndefined();
+    });
   });
 });

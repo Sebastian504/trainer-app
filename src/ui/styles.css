@@ -151,6 +151,41 @@ button.primary {
   justify-content: center;
   min-width: 0;
 }
+/* History graphs (FR-9.7). Opaque, pre-mixed colours: the brightest pixel (#374767) keeps
+   the value text at 7:1 or better on the tile background (#161a20). */
+.tile {
+  position: relative;
+}
+.tile > :not(.graph) {
+  position: relative;
+  z-index: 1;
+}
+.graph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.graph path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.graph .area {
+  fill: #242d3e;
+  stroke: none;
+}
+.graph .line {
+  stroke: #374767;
+  stroke-width: 2px;
+}
+.graph .line.raw {
+  stroke: #2a354b;
+  stroke-width: 1.5px;
+}
 .tile.big {
   grid-column: span 3;
 }

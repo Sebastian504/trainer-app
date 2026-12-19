@@ -1,8 +1,11 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
 import type { ConnectionStatus } from '../types';
+import { cadence, heartRate, power, power3s, SCALE_RULES, speedKmh } from '../graph';
+import { HistoryGraph } from './HistoryGraph';
 import { clock, dash, km, kmh, num, pct } from './format';
 import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
@@ -73,6 +76,25 @@ export function App({ controller: c, mock, getMock }: Props) {
   const active = rec.status === 'running' || rec.status === 'paused';
   const startLabel =
     rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
+  const hist = c.graphHistory;
+  const win = c.settings.historyWindowMin;
+  const graph = (
+    layers: Parameters<typeof HistoryGraph>[0]['layers'],
+    rule: Parameters<typeof HistoryGraph>[0]['rule'],
+    scaleFrom?: Parameters<typeof HistoryGraph>[0]['scaleFrom'],
+  ) => (
+    <HistoryGraph
+      history={hist}
+      windowMin={win}
+      layers={layers}
+      rule={rule}
+      scaleFrom={scaleFrom}
+    />
+  );
+  const powerLayers = [
+    { get: power, cls: 'raw' as const },
+    { get: power3s, cls: 'main' as const, fill: true },
+  ];
   const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
 
   return (
@@ -134,20 +156,34 @@ export function App({ controller: c, mock, getMock }: Props) {
             label="Power W"
             value={num(live.power)}
             sub={`avg ${avg(c.state.power.avg)} · max ${avg(c.state.power.max)}`}
+            graph={graph(powerLayers, SCALE_RULES.power)}
             big
           />
-          <Tile label="3 s power W" value={num(live.power3s)} />
+          <Tile
+            label="3 s power W"
+            value={num(live.power3s)}
+            graph={graph([{ get: power3s, cls: 'main', fill: true }], SCALE_RULES.power, [
+              power,
+              power3s,
+            ])}
+          />
           <Tile
             label="Cadence rpm"
             value={num(live.cadence)}
             sub={`avg ${avg(c.state.cadence.avg)} · max ${avg(c.state.cadence.max)}`}
+            graph={graph([{ get: cadence, cls: 'main', fill: true }], SCALE_RULES.cadence)}
           />
           <Tile
             label="Heart rate bpm"
             value={num(live.heartRate)}
             sub={`avg ${avg(c.state.heartRate.avg)} · max ${avg(c.state.heartRate.max)}`}
+            graph={graph([{ get: heartRate, cls: 'main', fill: true }], SCALE_RULES.heartRate)}
           />
-          <Tile label="Speed km/h" value={kmh(live.speed)} />
+          <Tile
+            label="Speed km/h"
+            value={kmh(live.speed)}
+            graph={graph([{ get: speedKmh, cls: 'main', fill: true }], SCALE_RULES.speed)}
+          />
           <Tile label="Distance km" value={km(live.distance)} />
           <Tile
             label="Time"
@@ -236,9 +272,16 @@ function DeviceButton(props: { label: string; status: ConnectionStatus; onClick:
   );
 }
 
-function Tile(props: { label: string; value: string; sub?: string; big?: boolean }) {
+function Tile(props: {
+  label: string;
+  value: string;
+  sub?: string;
+  big?: boolean;
+  graph?: ComponentChildren;
+}) {
   return (
     <div class={`tile${props.big ? ' big' : ''}`}>
+      {props.graph}
       <div class="label">{props.label}</div>
       <div class="value">{props.value}</div>
       {props.sub && <div class="sub">{props.sub}</div>}
