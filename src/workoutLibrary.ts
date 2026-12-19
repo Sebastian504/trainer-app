@@ -6,52 +6,14 @@ import {
   type WorkoutDef,
 } from './workout';
 
-/** Built-in workouts are part of the page. Defaults are placeholders the rider confirms. */
-const BUILT_IN_JSON = [
-  {
-    name: 'FTP test',
-    description: 'Warm-up, then 20 min as hard as you can hold',
-    parameters: [
-      { id: 'warmup', label: 'Warm-up power', unit: 'W', default: 120, min: 50, max: 300 },
-    ],
-    segments: [
-      { type: 'steady', name: 'Warm-up', seconds: 180, watts: { param: 'warmup' }, control: 'erg' },
-      { type: 'max', name: '20 min test', seconds: 1200, ftpEstimate: true },
-      { type: 'free', name: 'Cool-down', seconds: 300 },
-    ],
-  },
-  {
-    name: 'Intervals',
-    description: 'Warm-up, hard and easy repeats, cool-down. Powers come from your FTP.',
-    parameters: [
-      { id: 'ftp', label: 'Your FTP', unit: 'W', default: 200, min: 80, max: 500 },
-      { id: 'reps', label: 'Repetitions', default: 5, min: 1, max: 12 },
-      { id: 'hard', label: 'Hard interval', unit: 'min', default: 3, min: 1, max: 10 },
-    ],
-    segments: [
-      { type: 'steady', name: 'Warm-up', seconds: 600, watts: { param: 'ftp', factor: 0.55 } },
-      {
-        type: 'repeat',
-        count: { param: 'reps' },
-        segments: [
-          {
-            type: 'steady',
-            name: 'Hard',
-            seconds: { param: 'hard', factor: 60 },
-            watts: { param: 'ftp', factor: 1.05 },
-          },
-          {
-            type: 'steady',
-            name: 'Easy',
-            seconds: 120,
-            watts: { param: 'ftp', factor: 0.5 },
-          },
-        ],
-      },
-      { type: 'free', name: 'Cool-down', seconds: 300 },
-    ],
-  },
-];
+/**
+ * Built-in workouts are the files in workouts/, bundled with the page, in file-name order.
+ * Defaults are placeholders the rider confirms.
+ */
+const BUILT_IN_FILES = import.meta.glob<unknown>('../workouts/*.json', {
+  eager: true,
+  import: 'default',
+});
 
 export interface LibraryEntry {
   /** `builtin:<n>` or `user:<n>` */
@@ -62,11 +24,13 @@ export interface LibraryEntry {
   source?: unknown;
 }
 
-export const BUILT_INS: LibraryEntry[] = BUILT_IN_JSON.map((json, i) => {
-  const r = parseWorkout(json);
-  if (!r.ok) throw new Error(`Built-in workout ${i} is invalid: ${r.error}`);
-  return { id: `builtin:${i + 1}`, builtIn: true, def: r.value };
-});
+export const BUILT_INS: LibraryEntry[] = Object.entries(BUILT_IN_FILES)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([file, json], i) => {
+    const r = parseWorkout(json);
+    if (!r.ok) throw new Error(`Built-in workout ${file} is invalid: ${r.error}`);
+    return { id: `builtin:${i + 1}`, builtIn: true, def: r.value };
+  });
 
 const KEY_WORKOUTS = 'trainer-app.workouts';
 const KEY_VALUES = 'trainer-app.workout-values';

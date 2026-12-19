@@ -1,0 +1,18 @@
+{
+  "name": "FTP test",
+  "description": "Warm-up, then 20 min as hard as you can hold",
+  "parameters": [
+    { "id": "warmup", "label": "Warm-up power", "unit": "W", "default": 120, "min": 50, "max": 300 }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 180,
+      "watts": { "param": "warmup" },
+      "control": "erg"
+    },
+    { "type": "max", "name": "20 min test", "seconds": 1200, "ftpEstimate": true },
+    { "type": "free", "name": "Cool-down", "seconds": 300 }
+  ]
+}

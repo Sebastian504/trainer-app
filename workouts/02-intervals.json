@@ -1,0 +1,36 @@
+{
+  "name": "Intervals",
+  "description": "Warm-up, hard and easy repeats, cool-down. Powers come from your FTP.",
+  "parameters": [
+    { "id": "ftp", "label": "Your FTP", "unit": "W", "default": 200, "min": 80, "max": 500 },
+    { "id": "reps", "label": "Repetitions", "default": 5, "min": 1, "max": 12 },
+    { "id": "hard", "label": "Hard interval", "unit": "min", "default": 3, "min": 1, "max": 10 }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": { "param": "ftp", "factor": 0.55 }
+    },
+    {
+      "type": "repeat",
+      "count": { "param": "reps" },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Hard",
+          "seconds": { "param": "hard", "factor": 60 },
+          "watts": { "param": "ftp", "factor": 1.05 }
+        },
+        {
+          "type": "steady",
+          "name": "Easy",
+          "seconds": 120,
+          "watts": { "param": "ftp", "factor": 0.5 }
+        }
+      ]
+    },
+    { "type": "free", "name": "Cool-down", "seconds": 300 }
+  ]
+}
