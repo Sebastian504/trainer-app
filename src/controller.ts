@@ -52,6 +52,8 @@ export interface ControllerOptions {
   createStrap: () => Promise<StrapLink>;
   /** Hands a finished ride to the rider as a .fit file */
   download?: (ride: Ride, settings: Settings) => void;
+  /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
+  onRideSaved?: (ride: Ride) => void | Promise<void>;
 }
 
 type Device = 'trainer' | 'strap';
@@ -422,8 +424,11 @@ export class Controller {
     // Steps that ended since the last look: FTP result card (FR-10.13)
     for (let i = from; i < Math.min(pos.index, w.steps.length); i++) {
       const step = w.steps[i] as Step;
-      if (step.ftpEstimate)
+      if (step.ftpEstimate) {
         this.ftpResult = this.measureStep(step, pos.starts[i]!, pos.starts[i + 1]!);
+        const ride = this.recorder.ride;
+        if (ride) (ride.ftpResults ??= []).push({ ...this.ftpResult });
+      }
     }
     if (pos.complete) {
       this.workoutComplete = true;
@@ -530,7 +535,10 @@ export class Controller {
     this.route = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
-    if (ride) this.exportRide(ride);
+    if (ride) {
+      this.exportRide(ride);
+      void Promise.resolve(this.opts.onRideSaved?.(ride)).catch(() => undefined);
+    }
     this.emit();
     return ride;
   }

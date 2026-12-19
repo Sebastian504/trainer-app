@@ -126,6 +126,15 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 | Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
 | Auto-pause                    | On by default.                                                                             |
 
+## Coach folder
+
+**☰ → Coach folder…** shares a folder on your computer with a coach or an AI agent that runs on the same machine. There is no server or account: the app and the agent read and write files in that folder, and nothing leaves the computer. It needs a Chromium browser (Chrome, Edge, or Chromium) on a computer. Firefox, Safari, and phones cannot share a folder.
+
+- **Choose an empty folder of your own**, such as `~/trainer`. The browser refuses your home folder itself, Downloads, and system folders. The app creates `inbox/` and `rides/`, writes `SKILL.md` (the instructions for the agent, also in `skills/trainer-coach-folder/`), and writes the rides it still has from before.
+- **In:** the agent drops workout files (see `docs/workout-format.md`) or GPX routes into `inbox/`. The app looks there when the app starts and when you press **Start**, then asks "2 new items in the coach folder" with **Add to my library** or **Later**. Added files move to `inbox/done/`. A file that is not valid moves to `inbox/rejected/` with a `.error.txt` that says why.
+- **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your latest tested FTP (from the FTP test workout), masses, and gearing.
+- **After a restart** the browser may ask once more for permission. Press **Start** or open the Coach folder dialog and choose **Allow access**.
+
 ## Debug drawer, calibration and mock mode
 
 Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.

@@ -1,0 +1,205 @@
+import { totals } from './fit';
+import { Stat } from './state';
+import type { Ride, RideFtpResult, Sample, Settings } from './types';
+import { expandWorkout, lapsFor } from './workout';
+
+export const RIDE_FORMAT = 'trainer-app-ride';
+export const RIDE_VERSION = 1;
+
+const r1 = (v: number | undefined, digits = 1) =>
+  v === undefined ? undefined : Math.round(v * 10 ** digits) / 10 ** digits;
+const kmh = (ms: number | undefined) => (ms === undefined ? undefined : r1(ms * 3.6));
+
+/** Normalised power: 4th-power mean of the 30 s rolling average. Needs at least 30 s of power. */
+export function normalizedPower(samples: readonly Sample[]): number | undefined {
+  const p = samples.map((s) => s.power ?? 0);
+  if (p.length < 30) return undefined;
+  let sum = 0;
+  let win = 0;
+  let n = 0;
+  let acc = 0;
+  for (let i = 0; i < p.length; i++) {
+    win += p[i] as number;
+    if (i >= 30) win -= p[i - 30] as number;
+    if (i >= 29) {
+      const avg = win / 30;
+      acc += avg ** 4;
+      n++;
+      sum += avg;
+    }
+  }
+  return sum > 0 ? (acc / n) ** 0.25 : undefined;
+}
+
+const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
+
+function statOf(samples: readonly Sample[], pick: (s: Sample) => number | undefined) {
+  const s = new Stat();
+  for (const x of samples) s.add(pick(x));
+  return stat(s);
+}
+
+export function fileBase(ride: Ride): string {
+  const d = new Date(ride.startedAt);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const name = ride.route?.file.name ?? ride.workout?.resolved.name;
+  const slug = (name ?? 'ride')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `${stamp}-${slug || 'ride'}`;
+}
+
+export interface SummaryOptions {
+  /** Name of the .fit file written next to the summary */
+  fitFile?: string;
+  csvFile?: string;
+  /** Tested FTP in watts, to derive intensity factor and TSS */
+  ftp?: number;
+}
+
+/** The ride as a small JSON document for people and harnesses. See the coach folder SKILL.md. */
+export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptions = {}) {
+  const t = totals(ride);
+  const np = normalizedPower(ride.samples);
+  const kind = ride.route ? 'route' : ride.workout ? 'workout' : 'free';
+  const ftp = opts.ftp;
+  const intensity = np !== undefined && ftp ? np / ftp : undefined;
+  const tss =
+    intensity !== undefined && ftp
+      ? ((t.timerSec * (np as number) * intensity) / (ftp * 3600)) * 100
+      : undefined;
+
+  let workout;
+  if (ride.workout) {
+    const steps = expandWorkout(ride.workout.resolved);
+    const laps = lapsFor(steps, ride.samples.length, ride.workout.skips);
+    workout = {
+      name: ride.workout.resolved.name,
+      values: ride.workout.values,
+      skippedSteps: ride.workout.skips.length,
+      steps: laps.map((l) => {
+        const slice = ride.samples.slice(l.from, l.to);
+        const step = l.step >= 0 ? steps[l.step] : undefined;
+        return {
+          name: step?.name ?? 'After the workout',
+          plannedSeconds: step?.seconds,
+          seconds: l.to - l.from,
+          control: step?.control,
+          targetWatts: step?.watts,
+          targetGradientPct: step?.gradient,
+          power: statOf(slice, (s) => s.power),
+          cadence: statOf(slice, (s) => s.cadence),
+          heartRate: statOf(slice, (s) => s.heartRate),
+        };
+      }),
+      ftpTests: (ride.ftpResults ?? []).map((f: RideFtpResult) => ({
+        step: f.name,
+        seconds: f.seconds,
+        plannedSeconds: f.plannedSeconds,
+        avgPower: r1(f.avg),
+        maxPower: f.max,
+        estimatedFtp: f.estimate,
+      })),
+    };
+  }
+
+  let route;
+  if (ride.route) {
+    const f = ride.route.file;
+    const gain = ride.samples.reduce((a, s, i) => {
+      const prev = ride.samples[i - 1]?.altitude;
+      return (
+        a + (s.altitude !== undefined && prev !== undefined ? Math.max(0, s.altitude - prev) : 0)
+      );
+    }, 0);
+    route = {
+      name: f.name,
+      difficultyPct: ride.route.difficulty,
+      skippedM: Math.round(ride.route.skipped ?? 0),
+      ascentRiddenM: Math.round(gain),
+      endAltitudeM: r1(ride.samples.at(-1)?.altitude),
+    };
+  }
+
+  return {
+    format: RIDE_FORMAT,
+    version: RIDE_VERSION,
+    id: ride.id,
+    kind,
+    startedAt: new Date(t.start).toISOString(),
+    endedAt: new Date(t.end).toISOString(),
+    timerSeconds: Math.round(t.timerSec),
+    elapsedSeconds: Math.round(t.elapsedSec),
+    distanceM: Math.round(t.distance),
+    maxSpeedKmh: kmh(t.maxSpeed),
+    avgSpeedKmh: t.timerSec > 0 ? r1((t.distance / t.timerSec) * 3.6) : undefined,
+    power: {
+      ...stat(t.power),
+      normalized: r1(np),
+      intensityFactor: r1(intensity, 2),
+      tss: r1(tss, 0),
+    },
+    cadence: stat(t.cadence),
+    heartRate: stat(t.heartRate),
+    workout,
+    route,
+    ftpUsedW: ftp,
+    setup: {
+      chainringTeeth: settings.chainring,
+      cogTeeth: settings.cog,
+      riderMassKg: settings.riderMass,
+      bikeMassKg: settings.bikeMass,
+      gearPreset: settings.gearPreset,
+      gearingMode: settings.gearingMode,
+    },
+    files: { fit: opts.fitFile, samplesCsv: opts.csvFile },
+  };
+}
+
+export type RideSummary = ReturnType<typeof summarizeRide>;
+
+/** One row per second the timer ran. Empty cells for missing readings. */
+export function samplesCsv(ride: Ride): string {
+  const head = [
+    'elapsed_s',
+    'time',
+    'power_w',
+    'cadence_rpm',
+    'heart_rate_bpm',
+    'speed_kmh',
+    'distance_m',
+    'gear',
+    'gradient_pct',
+    'target_w',
+    'altitude_m',
+    'lat',
+    'lon',
+  ];
+  const t0 = ride.samples[0]?.t ?? ride.startedAt;
+  const cell = (v: number | string | undefined) => (v === undefined ? '' : String(v));
+  const rows = ride.samples.map((s) =>
+    [
+      Math.round((s.t - t0) / 1000),
+      new Date(s.t).toISOString(),
+      s.power,
+      s.cadence,
+      s.heartRate,
+      kmh(s.speed),
+      Math.round(s.distance),
+      s.gear,
+      r1(s.gradient * 100, 2),
+      s.target,
+      r1(s.altitude),
+      s.lat !== undefined ? Math.round(s.lat * 1e6) / 1e6 : undefined,
+      s.lon !== undefined ? Math.round(s.lon * 1e6) / 1e6 : undefined,
+    ]
+      .map(cell)
+      .join(','),
+  );
+  return `${head.join(',')}\n${rows.join('\n')}\n`;
+}

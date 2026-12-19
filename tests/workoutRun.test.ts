@@ -250,6 +250,8 @@ describe('workout run against the mock trainer', () => {
     expect(r.avg).toBeGreaterThan(0);
     expect(r.estimate).toBe(Math.round(r.avg! * 0.95));
     expect(r.max).toBeGreaterThanOrEqual(r.avg!);
+    // the result stays with the ride, for the coach folder
+    expect(c.recorder.ride!.ftpResults).toEqual([r]);
     c.dispose();
   });
 

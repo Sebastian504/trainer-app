@@ -18,6 +18,9 @@ import { StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
 import { KeysInfo } from './KeysInfo';
 import { Menu } from './Menu';
+import type { CoachSync } from '../coachSync';
+import { CoachFolderPanel } from './CoachFolderPanel';
+import { InboxDialog } from './InboxDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
 import { markOnboarded, needsOnboarding } from '../settings';
@@ -34,6 +37,7 @@ interface Props {
   controller: Controller;
   mock: boolean;
   getMock: () => MockTrainer | undefined;
+  sync: CoachSync;
 }
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
@@ -55,7 +59,7 @@ function useRefresh(c: Controller) {
   }, [c]);
 }
 
-export function App({ controller: c, mock, getMock }: Props) {
+export function App({ controller: c, mock, getMock, sync }: Props) {
   useRefresh(c);
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
@@ -63,6 +67,13 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showCal, setShowCal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const [showKeys, setShowKeys] = useState(false);
+  const [showCoach, setShowCoach] = useState(false);
+  const coachMessage = sync.message;
+  useEffect(() => {
+    if (!coachMessage) return;
+    const id = window.setTimeout(() => sync.clearMessage(), 8000);
+    return () => window.clearTimeout(id);
+  }, [coachMessage, sync]);
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
@@ -80,7 +91,12 @@ export function App({ controller: c, mock, getMock }: Props) {
   const play = () => {
     if (startOpen.current) return;
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
-    else setStartStep('choose');
+    else openStart();
+  };
+  /** Ask what to ride, and meanwhile look in the coach folder's inbox (when one is set up) */
+  const openStart = () => {
+    setStartStep('choose');
+    void sync.beforeStart();
   };
   // Pedalling hard with no ride on: the rider is probably about to start, so ask what to ride.
   // Only once per launch, so a cool-down after Stop does not bring it back.
@@ -99,7 +115,7 @@ export function App({ controller: c, mock, getMock }: Props) {
       above.current = undefined;
       if (startOpen.current || document.querySelector('.overlay')) return; // already asking something
       prompted.current = true;
-      setStartStep('choose');
+      openStart();
     }, 500);
     return () => window.clearInterval(id);
   }, [c]);
@@ -294,6 +310,13 @@ export function App({ controller: c, mock, getMock }: Props) {
             { label: 'Settings', onSelect: () => setShowSettings(true) },
             { label: 'History', onSelect: () => setShowHistory(true) },
             { label: 'Controls', onSelect: () => setShowKeys(true) },
+            {
+              label:
+                sync.state === 'needs-permission'
+                  ? 'Coach folder… (needs access)'
+                  : 'Coach folder…',
+              onSelect: () => setShowCoach(true),
+            },
             { label: 'Calibration ride…', onSelect: () => setShowCal(true) },
             {
               label: showDebug ? 'Hide debug drawer' : 'Debug drawer',
@@ -537,6 +560,22 @@ export function App({ controller: c, mock, getMock }: Props) {
           onClose={() => setStartStep('choose')}
           onSelected={startRide}
         />
+      )}
+
+      {showCoach && <CoachFolderPanel sync={sync} onClose={() => setShowCoach(false)} />}
+
+      {sync.pending.length > 0 && (
+        <InboxDialog
+          items={sync.pending}
+          onAdd={() => void sync.addPending()}
+          onLater={() => sync.later()}
+        />
+      )}
+
+      {sync.message && !showCoach && (
+        <div class="snack" role="status" onClick={() => sync.clearMessage()}>
+          {sync.message}
+        </div>
       )}
 
       {showHistory && <HistoryPanel controller={c} onClose={() => setShowHistory(false)} />}

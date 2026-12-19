@@ -1089,3 +1089,14 @@ kbd {
   font: inherit;
   font-weight: 700;
 }
+
+.inbox-list {
+  margin: 8px 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.error-text {
+  color: #f87171;
+}

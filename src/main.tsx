@@ -3,10 +3,14 @@ import type { StrapLink, TrainerLink } from './ble/link';
 import type { MockTrainer } from './ble/mock';
 import { FtmsTrainer } from './ble/ftmsLink';
 import { HrStrap } from './ble/hrLink';
+import { CoachSync } from './coachSync';
 import { Controller } from './controller';
 import { downloadFit } from './download';
 import { loadSettings } from './settings';
+import { RouteLibrary } from './routeLibrary';
 import { IdbStore } from './storage';
+import { WorkoutLibrary } from './workoutLibrary';
+import skill from '../skills/trainer-coach-folder/SKILL.md?raw';
 import { App } from './ui/App';
 import './ui/styles.css';
 
@@ -26,15 +30,32 @@ async function createStrap(): Promise<StrapLink> {
   return new MockStrap({ bpm: 142 });
 }
 
-const controller = new Controller({
+const controller: Controller = new Controller({
   settings: loadSettings(),
   store: new IdbStore(),
   createTrainer,
   createStrap,
   download: downloadFit,
+  onRideSaved: (ride) => sync.onRideSaved(ride),
 });
 
+const sync: CoachSync = new CoachSync({
+  workouts: new WorkoutLibrary(),
+  routes: new RouteLibrary(),
+  getSettings: () => controller.settings,
+  getHistory: () => controller.history(),
+  skill,
+});
+void sync.init();
+// For tests in a real browser: the page's private file system stands in for the folder picker
+if (mock) Object.assign(window, { __trainer: { controller, sync } });
+
 render(
-  <App controller={controller} getMock={() => (mock ? mockTrainer : undefined)} mock={mock} />,
+  <App
+    controller={controller}
+    getMock={() => (mock ? mockTrainer : undefined)}
+    mock={mock}
+    sync={sync}
+  />,
   document.getElementById('app')!,
 );

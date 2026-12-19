@@ -93,6 +93,17 @@ export interface RideRoute {
   skipped?: number;
 }
 
+/** Result of a max-effort step that asked for an FTP estimate (FR-10.13), kept with the ride */
+export interface RideFtpResult {
+  name: string;
+  seconds: number;
+  plannedSeconds: number;
+  avg?: number;
+  max?: number;
+  /** 95 % of the average; only when the step ran for its full length */
+  estimate?: number;
+}
+
 export interface Ride {
   id: string;
   startedAt: number;
@@ -103,4 +114,5 @@ export interface Ride {
   endedAt?: number;
   workout?: RideWorkout;
   route?: RideRoute;
+  ftpResults?: RideFtpResult[];
 }
