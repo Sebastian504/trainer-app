@@ -39,7 +39,6 @@ export type HistoryWindowMin = (typeof HISTORY_WINDOWS_MIN)[number];
 export interface Settings {
   chainring: number;
   cog: number;
-  wheelCircumference: number;
   riderMass: number;
   bikeMass: number;
   cda: number;
@@ -56,7 +55,6 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   chainring: 34,
   cog: 14,
-  wheelCircumference: 2.105,
   riderMass: 75,
   bikeMass: 10,
   cda: 0.32,

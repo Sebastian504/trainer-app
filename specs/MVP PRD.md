@@ -88,7 +88,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    1. FR-7.1 On Stop, build a .fit file (FIT file output section) and download it as `YYYY-MM-DD-HHmm-indoor-ride.fit`.
    2. FR-7.2 Keep the last 10 rides in IndexedDB, available to download again from a History list.
 8. **FR-8 Settings**
-   1. FR-8.1 Settings: chainring teeth, cog teeth, wheel circumference, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, and the FIT sport type.
+   1. FR-8.1 Settings: chainring teeth, cog teeth, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, and the FIT sport type.
    2. FR-8.2 Settings are saved in localStorage and stay the same between sessions.
 
 ## Virtual gearing model (option 1: gradient scaling)
@@ -129,7 +129,6 @@ Recorded power is always the power the trainer measures. The model only shapes r
 | Trainer’s assumed mass M | 75 kg (to be calibrated) |
 | crr | 0.004 |
 | CdA | 0.32 m², ρ = 1.2 kg/m³, so c\_w = 0.19 kg/m |
-| Wheel circumference | 2.105 m (700×28c) |
 
 The default gear table runs geometrically from 0.90 to 4.80, about 7.5% per step (roughly 34×38 up to 53×11):
 

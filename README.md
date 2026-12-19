@@ -116,15 +116,15 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 The ⚙ button (or the drivetrain chip) opens the settings, saved in localStorage:
 
-| Setting                             | Meaning                                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| Chainring, cog, wheel circumference | The real bike. Defaults 34 × 14, 2.105 m.                                                  |
-| Rider, bike mass, CdA, Crr          | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
-| Trainer's assumed mass              | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
-| Gearing mode                        | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
-| FIT sport type                      | Indoor cycling (default) or Virtual ride.                                                  |
-| Graph window                        | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
-| Auto-pause                          | On by default.                                                                             |
+| Setting                    | Meaning                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| Chainring, cog             | The real bike. Defaults 34 × 14.                                                           |
+| Rider, bike mass, CdA, Crr | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
+| Trainer's assumed mass     | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
+| Gearing mode               | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
+| FIT sport type             | Indoor cycling (default) or Virtual ride.                                                  |
+| Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
+| Auto-pause                 | On by default.                                                                             |
 
 ## Debug drawer, calibration and mock mode
 

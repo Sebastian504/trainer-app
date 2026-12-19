@@ -9,6 +9,8 @@ export function loadSettings(): Settings {
     if (!HISTORY_WINDOWS_MIN.includes(s.historyWindowMin)) {
       s.historyWindowMin = DEFAULT_SETTINGS.historyWindowMin;
     }
+    // no longer a setting; drop it from older saved copies
+    delete (s as unknown as Record<string, unknown>).wheelCircumference;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;
   } catch {
