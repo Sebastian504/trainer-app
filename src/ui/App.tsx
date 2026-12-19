@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
 import type { ConnectionStatus } from '../types';
 import { cadence, heartRate, power, power3s, SCALE_RULES, speedKmh } from '../graph';
 import { HistoryGraph } from './HistoryGraph';
-import { clock, dash, km, kmh, num, pct } from './format';
+import { clock, dash, km, kmh, num } from './format';
 import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -17,6 +17,7 @@ import { RoutePanel } from './RoutePanel';
 import { StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
 import { Menu } from './Menu';
+import { GradientPanel } from './GradientControl';
 import { markOnboarded, needsOnboarding } from '../settings';
 import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
@@ -79,6 +80,26 @@ export function App({ controller: c, mock, getMock }: Props) {
     setStartStep(undefined);
     c.toggleRecording();
   };
+
+  // Button labels in the title bar, only while it fits on one row
+  const bar = useRef<HTMLElement>(null);
+  const [labels, setLabels] = useState(true);
+  const labelsFailedAt = useRef(0);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const kids = Array.from(el.children) as HTMLElement[];
+    const first = kids[0];
+    // Items are centred, so compare the middles: another row is at least a button height lower
+    const mid = (k: HTMLElement) => k.offsetTop + k.offsetHeight / 2;
+    const wrapped = !!first && kids.some((k) => Math.abs(mid(k) - mid(first)) > 15);
+    if (labels && wrapped) {
+      labelsFailedAt.current = el.clientWidth;
+      setLabels(false);
+    } else if (!labels && el.clientWidth > labelsFailedAt.current + 24) {
+      setLabels(true); // wider than when they last did not fit: try again
+    }
+  });
 
   const [snack, setSnack] = useState<string>();
   useEffect(() => {
@@ -181,7 +202,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         </p>
       )}
 
-      <header class="topbar">
+      <header class={`topbar${labels ? '' : ' nolabels'}`} ref={bar}>
         <DeviceButton
           label="Trainer"
           status={c.status.trainer}
@@ -208,7 +229,8 @@ export function App({ controller: c, mock, getMock }: Props) {
             title={`${startLabel} (space)`}
             onClick={play}
           >
-            {rec.status === 'running' ? '⏸' : '▶'}
+            <span aria-hidden="true">{rec.status === 'running' ? '⏸' : '▶'}</span>
+            <span class="lbl">{startLabel}</span>
           </button>
           {c.workout && (
             <button
@@ -218,7 +240,8 @@ export function App({ controller: c, mock, getMock }: Props) {
               onClick={() => c.skip()}
               disabled={!c.currentStep}
             >
-              ⏭
+              <span aria-hidden="true">⏭</span>
+              <span class="lbl">Skip</span>
             </button>
           )}
           <button
@@ -228,7 +251,8 @@ export function App({ controller: c, mock, getMock }: Props) {
             onClick={stop}
             disabled={!active}
           >
-            ⏹
+            <span aria-hidden="true">⏹</span>
+            <span class="lbl">Stop</span>
           </button>
         </div>
         <span class="ridemode" title="Chosen when you press Start">
@@ -279,12 +303,16 @@ export function App({ controller: c, mock, getMock }: Props) {
       )}
 
       <section class={`centre${c.route && climbFocus ? ' climb' : ''}`}>
-        {(c.workout || c.route) && (
-          <div class="left">
-            <WorkoutCard c={c} />
+        <div class="left">
+          {c.route ? (
             <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
-          </div>
-        )}
+          ) : (
+            <>
+              <WorkoutCard c={c} />
+              <GradientPanel c={c} />
+            </>
+          )}
+        </div>
         <div class="tiles">
           <Tile
             label="Power W"
@@ -330,29 +358,6 @@ export function App({ controller: c, mock, getMock }: Props) {
             sub={rec.autoPaused ? 'auto-paused' : rec.status}
           />
         </div>
-      </section>
-
-      <section class="gradient">
-        <button
-          class="step"
-          aria-label={c.routeActive ? 'Difficulty down' : 'Gradient down'}
-          disabled={c.ergActive}
-          onClick={() => c.changeGradient(-1)}
-        >
-          −
-        </button>
-        <div>
-          <span class="label">{c.routeActive ? 'Difficulty' : 'Gradient'} </span>
-          <strong>{c.routeActive ? `${c.difficulty}%` : pct(live.gradient)}</strong>
-        </div>
-        <button
-          class="step"
-          aria-label={c.routeActive ? 'Difficulty up' : 'Gradient up'}
-          disabled={c.ergActive}
-          onClick={() => c.changeGradient(1)}
-        >
-          +
-        </button>
       </section>
 
       <footer class="bottombar">

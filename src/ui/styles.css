@@ -213,13 +213,6 @@ button.primary {
   font-size: 14px;
 }
 
-.gradient {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  font-size: 24px;
-}
 .step {
   width: 64px;
   height: 64px;
@@ -565,7 +558,21 @@ button.primary {
   gap: 8px;
 }
 .controls .icon {
-  width: 56px;
+  width: auto;
+  min-width: 56px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* Labels beside the icons, only when the title bar has the room */
+.controls .lbl {
+  font-size: 16px;
+  font-weight: 600;
+}
+.topbar.nolabels .lbl {
+  display: none;
 }
 
 /* Climb view (FR-11.8): the route takes most of the screen, the ride values shrink */
@@ -789,6 +796,7 @@ button.link {
 
 /* Start dialog and the ride mode in the title bar */
 .ridemode {
+  margin: 0 8px; /* with the 8 px gap: twice the space around it */
   color: var(--dim);
   white-space: nowrap;
   overflow: hidden;
@@ -883,4 +891,148 @@ button.link {
   padding: 10px 18px;
   border-radius: 10px;
   box-shadow: 0 6px 20px #000a;
+}
+
+/* Gradient / difficulty control on the left (replaces the strip above the shift buttons) */
+.gpanel {
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.gp-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.gp-val {
+  font-size: clamp(56px, 14vh, 150px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  min-width: 3.2ch;
+  text-align: center;
+}
+.dctl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dc-row .step {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  font-size: 24px;
+  padding: 0;
+}
+.dc-val {
+  font-size: clamp(20px, 3.6vh, 34px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.4ch;
+  text-align: center;
+}
+
+/* Gradient number over the emptier end of the profile; stats in the free corners of the map */
+.pwrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: clamp(50px, 14vh, 110px);
+  display: flex;
+}
+.pwrap .route-profile {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.pover {
+  position: absolute;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #0b0d10aa;
+}
+.pover.at-l {
+  left: 6px;
+}
+.pover.at-r {
+  right: 6px;
+  flex-direction: row-reverse;
+}
+.pover .gval {
+  font-size: clamp(24px, 4.6vh, 42px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.rcard.cv .pover .gval {
+  font-size: clamp(40px, 9vh, 96px);
+}
+.pwrap .glabel {
+  white-space: nowrap;
+}
+.mapbox {
+  position: relative;
+  flex: 1.6 1 0;
+  min-height: 0;
+}
+.mapbox .route-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rblock {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #0b0d10aa;
+}
+.rblock.tl {
+  top: 6px;
+  left: 6px;
+}
+.rblock.tr {
+  top: 6px;
+  right: 6px;
+  text-align: right;
+}
+.rblock.bl {
+  bottom: 6px;
+  left: 6px;
+}
+.rblock.br {
+  bottom: 6px;
+  right: 6px;
+  text-align: right;
+}
+.rval {
+  font-size: clamp(24px, 5.5vh, 56px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.rcard.cv .glabel {
+  font-size: clamp(12px, 2vh, 18px);
+}
+.pover .glabel,
+.rstat .glabel {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }

@@ -1,5 +1,8 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import type { Controller } from '../controller';
-import { ascentRemaining, elevationAt, gradientAt } from '../route';
+import { ascentRemaining, elevationAt, gradientAt, type Route } from '../route';
+import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
 
@@ -7,7 +10,85 @@ const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
 const WIDE_ASPECT = 2.6;
 
-/** Elevation profile, map and climb numbers below the gear tile (FR-11.8). */
+type Corner = 'tl' | 'tr' | 'bl' | 'br';
+const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
+/** Size of a corner block of stats, as a share of the map box */
+const BLOCK_W = 0.27;
+const BLOCK_H = 0.38;
+
+/** The side of the profile where it is lower, so a big number there covers nothing */
+export function emptierSide(route: Route): 'left' | 'right' {
+  const e = route.elevation;
+  const q = Math.max(1, Math.floor(e.length / 4));
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  return mean(e.slice(0, q)) <= mean(e.slice(-q)) ? 'left' : 'right';
+}
+
+/**
+ * The two corners of the map box the route leaves emptiest, where the stats go (FR-11.8).
+ * The route is drawn as large as fits, so a diagonal route leaves two opposite corners free.
+ */
+export function freeCorners(route: Route, w: number, h: number): [Corner, Corner] {
+  if (w <= 0 || h <= 0) return ['tl', 'br'];
+  const geo = mapGeometry(route);
+  const s = Math.min(w / geo.width, h / geo.height);
+  const offX = (w - geo.width * s) / 2;
+  const offY = (h - geo.height * s) / 2;
+  const ink: Record<Corner, number> = { tl: 0, tr: 0, bl: 0, br: 0 };
+  for (const p of geo.pts) {
+    const x = offX + p.x * s;
+    const y = offY + p.y * s;
+    const col = x < w * BLOCK_W ? 'l' : x > w * (1 - BLOCK_W) ? 'r' : undefined;
+    const row = y < h * BLOCK_H ? 't' : y > h * (1 - BLOCK_H) ? 'b' : undefined;
+    if (col && row) ink[`${row}${col}` as Corner]++;
+  }
+  let best: [Corner, Corner] = ['tl', 'br'];
+  let bestInk = Infinity;
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const a = CORNERS[i] as Corner;
+      const b = CORNERS[j] as Corner;
+      // opposite corners read better than two on one side, so they win a tie
+      const diagonal = a[0] !== b[0] && a[1] !== b[1];
+      const cost = ink[a] + ink[b] + (diagonal ? 0 : 0.5);
+      if (cost < bestInk) {
+        bestInk = cost;
+        best = [a, b];
+      }
+    }
+  }
+  return best;
+}
+
+function useSize() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+function Stat(props: { label: string; value: string }) {
+  return (
+    <div class="rstat">
+      <div class="glabel">{props.label}</div>
+      <div class="rval">{props.value}</div>
+    </div>
+  );
+}
+
+function Block(props: { corner: Corner; children: ComponentChildren }) {
+  return <div class={`rblock ${props.corner}`}>{props.children}</div>;
+}
+
+/** Elevation profile, map and climb numbers (FR-11.8). */
 export function RouteCard({
   c,
   climb,
@@ -18,15 +99,27 @@ export function RouteCard({
   onToggle: () => void;
 }) {
   const r = c.route;
+  const [boxRef, box] = useSize();
+  const side = useMemo(() => (r ? emptierSide(r) : 'left'), [r]);
+  const corners = useMemo(() => (r ? freeCorners(r, box.w, box.h) : undefined), [r, box.w, box.h]);
   if (!r) return null;
   // The last ride stays in the recorder after Stop, so check that one is on
   const status = c.recorder.status;
   const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
   const d = started ? Math.min(c.state.distance, r.length) : 0;
-  // A squarish or tall map goes left of the numbers, a wide one gets the full width above them
+  const at = started ? d : undefined;
+  // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
+
+  const stats = [
+    { label: 'Ridden km', value: km(d) },
+    { label: 'Remaining km', value: km(r.length - d) },
+    { label: 'Ascent remaining m', value: String(Math.round(ascentRemaining(r, d))) },
+    { label: 'Elevation m', value: String(Math.round(elevationAt(r, d))) },
+  ];
+
   return (
-    <div class={`wcard rcard ${wide ? 'wide' : 'tall'}`}>
+    <div class={`wcard rcard ${climb ? 'cv' : wide ? 'wide' : 'tall'}`}>
       <div class="wname rhead">
         <span>
           {r.name}
@@ -44,36 +137,50 @@ export function RouteCard({
           {climb ? '⤡ Ride view' : '⤢ Climb view'}
         </button>
       </div>
-      <RouteProfile route={r} at={started ? d : undefined} />
-      <div class="rrow">
-        <RouteMap route={r} at={started ? d : undefined} />
-        <div class="rside">
+      <div class="pwrap">
+        <RouteProfile route={r} at={at} />
+        <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
             <div class="glabel">Gradient %</div>
             <div class="gval" style={{ color: bandColor(gradientAt(r, d)) }}>
               {signed(c.state.gradient * 100)}
             </div>
           </div>
-          <dl class="rnums">
-            <div>
-              <dt>Ridden km</dt>
-              <dd>{km(d)}</dd>
-            </div>
-            <div>
-              <dt>Remaining km</dt>
-              <dd>{km(r.length - d)}</dd>
-            </div>
-            <div>
-              <dt>Ascent remaining m</dt>
-              <dd>{Math.round(ascentRemaining(r, d))}</dd>
-            </div>
-            <div>
-              <dt>Elevation m</dt>
-              <dd>{Math.round(elevationAt(r, d))}</dd>
-            </div>
-          </dl>
+          {climb && <DifficultyControl c={c} />}
         </div>
       </div>
+      {climb ? (
+        <div class="mapbox" ref={boxRef}>
+          <RouteMap route={r} at={at} />
+          {corners && (
+            <>
+              <Block corner={corners[0]}>
+                <Stat {...(stats[0] as (typeof stats)[number])} />
+                <Stat {...(stats[1] as (typeof stats)[number])} />
+              </Block>
+              <Block corner={corners[1]}>
+                <Stat {...(stats[2] as (typeof stats)[number])} />
+                <Stat {...(stats[3] as (typeof stats)[number])} />
+              </Block>
+            </>
+          )}
+        </div>
+      ) : (
+        <div class="rrow">
+          <RouteMap route={r} at={at} />
+          <div class="rside">
+            <DifficultyControl c={c} />
+            <dl class="rnums">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
