@@ -17,7 +17,9 @@ export function RouteCard({
 }) {
   const r = c.route;
   if (!r) return null;
-  const started = !!c.recorder.ride?.route;
+  // The last ride stays in the recorder after Stop, so check that one is on
+  const status = c.recorder.status;
+  const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
   const d = started ? Math.min(c.state.distance, r.length) : 0;
   // A squarish or tall map goes left of the numbers, a wide one gets the full width above them
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
