@@ -11,7 +11,8 @@ export default defineConfig({
     preact(),
     routesPlugin(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': the new worker waits until src/main.tsx applies it, which it only does between rides
+      registerType: 'prompt',
       // The documentation pages are separate HTML files, not routes of the app
       // Built-in routes are cached with the page, so they work offline (FR-11.12)
       workbox: {

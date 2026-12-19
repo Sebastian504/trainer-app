@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { registerSW } from 'virtual:pwa-register';
 import type { StrapLink, TrainerLink } from './ble/link';
 import type { MockTrainer } from './ble/mock';
 import { FtmsTrainer } from './ble/ftmsLink';
@@ -47,6 +48,19 @@ const sync: CoachSync = new CoachSync({
   skill,
 });
 void sync.init();
+
+// Apply an app update as soon as no ride is on: the page reloads once, so a launch
+// after a deploy ends up on the new version without a second restart.
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    const apply = () => {
+      if (controller.recorder.status === 'idle') void updateSW(true);
+      else setTimeout(apply, 5000);
+    };
+    apply();
+  },
+});
 // For tests in a real browser: the page's private file system stands in for the folder picker
 if (mock) Object.assign(window, { __trainer: { controller, sync } });
 
