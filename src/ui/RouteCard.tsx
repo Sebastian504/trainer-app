@@ -1,52 +1,72 @@
 import type { Controller } from '../controller';
 import { ascentRemaining, elevationAt } from '../route';
 import { km, pct } from './format';
-import { RouteMap, RouteProfile } from './RouteViews';
+import { mapGeometry, RouteMap, RouteProfile } from './RouteViews';
+
+const WIDE_ASPECT = 2.6;
 
 /** Elevation profile, map and climb numbers below the gear tile (FR-11.8). */
-export function RouteCard({ c }: { c: Controller }) {
+export function RouteCard({
+  c,
+  climb,
+  onToggle,
+}: {
+  c: Controller;
+  climb: boolean;
+  onToggle: () => void;
+}) {
   const r = c.route;
   if (!r) return null;
   const started = !!c.recorder.ride?.route;
   const d = started ? Math.min(c.state.distance, r.length) : 0;
+  // A squarish or tall map goes left of the numbers, a wide one gets the full width above them
+  const wide = mapGeometry(r).aspect > WIDE_ASPECT;
   return (
-    <div class="wcard rcard">
-      <div class="wname">
-        {r.name}
-        <span class="hint">
-          {' '}
-          · {km(r.length)} km · +{Math.round(r.ascent)} m
+    <div class={`wcard rcard ${wide ? 'wide' : 'tall'}`}>
+      <div class="wname rhead">
+        <span>
+          {r.name}
+          <span class="hint">
+            {' '}
+            · {km(r.length)} km · +{Math.round(r.ascent)} m
+          </span>
         </span>
+        <button
+          class="focus"
+          onClick={onToggle}
+          title="Switch between ride values and the climb view (V)"
+          aria-pressed={climb}
+        >
+          {climb ? '⤡ Ride view' : '⤢ Climb view'}
+        </button>
       </div>
       <RouteProfile route={r} at={started ? d : undefined} />
       <div class="rrow">
         <RouteMap route={r} at={started ? d : undefined} />
-        <dl class="rnums">
+        <div class="rside">
           <div class="grad">
-            <dt>Gradient</dt>
-            <dd>{pct(c.state.gradient)}</dd>
+            <div class="glabel">Gradient</div>
+            <div class="gval">{pct(c.state.gradient)}</div>
           </div>
-          <div>
-            <dt>Difficulty</dt>
-            <dd>{c.difficulty}%</dd>
-          </div>
-          <div>
-            <dt>Ridden</dt>
-            <dd>{km(d)} km</dd>
-          </div>
-          <div>
-            <dt>Remaining</dt>
-            <dd>{km(r.length - d)} km</dd>
-          </div>
-          <div>
-            <dt>Ascent left</dt>
-            <dd>{Math.round(ascentRemaining(r, d))} m</dd>
-          </div>
-          <div>
-            <dt>Elevation</dt>
-            <dd>{Math.round(elevationAt(r, d))} m</dd>
-          </div>
-        </dl>
+          <dl class="rnums">
+            <div>
+              <dt>Ridden</dt>
+              <dd>{km(d)} km</dd>
+            </div>
+            <div>
+              <dt>Remaining</dt>
+              <dd>{km(r.length - d)} km</dd>
+            </div>
+            <div>
+              <dt>Ascent left</dt>
+              <dd>{Math.round(ascentRemaining(r, d))} m</dd>
+            </div>
+            <div>
+              <dt>Elevation</dt>
+              <dd>{Math.round(elevationAt(r, d))} m</dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </div>
   );

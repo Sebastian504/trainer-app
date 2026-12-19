@@ -78,32 +78,32 @@ const MAP = 100;
 const PAD = 6;
 const MAX_POINTS = 400;
 
+/** The route drawn north up in a box that has the route's own aspect ratio (width / height). */
+export function mapGeometry(route: Route) {
+  const lat0 = route.lat.reduce((a, b) => a + b, 0) / route.lat.length;
+  const lon0 = route.lon.reduce((a, b) => a + b, 0) / route.lon.length;
+  const cos = Math.cos((lat0 * Math.PI) / 180);
+  const xs = route.lon.map((lo) => (lo - lon0) * cos);
+  const ys = route.lat.map((la) => -(la - lat0));
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const w = Math.max(Math.max(...xs) - minX, 1e-9);
+  const h = Math.max(Math.max(...ys) - minY, 1e-9);
+  const scale = (MAP - 2 * PAD) / Math.max(w, h);
+  const width = w * scale + 2 * PAD;
+  const height = h * scale + 2 * PAD;
+  const project = (lat: number, lon: number) => ({
+    x: PAD + ((lon - lon0) * cos - minX) * scale,
+    y: PAD + (-(lat - lat0) - minY) * scale,
+  });
+  const every = Math.max(1, Math.ceil(route.lat.length / MAX_POINTS));
+  const pts = route.lat.map((la, i) => project(la, route.lon[i] as number));
+  return { project, pts, every, width, height, aspect: width / height };
+}
+
 /** The route as a line from its coordinates, north up, no tiles (FR-11.8). */
 export function RouteMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
-  const geo = useMemo(() => {
-    const lat0 = route.lat.reduce((a, b) => a + b, 0) / route.lat.length;
-    const lon0 = route.lon.reduce((a, b) => a + b, 0) / route.lon.length;
-    const cos = Math.cos((lat0 * Math.PI) / 180);
-    const raw = route.lat.map((la, i) => ({
-      x: ((route.lon[i] as number) - lon0) * cos,
-      y: -(la - lat0),
-    }));
-    const xs = raw.map((p) => p.x);
-    const ys = raw.map((p) => p.y);
-    const minX = Math.min(...xs);
-    const minY = Math.min(...ys);
-    const size = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY, 1e-9);
-    const scale = (MAP - 2 * PAD) / size;
-    const offX = (MAP - (Math.max(...xs) - minX) * scale) / 2;
-    const offY = (MAP - (Math.max(...ys) - minY) * scale) / 2;
-    const project = (lat: number, lon: number) => ({
-      x: offX + ((lon - lon0) * cos - minX) * scale,
-      y: offY + (-(lat - lat0) - minY) * scale,
-    });
-    const every = Math.max(1, Math.ceil(route.lat.length / MAX_POINTS));
-    const pts = route.lat.map((la, i) => project(la, route.lon[i] as number));
-    return { project, pts, every };
-  }, [route]);
+  const geo = useMemo(() => mapGeometry(route), [route]);
   const line = (pts: { x: number; y: number }[]) =>
     pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const whole = useMemo(
@@ -121,7 +121,12 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
     ridden = line([...done, dot]);
   }
   return (
-    <svg class={`route-map ${cls ?? ''}`} viewBox={`0 0 ${MAP} ${MAP}`} role="img" aria-label="Map">
+    <svg
+      class={`route-map ${cls ?? ''}`}
+      viewBox={`0 0 ${geo.width.toFixed(1)} ${geo.height.toFixed(1)}`}
+      role="img"
+      aria-label="Map"
+    >
       <polyline
         points={whole}
         fill="none"

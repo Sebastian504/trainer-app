@@ -201,15 +201,6 @@ export function App({ controller: c, mock, getMock }: Props) {
         >
           {c.workout ? `Workout: ${c.workout.resolved.name}` : 'Workout: none'}
         </button>
-        {c.route && (
-          <button
-            onClick={toggleFocus}
-            title="Switch between ride values and the climb view (V)"
-            aria-pressed={climbFocus}
-          >
-            {climbFocus ? 'Show ride' : 'Show climb'}
-          </button>
-        )}
         <button
           onClick={() => setShowRoutes(true)}
           disabled={active}
@@ -241,7 +232,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         {(c.workout || c.route) && (
           <div class="left">
             <WorkoutCard c={c} />
-            <RouteCard c={c} />
+            <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
           </div>
         )}
         <div class="tiles">

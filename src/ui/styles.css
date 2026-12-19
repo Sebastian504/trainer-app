@@ -513,15 +513,13 @@ button.primary {
   min-height: 0;
 }
 .rrow {
+  flex: 1.4 1 0;
   display: flex;
   gap: 8px;
   align-items: stretch;
   min-height: 0;
 }
 .route-map {
-  flex: 0 0 auto;
-  height: clamp(126px, 31vh, 240px);
-  aspect-ratio: 1;
   display: block;
   background: var(--bg);
   border-radius: 8px;
@@ -547,13 +545,10 @@ button.primary {
   grid-template-columns: repeat(2, max-content);
   justify-content: start;
   align-content: space-around;
-  gap: 4px 20px;
+  gap: 2px 12px;
   margin: 0;
 }
-.rnums .grad dd {
-  font-size: clamp(28px, 5.8vh, 50px);
-  color: var(--accent);
-}
+
 .rnums div {
   min-width: 0;
 }
@@ -565,7 +560,7 @@ button.primary {
 }
 .rnums dd {
   margin: 0;
-  font-size: clamp(20px, 4.2vh, 36px);
+  font-size: clamp(15px, 2.9vh, 26px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -592,15 +587,10 @@ button.primary {
 .climb .rrow {
   flex: 1.6 1 0;
 }
-.climb .route-map {
-  height: 100%;
-}
 .climb .rnums dd {
-  font-size: clamp(24px, 5.5vh, 48px);
+  font-size: clamp(20px, 4.2vh, 38px);
 }
-.climb .rnums .grad dd {
-  font-size: clamp(36px, 8vh, 72px);
-}
+
 .climb .tiles {
   flex: 0 0 clamp(150px, 22vw, 260px);
   grid-template-columns: 1fr;
@@ -616,4 +606,74 @@ button.primary {
 .climb .tile .value,
 .climb .tile.big .value {
   font-size: clamp(28px, 6vh, 56px);
+}
+
+.rhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.rhead .focus {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+/* Map layout: the map takes the space it is given and draws the route as large as fits.
+   Next to it: the gradient on top, the other values below. A very wide route (aspect over
+   2.6) gets the full width instead, with gradient and values in a row below. */
+.rrow .route-map {
+  flex: 1 1 55%;
+  min-width: 0;
+  height: 100%;
+}
+.rside {
+  flex: 1 1 45%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 4px;
+}
+.rside .glabel,
+.rnums dt {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rside .gval {
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(28px, 5.5vh, 52px);
+  line-height: 1.05;
+}
+.rside .rnums {
+  flex: 0 0 auto;
+}
+.rcard.wide .rrow {
+  flex-direction: column;
+}
+.rcard.wide .rrow .route-map {
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.rcard.wide .rside {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rcard.wide .rnums {
+  grid-template-columns: repeat(4, max-content);
+}
+.climb .rside .gval {
+  font-size: clamp(40px, 9vh, 88px);
 }
