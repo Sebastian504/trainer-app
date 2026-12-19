@@ -21,7 +21,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 ```
 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
-2. Check the drivetrain chip (`34×14` by default) and the other settings (⚙) match your bike.
+2. On the first run, enter the chainring and cog you ride in, and your weight. You can change them later in the settings (⚙).
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
 4. Press **Start** (or Space), ride, and press **Stop** to finish. The `.fit` file downloads when you stop.
 
@@ -114,7 +114,7 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 ## Settings
 
-The ⚙ button (or the drivetrain chip) opens the settings, saved in localStorage:
+The ⚙ button opens the settings, saved in localStorage:
 
 | Setting                       | Meaning                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------ |
@@ -131,6 +131,8 @@ The ⚙ button (or the drivetrain chip) opens the settings, saved in localStorag
 Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. It also has a **Calibration ride**, which steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
+
+On the first run, a dialog asks for your chainring, cog and weights. Add `?onboarding` to the URL to see it again without a fresh browser profile.
 
 ## Development
 

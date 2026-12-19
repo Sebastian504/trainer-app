@@ -90,6 +90,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
 8. **FR-8 Settings**
    1. FR-8.1 Settings: chainring teeth, cog teeth, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, and the FIT sport type.
    2. FR-8.2 Settings are saved in localStorage and stay the same between sessions.
+   3. FR-8.3 On the first run (no saved settings), a dialog asks for the chainring and cog the rider will leave the bike in, the rider's weight and the bike's weight. Everything else stays at its default; a rider who sees oddities runs the calibration ride. The dialog can be skipped, and Settings can open it again.
 
 ## Virtual gearing model (option 1: gradient scaling)
 

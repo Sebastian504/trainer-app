@@ -365,11 +365,6 @@ button.primary {
   text-decoration: line-through;
 }
 
-.chip {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
 /* Structured workouts (FR-10.9) */
 .left {
   flex: 0 0 34%;
@@ -844,4 +839,9 @@ button.link {
 .choice span {
   opacity: 0.85;
   font-size: 14px;
+}
+
+.set-section .setup {
+  align-self: flex-start;
+  padding: 0;
 }

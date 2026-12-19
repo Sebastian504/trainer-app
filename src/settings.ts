@@ -21,3 +21,26 @@ export function loadSettings(): Settings {
 export function saveSettings(s: Settings): void {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
+
+const KEY_ONBOARDED = 'trainer-app.onboarded';
+
+/**
+ * First run: no saved settings and the welcome dialog not seen yet (FR-8.3).
+ * `?onboarding` in the address shows it again, for testing.
+ */
+export function needsOnboarding(): boolean {
+  try {
+    if (new URLSearchParams(location.search).has('onboarding')) return true;
+    return !localStorage.getItem(KEY_ONBOARDED) && !localStorage.getItem(KEY);
+  } catch {
+    return false;
+  }
+}
+
+export function markOnboarded(): void {
+  try {
+    localStorage.setItem(KEY_ONBOARDED, '1');
+  } catch {
+    // the dialog may show again next time
+  }
+}

@@ -75,6 +75,8 @@ export function SettingsPanel(props: {
   onSave: (s: Settings) => void;
   /** Opens the calibration ride on top of this dialog */
   onCalibrate: () => void;
+  /** Opens the first-run questions again */
+  onSetup: () => void;
   onClose: () => void;
 }) {
   const [s, setS] = useState(props.settings);
@@ -95,7 +97,10 @@ export function SettingsPanel(props: {
         step={n.step}
         min="0"
         value={s[n.key]}
-        onInput={(e) => setS({ ...s, [n.key]: e.currentTarget.valueAsNumber })}
+        onInput={(e) => {
+          const v = e.currentTarget.valueAsNumber;
+          setS((cur) => ({ ...cur, [n.key]: v }));
+        }}
       />
       {n.hint && <span class="hint">{n.hint}</span>}
     </label>
@@ -119,6 +124,9 @@ export function SettingsPanel(props: {
               onReset={() => reset('physical')}
             >
               {PHYSICAL.map(number)}
+              <button type="button" class="link setup" onClick={props.onSetup}>
+                Guided setup…
+              </button>
             </Section>
             <Section title="App" onReset={() => reset('app')}>
               <label class="check">

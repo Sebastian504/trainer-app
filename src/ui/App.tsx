@@ -15,6 +15,8 @@ import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
 import { StartDialog } from './StartDialog';
+import { Onboarding } from './Onboarding';
+import { markOnboarded, needsOnboarding } from '../settings';
 import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
 import { totalSeconds } from '../workout';
@@ -52,6 +54,7 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
@@ -172,14 +175,6 @@ export function App({ controller: c, mock, getMock }: Props) {
         />
         {c.limited && <span class="limited">Resistance limited</span>}
         {mock && <span class="badge">mock</span>}
-        <button
-          class="chip"
-          aria-label="Drivetrain settings"
-          title="Chainring × cog. Click to change."
-          onClick={() => setShowSettings(true)}
-        >
-          {c.settings.chainring}×{c.settings.cog}
-        </button>
         <span class="spacer" />
         <div class="controls">
           <button
@@ -467,11 +462,30 @@ export function App({ controller: c, mock, getMock }: Props) {
         <SettingsPanel
           settings={c.settings}
           onCalibrate={() => setShowCal(true)}
+          onSetup={() => {
+            setShowSettings(false);
+            setShowOnboarding(true);
+          }}
           onSave={(s) => {
             c.updateSettings(s);
             setShowSettings(false);
           }}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {showOnboarding && (
+        <Onboarding
+          settings={c.settings}
+          onSave={(s) => {
+            c.updateSettings(s);
+            markOnboarded();
+            setShowOnboarding(false);
+          }}
+          onSkip={() => {
+            markOnboarded();
+            setShowOnboarding(false);
+          }}
         />
       )}
 
