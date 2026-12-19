@@ -4,6 +4,7 @@ import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
 import type { ConnectionStatus } from '../types';
 import { clock, dash, km, kmh, num, pct } from './format';
+import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -37,6 +38,7 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showCal, setShowCal] = useState(false);
 
   const stop = () => {
     if (window.confirm('Stop and finish this ride?')) void c.stop();
@@ -100,6 +102,14 @@ export function App({ controller: c, mock, getMock }: Props) {
         />
         {c.limited && <span class="limited">Resistance limited</span>}
         {mock && <span class="badge">mock</span>}
+        <button
+          class="chip"
+          aria-label="Drivetrain settings"
+          title="Chainring × cog. Click to change."
+          onClick={() => setShowSettings(true)}
+        >
+          {c.settings.chainring}×{c.settings.cog}
+        </button>
         <span class="spacer" />
         <button onClick={() => setShowHistory(true)}>History</button>
         <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
@@ -177,7 +187,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         </button>
       </footer>
 
-      {showDebug && <DebugDrawer c={c} mock={getMock()} />}
+      {showDebug && <DebugDrawer c={c} mock={getMock()} onCalibrate={() => setShowCal(true)} />}
 
       {c.recovered && (
         <div class="overlay" role="dialog" aria-label="Recover ride">
@@ -197,6 +207,8 @@ export function App({ controller: c, mock, getMock }: Props) {
           </div>
         </div>
       )}
+
+      {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}
 
       {showHistory && <HistoryPanel controller={c} onClose={() => setShowHistory(false)} />}
 
@@ -234,7 +246,8 @@ function Tile(props: { label: string; value: string; sub?: string; big?: boolean
   );
 }
 
-function DebugDrawer({ c, mock }: { c: Controller; mock?: MockTrainer }) {
+function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: () => void }) {
+  const { c, mock } = props;
   const live = c.state.snapshot();
   return (
     <aside class="debug">
@@ -260,6 +273,9 @@ function DebugDrawer({ c, mock }: { c: Controller; mock?: MockTrainer }) {
           <button onClick={() => mock.dropConnection()}>Drop trainer</button>
         </div>
       )}
+      <div class="row">
+        <button onClick={props.onCalibrate}>Calibration ride…</button>
+      </div>
       <h4>Commands</h4>
       <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
       <h4>Reconnects</h4>

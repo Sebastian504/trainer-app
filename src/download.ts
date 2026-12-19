@@ -15,3 +15,14 @@ export function downloadFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>)
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+export function downloadText(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

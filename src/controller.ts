@@ -6,6 +6,7 @@ import {
   GEAR_COUNT,
   type EncodedSim,
 } from './gearing';
+import { Calibration } from './calibration';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState } from './state';
@@ -46,6 +47,7 @@ export class Controller {
   strap?: StrapLink;
   status: Record<Device, ConnectionStatus> = { trainer: 'disconnected', strap: 'disconnected' };
   limited = false;
+  calibration?: Calibration;
   error?: string;
   lastSim?: EncodedSim;
   /** A ride interrupted by a reload, waiting for the rider's decision */
@@ -96,6 +98,7 @@ export class Controller {
 
   /** +1 harder, -1 easier */
   shift(delta: 1 | -1): void {
+    if (this.calibration?.running) return;
     const gear = clampGear(this.state.gear + delta);
     if (gear === this.state.gear) return;
     this.state.gear = gear;
@@ -104,10 +107,58 @@ export class Controller {
   }
 
   changeGradient(steps: number): void {
+    if (this.calibration?.running) return;
     const g = Math.round((this.state.gradient + steps * GRADIENT_STEP) / GRADIENT_STEP);
     this.state.gradient = Math.min(GRADIENT_MAX, Math.max(GRADIENT_MIN, g * GRADIENT_STEP));
     this.requestSend();
     this.emit();
+  }
+
+  // ---- calibration ride (PRD test plan 3) ----
+
+  /** Steps through gears 1 to 24 at 0% gradient. Shifting is locked until it ends. */
+  startCalibration(): void {
+    if (this.status.trainer !== 'connected') {
+      this.error = 'Connect the trainer before starting a calibration ride.';
+      this.emit();
+      return;
+    }
+    if (this.calibration?.running) return;
+    const saved = { gear: this.state.gear, gradient: this.state.gradient };
+    const state = this.state;
+    const table = (gear: number) => {
+      const was = state.gear;
+      state.gear = gear;
+      const out = { ratio: state.ratio, k: state.k };
+      state.gear = was;
+      return out;
+    };
+    const cal = new Calibration({
+      settings: () => this.settings,
+      range: () => this.trainer?.inclinationRange ?? { minPct: -10, maxPct: 20 },
+      setGear: (g) => {
+        state.gear = g;
+        state.gradient = 0;
+        this.requestSend();
+      },
+      read: () => {
+        const l = state.snapshot();
+        return { power: l.power, cadence: l.cadence, realSpeed: state.realSpeed() };
+      },
+      ratio: (g) => table(g).ratio,
+      k: (g) => table(g).k,
+      limited: () => this.limited,
+      onChange: () => {
+        if (!cal.running && this.calibration === cal) {
+          state.gear = saved.gear;
+          state.gradient = saved.gradient;
+          this.requestSend();
+        }
+        this.emit();
+      },
+    });
+    this.calibration = cal;
+    cal.start();
   }
 
   get canShiftHarder(): boolean {

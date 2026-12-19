@@ -295,3 +295,48 @@ button.primary {
 .history-row {
   justify-content: space-between;
 }
+
+.panel.wide {
+  width: min(760px, 100%);
+}
+.cal {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.cal th,
+.cal td {
+  text-align: right;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.cal tr.bad td {
+  color: var(--warn);
+}
+.cal td.warn {
+  color: var(--warn);
+}
+.cal-live {
+  font-size: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cal-summary {
+  margin: 0;
+}
+.hint {
+  color: var(--dim);
+  font-size: 14px;
+  margin: 0;
+}
+
+.cal tr.invalid td {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+
+.chip {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
