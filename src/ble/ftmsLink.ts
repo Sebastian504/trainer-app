@@ -16,6 +16,7 @@ import {
   parseInclinationRange,
   supportsSimulation,
 } from './ftms';
+import { ConnectError, type ConnectStage } from './errors';
 import type { TrainerLink } from './link';
 
 const DEFAULT_RANGE: InclinationRange = { minPct: -10, maxPct: 20 };
@@ -65,22 +66,35 @@ export class FtmsTrainer implements TrainerLink {
 
   async connect(): Promise<void> {
     this.setStatus('connecting');
+    let stage: ConnectStage = 'gatt';
+    let server: BluetoothRemoteGATTServer | undefined;
     try {
       if (!this.device) {
         this.device = await this.pickDevice();
         this.device.addEventListener('gattserverdisconnected', () => this.onDropped());
+        this.log(`chosen "${this.device.name ?? '(no name)'}" id ${this.device.id}`);
+        this.log(`browser ${navigator.userAgent}`);
       }
       const gatt = this.device.gatt;
       if (!gatt) throw new Error('Device has no GATT server');
-      const server = await gatt.connect();
+      server = await gatt.connect();
+      this.log('GATT connected');
+      stage = 'service';
       const service = await server.getPrimaryService(FTMS_SERVICE);
+      stage = 'setup';
       await this.setup(service);
       this.setStatus('connected');
     } catch (e) {
+      const found = stage === 'service' ? await listServices(server) : undefined;
+      this.log(
+        `connect failed at ${stage}: ${errText(e)}${found ? ` (services: ${found.join(', ') || 'none'})` : ''}`,
+      );
       this.teardown();
       this.device?.gatt?.disconnect();
       this.setStatus('disconnected');
-      throw e;
+      throw e instanceof ConnectError || (stage === 'gatt' && !this.device)
+        ? e
+        : new ConnectError(stage, e, found);
     }
   }
 
@@ -220,6 +234,15 @@ export class FtmsTrainer implements TrainerLink {
 
   private log(line: string): void {
     this.logs.emit(line);
+  }
+}
+
+/** Service UUIDs the device exposes to us; empty when the browser hides them or the read fails. */
+async function listServices(server?: BluetoothRemoteGATTServer): Promise<string[] | undefined> {
+  try {
+    return server ? (await server.getPrimaryServices()).map((x) => x.uuid) : undefined;
+  } catch {
+    return undefined;
   }
 }
 

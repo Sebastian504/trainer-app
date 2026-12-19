@@ -7,7 +7,9 @@ import {
   type EncodedSim,
 } from './gearing';
 import { ControlError } from './ble/ftms';
+import { explainConnectError, isChooserCancelled } from './ble/errors';
 import { Calibration } from './calibration';
+import { buildDiagnostics, type DiagnosticsSnapshot } from './diagnostics';
 import { HistoryBuffer } from './history';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
@@ -54,9 +56,12 @@ export interface ControllerOptions {
   download?: (ride: Ride, settings: Settings) => void;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
+  /** Called (after a short delay) when connections or errors change: the text of the session log */
+  onDiagnostics?: (text: string, startedAt: Date) => void | Promise<void>;
 }
 
 type Device = 'trainer' | 'strap';
+type ErrorSlot = Device | 'command' | 'other';
 
 /** A workout chosen for the next ride, or running now (FR-10.3) */
 export interface ActiveWorkout {
@@ -94,7 +99,14 @@ export class Controller {
   calibration?: Calibration;
   /** Gradient the next calibration ride uses, as a fraction */
   calibrationGradient = 0;
-  error?: string;
+  /** Errors by source, so one cannot hide or clear another */
+  errors: Partial<Record<ErrorSlot, string>> = {};
+  get errorList(): string[] {
+    return Object.values(this.errors).filter((m): m is string => !!m);
+  }
+  get error(): string | undefined {
+    return this.errorList[0];
+  }
   lastSim?: EncodedSim;
   /** A ride interrupted by a reload, waiting for the rider's decision */
   recovered?: Ride;
@@ -116,6 +128,10 @@ export class Controller {
   notice?: string;
   readonly commandLog: string[] = [];
   readonly reconnectLog: string[] = [];
+  /** Everything notable in this app session, for the coach folder's logs/ */
+  readonly sessionLog: string[] = [];
+  readonly sessionStart = new Date();
+  private diagTimer?: ReturnType<typeof setTimeout>;
 
   private ergRejected = false;
   private listeners = new Set<() => void>();
@@ -199,7 +215,7 @@ export class Controller {
   /** Steps through gears 1 to 24 at the chosen gradient. Shifting is locked until it ends. */
   startCalibration(): void {
     if (this.status.trainer !== 'connected') {
-      this.error = 'Connect the trainer before starting a calibration ride.';
+      this.setError('other', 'Connect the trainer before starting a calibration ride.');
       this.emit();
       return;
     }
@@ -548,7 +564,7 @@ export class Controller {
     try {
       this.opts.download?.(ride, this.settings);
     } catch (e) {
-      this.error = `Export failed: ${message(e)}`;
+      this.setError('other', `Export failed: ${message(e)}`);
       this.emit();
     }
   }
@@ -581,7 +597,7 @@ export class Controller {
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
       } else {
-        this.error = `Route of the ride could not be restored: ${parsed.error}`;
+        this.setError('other', `Route of the ride could not be restored: ${parsed.error}`);
       }
     }
     this.recorder.resumeRecovered(this.recovered);
@@ -601,7 +617,8 @@ export class Controller {
   // ---- devices (FR-1) ----
 
   async connect(device: Device): Promise<void> {
-    this.error = undefined;
+    this.errors[device] = undefined;
+    if (device === 'trainer') this.errors.command = undefined;
     this.userDisconnected[device] = false;
     this.setStatus(device, 'connecting');
     this.attempting[device] = true;
@@ -616,6 +633,8 @@ export class Controller {
       } else {
         this.strap = await this.opts.createStrap();
         this.watch(device, this.strap);
+        const off = this.strap.onLog?.((line) => this.log(`strap: ${line}`));
+        if (off) this.unsubs.strap?.push(off);
         this.unsubs.strap?.push(this.strap.onData((b) => this.state.updateHeartRate(b)));
         await this.strap.connect();
       }
@@ -623,7 +642,14 @@ export class Controller {
       this.userDisconnected[device] = true;
       clearTimeout(this.retry[device]);
       this.setStatus(device, 'disconnected');
-      this.error = `${device === 'trainer' ? 'Trainer' : 'Heart-rate strap'}: ${message(e)}`;
+      if (isChooserCancelled(e)) {
+        // Closing the device chooser is not an error; keep it out of the UI.
+        console.info(`${device}: device chooser cancelled`);
+      } else {
+        const link = device === 'trainer' ? this.trainer : this.strap;
+        this.setError(device, explainConnectError(e, device, link?.deviceName));
+        this.log(`${device} connect failed: ${message(e)}`);
+      }
       this.emit();
     } finally {
       this.attempting[device] = false;
@@ -632,6 +658,7 @@ export class Controller {
 
   disconnect(device: Device): void {
     this.userDisconnected[device] = true;
+    this.errors[device] = undefined;
     clearTimeout(this.retry[device]);
     (device === 'trainer' ? this.trainer : this.strap)?.disconnect();
     this.setStatus(device, 'disconnected');
@@ -659,15 +686,22 @@ export class Controller {
   private scheduleReconnect(device: Device, attempt: number): void {
     this.setStatus(device, 'reconnecting');
     const delay = attempt < BACKOFF_S.length ? (BACKOFF_S[attempt] as number) : BACKOFF_LONG_S;
-    this.reconnectLog.push(`${time()} ${device}: retry ${attempt + 1} in ${delay} s`);
+    this.reconnect(`${device}: retry ${attempt + 1} in ${delay} s`);
     this.retry[device] = setTimeout(async () => {
       if (this.userDisconnected[device]) return;
       this.attempting[device] = true;
       try {
         await (device === 'trainer' ? this.trainer : this.strap)?.connect();
-        this.reconnectLog.push(`${time()} ${device}: reconnected`);
+        this.reconnect(`${device}: reconnected`);
+        this.errors[device] = undefined;
       } catch (e) {
-        this.reconnectLog.push(`${time()} ${device}: failed (${message(e)})`);
+        this.reconnect(`${device}: failed (${message(e)})`);
+        if (attempt >= 1) {
+          // From the second failure on, tell the rider instead of only showing "reconnecting"
+          const link = device === 'trainer' ? this.trainer : this.strap;
+          this.errors[device] =
+            `Still trying to reconnect (attempt ${attempt + 1}). ${explainConnectError(e, device, link?.deviceName)}`;
+        }
         this.scheduleReconnect(device, attempt + 1);
       } finally {
         this.attempting[device] = false;
@@ -677,6 +711,7 @@ export class Controller {
   }
 
   private setStatus(device: Device, s: ConnectionStatus): void {
+    if (this.status[device] !== s) this.record(`${device} ${s}`);
     this.status[device] = s;
     this.emit();
   }
@@ -724,7 +759,7 @@ export class Controller {
       await t.setSimulation(enc);
     } catch (e) {
       this.log(`FAILED: ${message(e)}`);
-      this.error = `Trainer command failed: ${message(e)}`;
+      this.setError('command', `Trainer command failed: ${message(e)}`);
     } finally {
       this.inFlight = false;
       this.emit();
@@ -750,7 +785,7 @@ export class Controller {
         this.dirty = true;
       } else {
         this.log(`FAILED: ${message(e)}`);
-        this.error = `Trainer command failed: ${message(e)}`;
+        this.setError('command', `Trainer command failed: ${message(e)}`);
       }
     } finally {
       this.inFlight = false;
@@ -762,6 +797,42 @@ export class Controller {
   private log(line: string): void {
     this.commandLog.push(`${time()} ${line}`);
     if (this.commandLog.length > 50) this.commandLog.shift();
+    this.record(line, false);
+  }
+
+  private reconnect(line: string): void {
+    this.reconnectLog.push(`${time()} ${line}`);
+    this.record(line);
+  }
+
+  private setError(slot: ErrorSlot, text: string): void {
+    this.errors[slot] = text;
+    this.record(`ERROR [${slot}] ${text}`);
+  }
+
+  /** Add to the session log; connection events and errors also queue a write to the coach folder */
+  private record(line: string, notable = true): void {
+    this.sessionLog.push(`${new Date().toISOString()} ${line}`);
+    if (this.sessionLog.length > 1000) this.sessionLog.shift();
+    if (!notable || !this.opts.onDiagnostics) return;
+    clearTimeout(this.diagTimer);
+    this.diagTimer = setTimeout(() => this.flushDiagnostics(), 1000);
+  }
+
+  /** Write the session log now, e.g. when a ride ends */
+  flushDiagnostics(): void {
+    clearTimeout(this.diagTimer);
+    const snapshot: DiagnosticsSnapshot = {
+      startedAt: this.sessionStart,
+      userAgent: typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
+      status: this.status,
+      deviceNames: { trainer: this.trainer?.deviceName, strap: this.strap?.deviceName },
+      errors: this.errors,
+      lines: this.sessionLog,
+    };
+    void Promise.resolve(
+      this.opts.onDiagnostics?.(buildDiagnostics(snapshot), this.sessionStart),
+    ).catch(() => undefined);
   }
 
   private emit(): void {

@@ -38,6 +38,7 @@ const controller: Controller = new Controller({
   createStrap,
   download: downloadFit,
   onRideSaved: (ride) => sync.onRideSaved(ride),
+  onDiagnostics: (text, startedAt) => sync.onDiagnostics(text, startedAt),
 });
 
 const sync: CoachSync = new CoachSync({

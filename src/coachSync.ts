@@ -1,4 +1,5 @@
 import { CoachFolder, type DirH, type InboxItem } from './coachFolder';
+import { logFileName } from './diagnostics';
 import { loadFtp, saveFtp } from './profile';
 import type { RouteLibrary } from './routeLibrary';
 import type { Ride, Settings } from './types';
@@ -244,6 +245,16 @@ export class CoachSync {
       await this.folder.writeProfile(settings, ftp);
     } catch (e) {
       this.lostAccess(e);
+    }
+  }
+
+  /** Connection events and errors of this app session, for the coach to read in logs/ */
+  async onDiagnostics(text: string, startedAt: Date): Promise<void> {
+    if (this.state !== 'ready' || !this.folder) return;
+    try {
+      await this.folder.writeLog(logFileName(startedAt), text);
+    } catch {
+      // A log is a courtesy: never bother the rider about it
     }
   }
 

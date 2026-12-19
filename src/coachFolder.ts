@@ -218,6 +218,17 @@ export class CoachFolder {
     }
   }
 
+  /** logs/<session>.log: connection events and errors of one app session. Keeps the newest 20. */
+  async writeLog(name: string, text: string): Promise<void> {
+    const logs = await this.root.getDirectoryHandle('logs', { create: true });
+    await write(logs, name, text);
+    const names: string[] = [];
+    for await (const e of logs.values())
+      if (e.kind === 'file' && e.name.endsWith('.log')) names.push(e.name);
+    for (const old of names.sort().slice(0, -20))
+      await logs.removeEntry(old).catch(() => undefined);
+  }
+
   async writeProfile(settings: Settings, ftp?: TestedFtp): Promise<void> {
     await write(
       this.root,

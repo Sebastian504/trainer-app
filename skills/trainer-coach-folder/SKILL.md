@@ -23,13 +23,15 @@ library.json          every workout and route the rider can ride, built-in or ad
 inbox/                you drop workouts and routes here
   done/                added to the app, kept for your reference
   rejected/            invalid files, each with a <file>.error.txt that says what is wrong
+logs/                 one text log per app session: connection events and errors. Read-only for you.
+  20261219T153000.log                      named for the start of the session (UTC). The newest 20 are kept.
 rides/                one set of three files per finished ride. Read-only for you.
   2026-12-19-1622-col-des-borderes.json   summary (read this first)
   2026-12-19-1622-col-des-borderes.csv    one row per second
   2026-12-19-1622-col-des-borderes.fit    the file for Strava, not meant for you
 ```
 
-Never edit or delete files the app wrote (`profile.json`, `rides/`). Never write outside `inbox/`.
+Never edit or delete files the app wrote (`profile.json`, `logs/`, `rides/`). Never write outside `inbox/`.
 
 ## How things move, and when
 
@@ -168,6 +170,16 @@ To estimate critical power (CP) and W′ after at least two of the tests:
 4. Take the efforts from the most recent ride of each length. Fitness changes over weeks, so do not mix tests from different training blocks.
 
 The app does not compute CP itself. Put the result in your plan and tell the rider which numbers you used. Use it to set power targets, for example intervals at 95 to 105 % of CP in a workout file.
+
+## Helping when the rider cannot connect
+
+When the rider says the trainer or heart-rate strap will not connect, drops out, or a command fails, read the newest file in `logs/`. It is plain text: the browser, the state of each device, the errors the rider sees now, then every event with a UTC timestamp, oldest first.
+
+- The app writes the log a second after a connection change or an error, so the newest file is current. The rider does not need to copy anything.
+- Look for the stage in "connect failed at gatt | service | setup". `gatt` means the device could not be reached at all. `service` means it was reached but does not offer the expected Bluetooth service (the log lists the services it did offer). `setup` means it was reached but refused control or did not answer.
+- The commonest cause is a second app holding the connection: Zwift, a phone app, or a watch. Most trainers accept only one. Ask the rider to close those first.
+- Repeated `retry N in S s` lines followed by `failed (...)` show an automatic reconnect that does not succeed. Quote the error text in them.
+- Quote lines from the log when you explain. Do not guess at causes the log does not support, and say so when it is too short to tell.
 
 ## Reading a ride
 

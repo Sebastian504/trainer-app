@@ -1,6 +1,7 @@
 import type { ConnectionStatus } from '../types';
 import { Emitter } from './emitter';
 import { HR_MEASUREMENT, HR_SERVICE, parseHeartRate } from './hr';
+import { ConnectError, type ConnectStage } from './errors';
 import type { StrapLink } from './link';
 
 export interface HrOptions {
@@ -19,6 +20,7 @@ export class HrStrap implements StrapLink {
   private cleanup: (() => void)[] = [];
   private data = new Emitter<number>();
   private statuses = new Emitter<ConnectionStatus>();
+  private logs = new Emitter<string>();
 
   constructor(private opts: HrOptions = {}) {}
 
@@ -28,9 +30,14 @@ export class HrStrap implements StrapLink {
   onStatus(cb: (s: ConnectionStatus) => void) {
     return this.statuses.on(cb);
   }
+  onLog(cb: (line: string) => void) {
+    return this.logs.on(cb);
+  }
 
   async connect(): Promise<void> {
     this.setStatus('connecting');
+    let stage: ConnectStage = 'gatt';
+    let server: BluetoothRemoteGATTServer | undefined;
     try {
       if (!this.device) {
         this.device = await this.pickDevice();
@@ -38,11 +45,14 @@ export class HrStrap implements StrapLink {
           this.teardown();
           this.setStatus('disconnected');
         });
+        this.logs.emit(`chosen "${this.device.name ?? '(no name)'}" id ${this.device.id}`);
       }
       const gatt = this.device.gatt;
       if (!gatt) throw new Error('Device has no GATT server');
-      const server = await gatt.connect();
+      server = await gatt.connect();
+      stage = 'service';
       const service = await server.getPrimaryService(HR_SERVICE);
+      stage = 'setup';
       const char = await service.getCharacteristic(HR_MEASUREMENT);
       this.teardown();
       const handler = () => char.value && this.data.emit(parseHeartRate(char.value));
@@ -51,10 +61,20 @@ export class HrStrap implements StrapLink {
       await char.startNotifications();
       this.setStatus('connected');
     } catch (e) {
+      let found: string[] | undefined;
+      if (stage === 'service' && server) {
+        found = await server.getPrimaryServices().then(
+          (all) => all.map((x) => x.uuid),
+          () => undefined,
+        );
+      }
+      this.logs.emit(`connect failed at ${stage}: ${e instanceof Error ? e.message : String(e)}`);
       this.teardown();
       this.device?.gatt?.disconnect();
       this.setStatus('disconnected');
-      throw e;
+      throw e instanceof ConnectError || (stage === 'gatt' && !this.device)
+        ? e
+        : new ConnectError(stage, e, found);
     }
   }
 

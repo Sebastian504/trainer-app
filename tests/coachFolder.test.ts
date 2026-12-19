@@ -261,6 +261,18 @@ describe('coach folder: rides and profile', () => {
   });
 });
 
+describe('coach folder: logs', () => {
+  it('writes a session log into logs/ and keeps only the newest 20', async () => {
+    for (let i = 0; i < 22; i++) {
+      await folder.writeLog(`202612${String(i + 1).padStart(2, '0')}T100000.log`, `log ${i}`);
+    }
+    const names = sub(root, 'logs').names();
+    expect(names).toHaveLength(20);
+    expect(names).not.toContain('20261201T100000.log');
+    expect(await text(sub(root, 'logs'), '20261222T100000.log')).toBe('log 21');
+  });
+});
+
 describe('coach folder: library', () => {
   it('lists workouts and routes for the coach, and only rewrites on a change', async () => {
     const { workouts, routes } = libs();

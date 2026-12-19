@@ -330,11 +330,11 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         />
       </header>
 
-      {c.error && (
-        <p class="error" role="alert">
-          {c.error}
+      {c.errorList.map((m) => (
+        <p class="error" role="alert" key={m}>
+          {m}
         </p>
-      )}
+      ))}
 
       {c.routeMessage && (
         <div class="banner" role="status">

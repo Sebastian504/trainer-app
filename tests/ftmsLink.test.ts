@@ -188,6 +188,19 @@ describe('FtmsTrainer', () => {
     expect(t.status).toBe('disconnected');
   });
 
+  it('says in which stage a connect failed and keeps the original error', async () => {
+    const f = fakeTrainerDevice();
+    (f.device.gatt as unknown as { connect: () => Promise<never> }).connect = async () => {
+      throw Object.assign(new Error('Connection attempt failed.'), { name: 'NetworkError' });
+    };
+    const t = new FtmsTrainer({ requestDevice: async () => f.device });
+    const logs: string[] = [];
+    t.onLog((l) => logs.push(l));
+    const err = await t.connect().catch((e: unknown) => e);
+    expect(err).toMatchObject({ stage: 'gatt', name: 'NetworkError' });
+    expect(logs.join('\n')).toMatch(/connect failed at gatt/);
+  });
+
   it('takes control back once if a command is "not permitted"', async () => {
     const f = fakeTrainerDevice({ notPermittedOnce: true });
     const t = new FtmsTrainer({ requestDevice: async () => f.device });

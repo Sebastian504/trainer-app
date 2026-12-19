@@ -105,6 +105,65 @@ describe('Controller', () => {
     c.disconnect('trainer');
   });
 
+  it('keeps trainer and strap errors apart, and a cancelled chooser silent', async () => {
+    const cancel = Object.assign(new Error('User cancelled the requestDevice() chooser.'), {
+      name: 'NotFoundError',
+    });
+    const c = new Controller({
+      settings: { ...DEFAULT_SETTINGS },
+      store: new MemoryStore(),
+      createTrainer: async () => {
+        throw new Error('trainer boom');
+      },
+      createStrap: async () => {
+        throw new Error('strap boom');
+      },
+    });
+    await c.connect('trainer');
+    await c.connect('strap');
+    expect(c.errorList).toHaveLength(2);
+    expect(c.errors.trainer).toMatch(/trainer boom/);
+    expect(c.errors.strap).toMatch(/strap boom/);
+    await c.connect('strap'); // retrying the strap leaves the trainer error alone
+    expect(c.errors.trainer).toMatch(/trainer boom/);
+
+    const d = new Controller({
+      settings: { ...DEFAULT_SETTINGS },
+      store: new MemoryStore(),
+      createTrainer: async () => {
+        throw cancel;
+      },
+      createStrap: async () => {
+        throw cancel;
+      },
+    });
+    await d.connect('trainer');
+    expect(d.errorList).toHaveLength(0);
+  });
+
+  it('hands the session log to the coach folder after a connection error', async () => {
+    const logs: string[] = [];
+    const c = new Controller({
+      settings: { ...DEFAULT_SETTINGS },
+      store: new MemoryStore(),
+      createTrainer: async () => {
+        throw new Error('GATT Error: boom');
+      },
+      createStrap: async () => new MockStrap(),
+      onDiagnostics: (text) => {
+        logs.push(text);
+      },
+    });
+    await c.connect('trainer');
+    expect(logs).toHaveLength(0); // written after a short delay, not on every event
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatch(/Session started: 2026-12-19T10:00:00/);
+    expect(logs[0]).toMatch(/Trainer: disconnected/);
+    expect(logs[0]).toMatch(/ERROR \[trainer\].*could not connect.*GATT Error: boom/);
+    expect(logs[0]).toMatch(/2026-12-19T10:00:00.*trainer connecting/);
+  });
+
   it('shows a clear error when the trainer refuses control, and does not retry', async () => {
     const trainer = new MockTrainer();
     trainer.refuseControl = true;

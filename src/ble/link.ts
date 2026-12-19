@@ -33,4 +33,5 @@ export interface StrapLink {
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
   connect(): Promise<void>;
   disconnect(): void;
+  onLog?(cb: (line: string) => void): Unsubscribe;
 }
