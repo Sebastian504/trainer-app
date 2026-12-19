@@ -2,26 +2,16 @@
 
 A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, using only open Bluetooth standards. No Zwift, no Zwift hardware, no backend.
 
-You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand.
+You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand. It can also run structured workouts, with the trainer holding a target power (ERG) or you in charge of gear and gradient.
 
-> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The Bluetooth link is written but untested on real hardware; FIT export is written but not yet checked against Strava. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
-
-## How it works
-
-The real bike has one fixed ratio (chainring ÷ cog). The app picks a virtual ratio from a gear table and scales the simulation it sends to the trainer, so that at the same cadence the pedals feel like that gear on a real road:
-
-- gear factor `k = virtual ratio ÷ real ratio`
-- virtual speed `= k × real speed` (shown, recorded and used for distance)
-- gradient and wind-resistance coefficient are rescaled and sent with FTMS _Set Indoor Bike Simulation Parameters_ (0x11)
-
-Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and a gradient-only fallback mode are in the [PRD](specs/MVP%20PRD.md).
+> **Status: work in progress.** Everything below is implemented and unit-tested against mock devices. The Bluetooth link, ERG control and the lap export are written but untested on real hardware, and the `.fit` file is not yet checked against Strava. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
 
 ## Requirements
 
 - Chrome or Chromium (Web Bluetooth) on Linux (BlueZ 5.41+) or Android. No iOS, Safari or Firefox.
 - Served over HTTPS or `localhost`.
 - On Linux you may need `chrome://flags/#enable-experimental-web-platform-features`.
-- Node.js and npm for development.
+- Node.js and npm to run it from source.
 
 ## Getting started
 
@@ -29,6 +19,120 @@ Recorded power is always what the trainer measures; the model only shapes resist
 npm install
 npm run dev          # http://localhost:5173 (add ?mock for a fake trainer and strap)
 ```
+
+1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
+2. Check the drivetrain chip (`34×14` by default) and the other settings (⚙) match your bike.
+3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
+4. Press **Start** (or Space), ride, and press **Stop** to finish. The `.fit` file downloads when you stop.
+
+The screen stays on while a ride is running.
+
+## The ride view
+
+- **Gear tile:** the current virtual gear (1 to 24, starting at 12) and its ratio. During an ERG step it reads "ERG".
+- **Tiles:** power, 3 s power, cadence, heart rate, speed (virtual) and distance (virtual), each with average and maximum where useful, and the ride time. Behind most tiles is a rolling graph of the last 1, 3, 5 or 10 minutes (setting "Graph window"). Missing readings leave gaps; they are never drawn as zero.
+- **Gradient:** the base gradient, from −5 % to +15 % in 0.5 % steps.
+- **Buttons:** Easier and Harder shift gears, Start / Pause / Resume, Skip (with a workout) and Stop.
+- Readings older than 3 s count as missing.
+
+### Controls
+
+| Key   | Action                        |
+| ----- | ----------------------------- |
+| → / ← | Shift harder / easier         |
+| ↑ / ↓ | Gradient +0.5% / −0.5%        |
+| Space | Start, pause or resume        |
+| N     | Skip to the next workout step |
+| D     | Show or hide the debug drawer |
+
+Stop is a button only and asks for confirmation. The shift and gradient controls do nothing during an ERG step.
+
+## Structured workouts
+
+Pick a workout with the **Workout** button in the top bar before you start (it cannot be changed during a ride). A workout is a list of timed steps:
+
+- **steady** with a power target: in **ERG** control the trainer holds the power (FTMS Set Target Power); in **sim** control the target is only shown and you shift to hit it
+- **free**: no target, you shift; may set a gradient
+- **max**: a maximum effort in simulation; shows its running average, and can ask for an FTP estimate
+- **repeat**: a list of the above run a number of times
+
+Built in: an **FTP test** (warm-up, 20 min maximum effort, cool-down) and **Intervals** (warm-up, N × hard and easy, cool-down, with every power derived from your FTP). The defaults are placeholders: confirm them for your own fitness.
+
+**Parameters.** A workout can declare up to 8 parameters (warm-up power, your FTP, the number of repeats, a duration in minutes…). When you select it, a dialog asks for them, pre-filled with the values you used last time, with a live preview of the target graph, number of steps and total time. Out-of-range values, values off the step, and combinations that make a workout invalid (for example more than 6 hours) are refused. The values are fixed for the ride and remembered per workout on this device.
+
+**During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and "target N W" under the power value. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `N`) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
+
+**FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. The estimate is not saved.
+
+**If the trainer cannot do ERG** (it does not advertise target-power support, or rejects the command), you are told before the start, and ERG steps run as free steps with the target shown. A workout is never blocked.
+
+### Your own workouts
+
+Open **Workout**, then "Add your own workout", and paste JSON or choose a file. A malformed file is rejected with a message naming the problem and where it is (for example `segments[2].watts: must be a whole number from 1 to 2000 (got 0)`) and nothing changes. Imported workouts are stored on this device and can be deleted; built-ins cannot. A workout can be previewed before it is selected.
+
+```json
+{
+  "name": "Short intervals",
+  "parameters": [
+    { "id": "ftp", "label": "Your FTP", "unit": "W", "default": 200, "min": 80, "max": 500 },
+    { "id": "reps", "label": "Repetitions", "default": 6, "min": 1, "max": 12 }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": { "param": "ftp", "factor": 0.55 }
+    },
+    {
+      "type": "repeat",
+      "count": { "param": "reps" },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Hard",
+          "seconds": 60,
+          "watts": { "param": "ftp", "factor": 1.1 }
+        },
+        { "type": "free", "name": "Easy", "seconds": 60 }
+      ]
+    },
+    { "type": "free", "name": "Cool-down", "seconds": 300, "gradient": 0 }
+  ]
+}
+```
+
+Times are whole seconds and power whole watts. Anywhere a whole number is expected you can write `{ "param": "id", "factor": 60 }` instead: the parameter value times the factor, rounded (60 turns minutes into seconds, 1.05 gives 105 % of an FTP). Limits: segment 1 to 21 600 s, whole workout at most 6 h, watts 1 to 2000, repeat count 1 to 99, repeats do not nest, every declared parameter must be used. Each parameter alone is also checked at its `min` and `max`. The full format is in the [PRD](specs/Structured%20workouts%20PRD.md#workout-format).
+
+## Recording, export and history
+
+- Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear, gradient and, in a workout, the target power.
+- **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
+- On **Stop** the ride is saved to history (the last 10 are kept on this device) and a `.fit` file downloads, named like `2026-12-19-1000-indoor-ride.fit`. History (top bar) lists past rides with a download button each. Upload the file at strava.com/upload.
+- The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
+- If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
+
+## Settings
+
+The ⚙ button (or the drivetrain chip) opens the settings, saved in localStorage:
+
+| Setting                             | Meaning                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| Chainring, cog, wheel circumference | The real bike. Defaults 34 × 14, 2.105 m.                                                  |
+| Rider, bike mass, CdA, Crr          | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
+| Trainer's assumed mass              | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
+| Gearing mode                        | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
+| FIT sport type                      | Indoor cycling (default) or Virtual ride.                                                  |
+| Graph window                        | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
+| Auto-pause                          | On by default.                                                                             |
+
+## Debug drawer, calibration and mock mode
+
+Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. It also has a **Calibration ride**, which steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's assumed mass or gearing mode. Shifting is locked while it runs.
+
+With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
+
+## Development
 
 | Script            | Purpose                                     |
 | ----------------- | ------------------------------------------- |
@@ -39,55 +143,63 @@ npm run dev          # http://localhost:5173 (add ?mock for a fake trainer and s
 | `npm run lint`    | ESLint                                      |
 | `npm run format`  | Prettier                                    |
 
-## Controls
+It is a static page: no backend, no network calls, set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Garmin FIT SDK.
 
-| Key   | Action                        |
-| ----- | ----------------------------- |
-| → / ← | Shift harder / easier         |
-| ↑ / ↓ | Gradient +0.5% / −0.5%        |
-| Space | Start, pause or resume        |
-| N     | Skip to the next workout step |
-| D     | Show or hide the debug drawer |
+### How it works
 
-Stop is a button only and asks for confirmation. In mock mode the debug drawer has a cadence slider and a "Drop trainer" button for testing reconnects.
+The real bike has one fixed ratio (chainring ÷ cog). The app picks a virtual ratio from a gear table and scales the simulation it sends to the trainer, so that at the same cadence the pedals feel like that gear on a real road:
 
-## Structured workouts
+- gear factor `k = virtual ratio ÷ real ratio`
+- virtual speed `= k × real speed` (shown, recorded and used for distance)
+- gradient and wind-resistance coefficient are rescaled and sent with FTMS _Set Indoor Bike Simulation Parameters_ (0x11)
 
-Pick a workout with the **Workout** button before you start. A workout is a list of timed steps: **ERG** steps ask the trainer to hold a power (FTMS Set Target Power), **free** steps leave gear and gradient to you, with or without a target shown. Workouts have parameters (for example your FTP) that you confirm before the ride, so one file serves every rider. The .fit export has one lap per step. Built in: an FTP test and an interval ride. Add your own by pasting JSON or choosing a file; the format is in the [PRD](specs/Structured%20workouts%20PRD.md#workout-format). If the trainer cannot hold a target power, ERG steps run as free steps with the target shown.
+Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and the gradient-only mode B are in the [MVP PRD](specs/MVP%20PRD.md).
 
-## Project layout
+Commands go through one queue: at most 4 per second, a pending one is replaced by a newer one, and the current one is resent every 5 s as a keep-alive and after every reconnect. In an ERG step the command is FTMS _Set Target Power_ (0x05), limited to the trainer's Supported Power Range; entering a simulation step sends the simulation parameters again, which takes the trainer out of target-power mode.
+
+A workout is a pure description: `workout.ts` parses and validates it, resolves the parameters into plain numbers, expands repeats into a flat list of steps, and computes the position in the workout from the timer seconds and the recorded skips. Because the position depends only on those, the same function rebuilds it after a reload and gives the laps for the `.fit` file. The controller follows the recorder's timer, so pauses stop the workout.
+
+### Project layout
 
 ```
 src/
-  gearing.ts      pure gearing model: gear table, k, simulation params, FTMS encoding
-  state.ts        latest readings, virtual speed and distance, averages
-  fit.ts          builds the .fit activity file (Garmin FIT SDK)
-  workout.ts      workout format: parsing, validation, parameters, steps, position, laps
+  gearing.ts        pure gearing model: gear table, k, simulation params, FTMS encoding
+  state.ts          latest readings, virtual speed and distance, averages
+  workout.ts        workout format: parsing, validation, parameters, steps, position, laps
   workoutLibrary.ts built-in and imported workouts, last-used parameter values
-  recorder.ts     1 Hz sampling, pause and auto-pause, saving, recovery
-  controller.ts   glue: shifting, throttled trainer commands, reconnect, recording
-  storage.ts      IndexedDB (and in-memory) ride storage
-  settings.ts     settings saved in localStorage
-  ble/            FTMS and heart-rate parsers, device interfaces, mock devices
-  ui/             Preact ride view and settings
-tests/            Vitest unit tests
-specs/            Product requirements
+  recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
+  controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
+  fit.ts            builds the .fit activity file (Garmin FIT SDK)
+  history.ts        rolling per-second history behind the tile graphs
+  graph.ts          scales and SVG paths for those graphs
+  calibration.ts    calibration ride
+  storage.ts        IndexedDB (and in-memory) ride storage
+  settings.ts       settings saved in localStorage
+  download.ts       file download; wakelock.ts keeps the screen on
+  types.ts          shared types
+  ble/              FTMS and heart-rate parsers and links, device interfaces, mock devices
+  ui/               Preact ride view, workout card, graphs and dialogs
+tests/              Vitest unit tests
+specs/              Product requirements
 ```
 
 ## Roadmap
 
-Done: gearing model, Bluetooth FTMS and heart-rate links (unit-tested against fake devices only), mock devices, state, recorder with recovery, `.fit` export and history list, controller, ride view, settings.
+Done: gearing model, Bluetooth FTMS and heart-rate links (unit-tested against fake devices only), mock devices, state, recorder with recovery, `.fit` export and history list, controller, ride view, settings, calibration ride, history graphs, structured workouts with ERG.
 
 Next:
 
-- Upload an exported ride to strava.com/upload and check moving time, power and distance
+- Upload an exported ride to strava.com/upload and check moving time, power, distance and the workout laps
+- Run the acceptance list of the [structured workouts PRD](specs/Structured%20workouts%20PRD.md) on the real trainer: ERG accuracy at 70, 90 and 100 rpm, mode changes between ERG and simulation, the trainer's supported power range
 - PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
 
-Out of scope for the MVP: Zwift Click/Play controllers, Strava API upload, routes and GPX, ERG mode, ANT+, iOS.
+Out of scope so far: Zwift Click/Play controllers, Strava API upload, routes and GPX, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, power nudging, audio cues, FIT workout messages.
 
 ## Documentation
 
 - [MVP PRD](specs/MVP%20PRD.md): requirements, gearing model, FIT output, acceptance criteria
+- [Ride history graphs PRD](specs/Ride%20history%20graphs%20PRD.md): the rolling graphs behind the tiles
+- [Structured workouts PRD](specs/Structured%20workouts%20PRD.md): workout format, ERG, parameters, laps
 
 ## Licence
 
