@@ -1,4 +1,4 @@
-import { DEFAULT_GEAR_TABLE, clampGear, gearFactor, realRatio, virtualSpeed } from './gearing';
+import { clampGear, gearFactor, gearTable, realRatio, virtualSpeed } from './gearing';
 import type { BikeData, Settings } from './types';
 
 /** A reading older than this is treated as "no data" (device silent or disconnected). */
@@ -55,8 +55,13 @@ export class RideState {
 
   constructor(
     public settings: Settings,
-    private table: readonly number[] = DEFAULT_GEAR_TABLE,
+    private fixedTable?: readonly number[],
   ) {}
+
+  /** The gear table of the chosen preset, unless one was given */
+  private get table(): readonly number[] {
+    return this.fixedTable ?? gearTable(this.settings.gearPreset);
+  }
 
   get ratio(): number {
     return this.table[clampGear(this.gear) - 1] as number;

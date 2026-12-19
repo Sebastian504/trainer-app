@@ -1,3 +1,4 @@
+import { isGearPreset } from './gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from './types';
 
 const KEY = 'trainer-app.settings';
@@ -8,6 +9,7 @@ export function loadSettings(): Settings {
     if (!HISTORY_WINDOWS_MIN.includes(s.historyWindowMin)) {
       s.historyWindowMin = DEFAULT_SETTINGS.historyWindowMin;
     }
+    if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;
   } catch {
     return { ...DEFAULT_SETTINGS };

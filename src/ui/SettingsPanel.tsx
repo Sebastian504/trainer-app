@@ -1,5 +1,15 @@
 import { useState } from 'preact/hooks';
+import { GEAR_PRESETS, presetRange, type GearPreset } from '../gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from '../types';
+
+/** e.g. `50/34 · 11-34 (1.00 – 4.55)` */
+function presetLabel(p: GearPreset): string {
+  const { low, high } = presetRange(p);
+  const range = `${low.toFixed(2)} – ${high.toFixed(2)}`;
+  return p === 'default'
+    ? `53/34 · 11-38, default (${range})`
+    : `${p.replace(' ', ' · ')} (${range})`;
+}
 
 type NumKey = {
   [K in keyof Settings]: Settings[K] extends number ? K : never;
@@ -48,8 +58,15 @@ export function SettingsPanel(props: {
         ))}
         <label>
           Gear table
-          <select value={s.gearPreset} disabled>
-            <option value="default">Default (0.90 – 4.80)</option>
+          <select
+            value={s.gearPreset}
+            onChange={(e) => setS({ ...s, gearPreset: e.currentTarget.value as GearPreset })}
+          >
+            {GEAR_PRESETS.map((p) => (
+              <option key={p} value={p}>
+                {presetLabel(p)}
+              </option>
+            ))}
           </select>
         </label>
         <label>

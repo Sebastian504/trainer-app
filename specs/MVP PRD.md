@@ -138,6 +138,8 @@ gear,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24
 ratio,0.90,0.97,1.04,1.12,1.20,1.30,1.39,1.50,1.61,1.73,1.86,2.00,2.16,2.32,2.49,2.68,2.88,3.10,3.34,3.59,3.86,4.15,4.46,4.80
 ```
 
+Other gear tables are chosen in cassette notation, a ring pair and a cassette (FR-8.1): chainrings 53/39, 50/34 or 46/30, cassettes 11-28, 11-34 or 10-32. A table has 24 ratios, geometric from the lowest gear (small ring on the biggest cog, for example 34/34 = 1.00) to the highest (big ring on the smallest cog, for example 50/11 = 4.55). The default table above is the widest, about 53/34 with an 11-38 cassette.
+
 With a 34×14 real ratio, k runs from 0.37 to 1.98, so c\_w’ stays between 0.01 and 1.49 kg/m, within the FTMS range.
 
 ### Encoding and clamping

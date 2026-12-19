@@ -1,3 +1,4 @@
+import type { GearPreset } from './gearing';
 import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
 
@@ -44,7 +45,7 @@ export interface Settings {
   cda: number;
   crr: number;
   trainerMass: number;
-  gearPreset: 'default';
+  gearPreset: GearPreset;
   gearingMode: GearingMode;
   autoPause: boolean;
   fitSubSport: 'indoor_cycling' | 'virtual_activity';

@@ -12,6 +12,56 @@ export const DEFAULT_GEAR_TABLE: readonly number[] = [
   3.1, 3.34, 3.59, 3.86, 4.15, 4.46, 4.8,
 ];
 
+/** Chainring pairs (big/small) and cassettes (smallest-largest cog) the rider can choose */
+export const CHAINRINGS = { '53/39': [53, 39], '50/34': [50, 34], '46/30': [46, 30] } as const;
+export const CASSETTES = { '11-28': [11, 28], '11-34': [11, 34], '10-32': [10, 32] } as const;
+export type Chainrings = keyof typeof CHAINRINGS;
+export type Cassette = keyof typeof CASSETTES;
+/** `default`, or chainrings and cassette, e.g. `50/34 11-34` */
+export type GearPreset = 'default' | `${Chainrings} ${Cassette}`;
+
+export const GEAR_PRESETS: GearPreset[] = [
+  'default',
+  ...(Object.keys(CHAINRINGS) as Chainrings[]).flatMap((r) =>
+    (Object.keys(CASSETTES) as Cassette[]).map((c): GearPreset => `${r} ${c}`),
+  ),
+];
+
+export function isGearPreset(v: unknown): v is GearPreset {
+  return GEAR_PRESETS.includes(v as GearPreset);
+}
+
+/** Lowest and highest ratio of a preset: small ring on the big cog up to big ring on the small cog */
+export function presetRange(preset: GearPreset): { low: number; high: number } {
+  if (preset === 'default') {
+    return {
+      low: DEFAULT_GEAR_TABLE[0] as number,
+      high: DEFAULT_GEAR_TABLE[GEAR_COUNT - 1] as number,
+    };
+  }
+  const [rings, cassette] = preset.split(' ') as [Chainrings, Cassette];
+  const [big, small] = CHAINRINGS[rings];
+  const [first, last] = CASSETTES[cassette];
+  return { low: small / last, high: big / first };
+}
+
+const tables = new Map<GearPreset, readonly number[]>();
+
+/** 24 ratios, geometric from the lowest to the highest gear of the preset, to 0.01 */
+export function gearTable(preset: GearPreset = 'default'): readonly number[] {
+  if (preset === 'default') return DEFAULT_GEAR_TABLE;
+  let t = tables.get(preset);
+  if (!t) {
+    const { low, high } = presetRange(preset);
+    t = Array.from(
+      { length: GEAR_COUNT },
+      (_, i) => Math.round(low * (high / low) ** (i / (GEAR_COUNT - 1)) * 100) / 100,
+    );
+    tables.set(preset, t);
+  }
+  return t;
+}
+
 export interface SimParams {
   /** Wind speed, m/s */
   windSpeed: number;
@@ -74,7 +124,7 @@ export function simulationParams(opts: {
   range: InclinationRange;
 }): SimResult {
   const { settings, gear, baseGradient: s, range } = opts;
-  const table = opts.table ?? DEFAULT_GEAR_TABLE;
+  const table = opts.table ?? gearTable(settings.gearPreset);
   const rv = table[clampGear(gear) - 1] as number;
   const k = gearFactor(rv, realRatio(settings));
   const m = settings.riderMass + settings.bikeMass;
