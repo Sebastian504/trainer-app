@@ -166,7 +166,7 @@ Test plan:
 
 Open questions:
 
-- [ ] How does Strava treat an indoor ride with positions: as a virtual or an outdoor ride, and does it match segments? To be seen on the first upload. The sport type setting is left to the rider.
+- [x] How does Strava treat an indoor ride with positions: as a virtual or an outdoor ride, and does it match segments? Answered on the first uploads (Dec 19, 2026): with `sub_sport` indoor cycling, Strava drops the altitude and the position of a ride. With `virtual_activity` it shows the elevation and the position. The sport type setting (FR-8) now defaults to virtual ride for this reason. Segment matching has not been checked.
 - [ ] How smooth does the trainer need the gradient to be? 25 m steps with 100 m smoothing are starting values, to be tuned on the trainer (a trainer may buzz with frequent changes).
 - [ ] Is 10 % the right lowest difficulty?
 - [ ] Which elevation source do the rider's GPX files come from, and how noisy are they? The smoothing may need a stronger setting for raw GPS elevation.
