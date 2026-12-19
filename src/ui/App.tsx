@@ -429,13 +429,12 @@ export function App({ controller: c, mock, getMock }: Props) {
         <WorkoutPanel controller={c} library={library} onClose={() => setShowWorkouts(false)} />
       )}
 
-      {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}
-
       {showHistory && <HistoryPanel controller={c} onClose={() => setShowHistory(false)} />}
 
       {showSettings && (
         <SettingsPanel
           settings={c.settings}
+          onCalibrate={() => setShowCal(true)}
           onSave={(s) => {
             c.updateSettings(s);
             setShowSettings(false);
@@ -443,6 +442,8 @@ export function App({ controller: c, mock, getMock }: Props) {
           onClose={() => setShowSettings(false)}
         />
       )}
+
+      {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}
     </main>
   );
 }

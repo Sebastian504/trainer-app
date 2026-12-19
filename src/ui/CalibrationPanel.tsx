@@ -125,8 +125,8 @@ export function CalibrationPanel(props: { controller: Controller; onClose: () =>
             <p class="hint">
               Measured/model near 1.00 means the trainer applies the simulation as modelled (mode A
               honoured, trainer mass right). Far below 1 in the high gears means c_w is ignored: try
-              mode B. A steady offset at all gears suggests adjusting the trainer's assumed mass. ⚠
-              = resistance was limited.
+              mode B. A steady offset at all gears suggests adjusting the trainer's built-in rider
+              mass. ⚠ = resistance was limited.
             </p>
           </>
         )}

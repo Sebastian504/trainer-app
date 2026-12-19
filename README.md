@@ -116,19 +116,19 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 The ⚙ button (or the drivetrain chip) opens the settings, saved in localStorage:
 
-| Setting                    | Meaning                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------ |
-| Chainring, cog             | The real bike. Defaults 34 × 14.                                                           |
-| Rider, bike mass, CdA, Crr | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
-| Trainer's assumed mass     | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
-| Gearing mode               | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
-| FIT sport type             | Indoor cycling (default) or Virtual ride.                                                  |
-| Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
-| Auto-pause                 | On by default.                                                                             |
+| Setting                       | Meaning                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| Chainring, cog                | The real bike. Defaults 34 × 14.                                                           |
+| Rider, bike mass, CdA, Crr    | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
+| Trainer's built-in rider mass | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
+| Gearing mode                  | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
+| FIT sport type                | Indoor cycling (default) or Virtual ride.                                                  |
+| Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
+| Auto-pause                    | On by default.                                                                             |
 
 ## Debug drawer, calibration and mock mode
 
-Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. It also has a **Calibration ride**, which steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's assumed mass or gearing mode. Shifting is locked while it runs.
+Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. It also has a **Calibration ride**, which steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 
