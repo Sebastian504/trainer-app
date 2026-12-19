@@ -10,6 +10,8 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
+      // The documentation pages are separate HTML files, not routes of the app
+      workbox: { navigateFallbackDenylist: [/\.html$/] },
       manifest: {
         name: 'Trainer App',
         short_name: 'Trainer',

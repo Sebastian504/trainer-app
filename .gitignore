@@ -27,3 +27,6 @@ npm-debug.log*
 
 # Exported rides
 *.fit
+
+# Generated from docs/*.md by scripts/build-docs.mjs
+public/*.html

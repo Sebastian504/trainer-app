@@ -102,7 +102,7 @@ Open **Workout**, then "Add your own workout", and paste JSON or choose a file. 
 }
 ```
 
-Times are whole seconds and power whole watts. Anywhere a whole number is expected you can write `{ "param": "id", "factor": 60 }` instead: the parameter value times the factor, rounded (60 turns minutes into seconds, 1.05 gives 105 % of an FTP). Limits: segment 1 to 21 600 s, whole workout at most 6 h, watts 1 to 2000, repeat count 1 to 99, repeats do not nest, every declared parameter must be used. Each parameter alone is also checked at its `min` and `max`. The full format is in the [PRD](specs/Structured%20workouts%20PRD.md#workout-format).
+Times are whole seconds and power whole watts. Anywhere a whole number is expected you can write `{ "param": "id", "factor": 60 }` instead: the parameter value times the factor, rounded (60 turns minutes into seconds, 1.05 gives 105 % of an FTP). Limits: segment 1 to 21 600 s, whole workout at most 6 h, watts 1 to 2000, repeat count 1 to 99, repeats do not nest, every declared parameter must be used. Each parameter alone is also checked at its `min` and `max`. The full format is in [docs/workout-format.md](docs/workout-format.md), which is also built into the app as a web page (linked from the add-workout box). The [PRD](specs/Structured%20workouts%20PRD.md#workout-format) has the requirements behind it.
 
 ## Recording, export and history
 
@@ -134,14 +134,15 @@ With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Blu
 
 ## Development
 
-| Script            | Purpose                                     |
-| ----------------- | ------------------------------------------- |
-| `npm run dev`     | Vite dev server                             |
-| `npm run build`   | Typecheck and build static files to `dist/` |
-| `npm run preview` | Serve the production build                  |
-| `npm test`        | Unit tests (Vitest)                         |
-| `npm run lint`    | ESLint                                      |
-| `npm run format`  | Prettier                                    |
+| Script            | Purpose                                                                |
+| ----------------- | ---------------------------------------------------------------------- |
+| `npm run dev`     | Vite dev server                                                        |
+| `npm run docs`    | Build `docs/*.md` into `public/*.html` (also run by `dev` and `build`) |
+| `npm run build`   | Build the docs, typecheck and build static files to `dist/`            |
+| `npm run preview` | Serve the production build                                             |
+| `npm test`        | Unit tests (Vitest)                                                    |
+| `npm run lint`    | ESLint                                                                 |
+| `npm run format`  | Prettier                                                               |
 
 ### Deployment
 
@@ -183,6 +184,7 @@ src/
   types.ts          shared types
   ble/              FTMS and heart-rate parsers and links, device interfaces, mock devices
   ui/               Preact ride view, workout card, graphs and dialogs
+docs/               user documentation (markdown, built to HTML by scripts/build-docs.mjs)
 tests/              Vitest unit tests
 specs/              Product requirements
 ```

@@ -127,7 +127,16 @@ export function WorkoutPanel({ controller: c, library, onClose }: Props) {
         })}
         <details>
           <summary>Add your own workout</summary>
-          <p class="hint">Paste the JSON of a workout, or choose a file.</p>
+          <p class="hint">
+            Paste the JSON of a workout, or choose a file.{' '}
+            <a
+              href={`${import.meta.env.BASE_URL}workout-format.html`}
+              target="_blank"
+              rel="noopener"
+            >
+              Workout file format
+            </a>
+          </p>
           <textarea
             rows={6}
             value={text}
