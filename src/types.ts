@@ -64,7 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gearPreset: 'default',
   gearingMode: 'A',
   autoPause: true,
-  fitSubSport: 'indoor_cycling',
+  fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
 };
 
