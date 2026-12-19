@@ -108,6 +108,8 @@ export function App({ controller: c, mock, getMock }: Props) {
     !c.ergAvailable &&
     !!c.workout?.steps.some((s) => s.control === 'erg');
   const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
+  // Averages and maxima cover the recorded ride, so they only show while one is on (running or paused)
+  const stats = (s: { avg?: number; max?: number }) => `avg ${avg(s.avg)} · max ${avg(s.max)}`;
 
   return (
     <main>
@@ -189,7 +191,11 @@ export function App({ controller: c, mock, getMock }: Props) {
           <Tile
             label="Power W"
             value={num(live.power)}
-            sub={`${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W · `}avg ${avg(c.state.power.avg)} · max ${avg(c.state.power.max)}`}
+            sub={
+              active
+                ? `${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W · `}${stats(c.state.power)}`
+                : undefined
+            }
             graph={graph(powerLayers, SCALE_RULES.power)}
             big
           />
@@ -204,13 +210,13 @@ export function App({ controller: c, mock, getMock }: Props) {
           <Tile
             label="Cadence rpm"
             value={num(live.cadence)}
-            sub={`avg ${avg(c.state.cadence.avg)} · max ${avg(c.state.cadence.max)}`}
+            sub={active ? stats(c.state.cadence) : undefined}
             graph={graph([{ get: cadence, cls: 'main', fill: true }], SCALE_RULES.cadence)}
           />
           <Tile
             label="Heart rate bpm"
             value={num(live.heartRate)}
-            sub={`avg ${avg(c.state.heartRate.avg)} · max ${avg(c.state.heartRate.max)}`}
+            sub={active ? stats(c.state.heartRate) : undefined}
             graph={graph([{ get: heartRate, cls: 'main', fill: true }], SCALE_RULES.heartRate)}
           />
           <Tile
