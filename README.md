@@ -21,7 +21,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 ```
 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
-2. On the first run, enter the chainring and cog you ride in, and your weight. You can change them later in the settings (⚙).
+2. On the first run, enter the chainring and cog you ride in, and your weight. You can change them later in **☰ → Settings**.
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
 4. Press **Start** (or Space), ride, and press **Stop** to finish. The `.fit` file downloads when you stop.
 
@@ -108,13 +108,13 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear, gradient and, in a workout, the target power.
 - **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
-- On **Stop** the ride is saved to history (the last 10 are kept on this device) and a `.fit` file downloads, named like `2026-12-19-1000-indoor-ride.fit`. History (top bar) lists past rides with a download button each. Upload the file at strava.com/upload.
+- On **Stop** the ride is saved to history (the last 10 are kept on this device) and a `.fit` file downloads, named like `2026-12-19-1000-indoor-ride.fit`. **☰ → History** lists past rides with a download button each. Upload the file at strava.com/upload.
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
 
 ## Settings
 
-The ⚙ button opens the settings, saved in localStorage:
+**☰ → Settings** opens the settings, saved in localStorage:
 
 | Setting                       | Meaning                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------ |
@@ -128,7 +128,7 @@ The ⚙ button opens the settings, saved in localStorage:
 
 ## Debug drawer, calibration and mock mode
 
-Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. It also has a **Calibration ride**, which steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
+Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 

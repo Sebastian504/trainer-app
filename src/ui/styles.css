@@ -787,10 +787,6 @@ button.link {
   }
 }
 
-.set-footer .calibrate {
-  margin-right: auto;
-}
-
 /* Start dialog and the ride mode in the title bar */
 .ridemode {
   color: var(--dim);
@@ -844,4 +840,47 @@ button.link {
 .set-section .setup {
   align-self: flex-start;
   padding: 0;
+}
+
+/* Menu and snack bar */
+.menu {
+  position: relative;
+}
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  min-width: 220px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #000a;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-list button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+}
+.menu-list button:hover {
+  background: var(--bg);
+}
+.snack {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 40;
+  background: #e8eaed;
+  color: #0b0d10;
+  padding: 10px 18px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px #000a;
 }

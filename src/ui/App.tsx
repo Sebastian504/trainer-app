@@ -16,6 +16,7 @@ import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
 import { StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
+import { Menu } from './Menu';
 import { markOnboarded, needsOnboarding } from '../settings';
 import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
@@ -77,6 +78,30 @@ export function App({ controller: c, mock, getMock }: Props) {
   const startRide = () => {
     setStartStep(undefined);
     c.toggleRecording();
+  };
+
+  const [snack, setSnack] = useState<string>();
+  useEffect(() => {
+    if (!snack) return;
+    const t = setTimeout(() => setSnack(undefined), 6000);
+    return () => clearTimeout(t);
+  }, [snack]);
+
+  /** Switches the browser to full screen and says how to get out again */
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    const el = document.documentElement;
+    if (!el.requestFullscreen) {
+      setSnack('Full screen is not available in this browser.');
+      return;
+    }
+    el.requestFullscreen().then(
+      () => setSnack('Full screen. Press Esc to exit, or use the ☰ menu.'),
+      () => setSnack('The browser did not allow full screen.'),
+    );
   };
 
   const stop = () => {
@@ -213,10 +238,17 @@ export function App({ controller: c, mock, getMock }: Props) {
               ? `Workout: ${c.workout.resolved.name}`
               : 'Free ride'}
         </span>
-        <button onClick={() => setShowHistory(true)}>History</button>
-        <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
-          ⚙
-        </button>
+        <Menu
+          items={[
+            { label: 'Settings', onSelect: () => setShowSettings(true) },
+            { label: 'History', onSelect: () => setShowHistory(true) },
+            { label: 'Calibration ride…', onSelect: () => setShowCal(true) },
+            {
+              label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
+              onSelect: toggleFullscreen,
+            },
+          ]}
+        />
       </header>
 
       {c.error && (
@@ -461,7 +493,6 @@ export function App({ controller: c, mock, getMock }: Props) {
       {showSettings && (
         <SettingsPanel
           settings={c.settings}
-          onCalibrate={() => setShowCal(true)}
           onSetup={() => {
             setShowSettings(false);
             setShowOnboarding(true);
@@ -487,6 +518,12 @@ export function App({ controller: c, mock, getMock }: Props) {
             setShowOnboarding(false);
           }}
         />
+      )}
+
+      {snack && (
+        <div class="snack" role="status" onClick={() => setSnack(undefined)}>
+          {snack}
+        </div>
       )}
 
       {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}

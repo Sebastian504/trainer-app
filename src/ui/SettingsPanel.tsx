@@ -29,7 +29,7 @@ const ADVANCED: NumField[] = [
     key: 'trainerMass',
     label: 'Trainer’s built-in rider mass (kg)',
     step: 0.5,
-    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. Tune with the calibration ride (button below).',
+    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. Tune with the calibration ride (☰ menu).',
   },
 ];
 const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
@@ -73,8 +73,6 @@ function Section(props: {
 export function SettingsPanel(props: {
   settings: Settings;
   onSave: (s: Settings) => void;
-  /** Opens the calibration ride on top of this dialog */
-  onCalibrate: () => void;
   /** Opens the first-run questions again */
   onSetup: () => void;
   onClose: () => void;
@@ -216,9 +214,6 @@ export function SettingsPanel(props: {
           </div>
         </div>
         <div class="row set-footer">
-          <button type="button" class="calibrate" onClick={props.onCalibrate}>
-            Calibration ride…
-          </button>
           <button type="button" onClick={props.onClose}>
             Cancel
           </button>
