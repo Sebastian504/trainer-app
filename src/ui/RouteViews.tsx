@@ -124,6 +124,7 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
     <svg
       class={`route-map ${cls ?? ''}`}
       viewBox={`0 0 ${geo.width.toFixed(1)} ${geo.height.toFixed(1)}`}
+      style={{ '--aspect': String(geo.aspect) }}
       role="img"
       aria-label="Map"
     >

@@ -220,6 +220,19 @@ export function App({ controller: c, mock, getMock }: Props) {
         </p>
       )}
 
+      {c.routeMessage && (
+        <div class="banner" role="status">
+          <span>
+            <strong>Route complete</strong> · {c.route?.name}, {c.route ? km(c.route.length) : ''}{' '}
+            km. Recording continues with a 0 % gradient; the gradient keys work as before.
+          </span>
+          <span class="row">
+            <button onClick={stop}>Stop ride</button>
+            <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
+          </span>
+        </div>
+      )}
+
       {c.notice && <p class="warn">{c.notice}</p>}
       {c.workout && !c.notice && ergMissing && (
         <p class="warn">
@@ -401,24 +414,6 @@ export function App({ controller: c, mock, getMock }: Props) {
             <div class="row">
               <button onClick={stop}>Stop ride</button>
               <button class="primary" onClick={() => c.dismissWorkoutComplete()}>
-                Keep riding
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {c.routeMessage && (
-        <div class="overlay" role="dialog" aria-label="Route complete">
-          <div class="panel">
-            <h2>Route complete</h2>
-            <p>
-              {c.route?.name}, {c.route ? km(c.route.length) : ''} km. Recording continues with a 0
-              % gradient; the gradient keys work as before.
-            </p>
-            <div class="row">
-              <button onClick={stop}>Stop ride</button>
-              <button class="primary" onClick={() => c.dismissRouteMessage()}>
                 Keep riding
               </button>
             </div>

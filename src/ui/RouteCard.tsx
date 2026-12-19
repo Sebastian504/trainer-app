@@ -1,7 +1,9 @@
 import type { Controller } from '../controller';
-import { ascentRemaining, elevationAt } from '../route';
-import { km, pct } from './format';
-import { mapGeometry, RouteMap, RouteProfile } from './RouteViews';
+import { ascentRemaining, elevationAt, gradientAt } from '../route';
+import { km } from './format';
+import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
+
+const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
 const WIDE_ASPECT = 2.6;
 
@@ -47,25 +49,27 @@ export function RouteCard({
         <RouteMap route={r} at={started ? d : undefined} />
         <div class="rside">
           <div class="grad">
-            <div class="glabel">Gradient</div>
-            <div class="gval">{pct(c.state.gradient)}</div>
+            <div class="glabel">Gradient %</div>
+            <div class="gval" style={{ color: bandColor(gradientAt(r, d)) }}>
+              {signed(c.state.gradient * 100)}
+            </div>
           </div>
           <dl class="rnums">
             <div>
-              <dt>Ridden</dt>
-              <dd>{km(d)} km</dd>
+              <dt>Ridden km</dt>
+              <dd>{km(d)}</dd>
             </div>
             <div>
-              <dt>Remaining</dt>
-              <dd>{km(r.length - d)} km</dd>
+              <dt>Remaining km</dt>
+              <dd>{km(r.length - d)}</dd>
             </div>
             <div>
-              <dt>Ascent left</dt>
-              <dd>{Math.round(ascentRemaining(r, d))} m</dd>
+              <dt>Ascent remaining m</dt>
+              <dd>{Math.round(ascentRemaining(r, d))}</dd>
             </div>
             <div>
-              <dt>Elevation</dt>
-              <dd>{Math.round(elevationAt(r, d))} m</dd>
+              <dt>Elevation m</dt>
+              <dd>{Math.round(elevationAt(r, d))}</dd>
             </div>
           </dl>
         </div>

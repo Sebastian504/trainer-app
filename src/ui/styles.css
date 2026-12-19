@@ -545,7 +545,7 @@ button.primary {
   grid-template-columns: repeat(2, max-content);
   justify-content: start;
   align-content: space-around;
-  gap: 2px 12px;
+  gap: 2px 10px;
   margin: 0;
 }
 
@@ -560,7 +560,7 @@ button.primary {
 }
 .rnums dd {
   margin: 0;
-  font-size: clamp(15px, 2.9vh, 26px);
+  font-size: clamp(18px, 3.2vh, 30px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -586,9 +586,6 @@ button.primary {
 }
 .climb .rrow {
   flex: 1.6 1 0;
-}
-.climb .rnums dd {
-  font-size: clamp(20px, 4.2vh, 38px);
 }
 
 .climb .tiles {
@@ -623,13 +620,17 @@ button.primary {
 /* Map layout: the map takes the space it is given and draws the route as large as fits.
    Next to it: the gradient on top, the other values below. A very wide route (aspect over
    2.6) gets the full width instead, with gradient and values in a row below. */
+.rrow {
+  container-type: size;
+}
+/* As wide as the route's shape needs for the height, but leaving room for the numbers */
 .rrow .route-map {
-  flex: 1 1 55%;
-  min-width: 0;
+  flex: 0 0 auto;
+  width: max(120px, min(62cqw, 100cqh * var(--aspect, 1), 100cqw - 235px));
   height: 100%;
 }
 .rside {
-  flex: 1 1 45%;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -641,9 +642,10 @@ button.primary {
 .rside .glabel,
 .rnums dt {
   color: var(--dim);
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .rside .gval {
   font-weight: 700;
@@ -674,6 +676,40 @@ button.primary {
 .rcard.wide .rnums {
   grid-template-columns: repeat(4, max-content);
 }
+/* In the climb view the numbers scale with the room they have */
+.climb .rside {
+  container-type: size;
+}
+.climb .rnums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+.climb .rnums dd {
+  font-size: clamp(24px, min(5.5cqw, 15cqh), 84px);
+}
 .climb .rside .gval {
-  font-size: clamp(40px, 9vh, 88px);
+  font-size: clamp(48px, min(20cqw, 30cqh), 220px);
+}
+.climb .rside .glabel,
+.climb .rnums dt {
+  font-size: clamp(12px, min(2cqw, 3.5cqh), 20px);
+}
+
+/* Route complete: a bar below the title bar, not a dialog (FR-11.5) */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #0b0d10;
+}
+.banner button {
+  background: #0b0d10;
+  color: var(--fg);
+  border-color: #0b0d10;
 }
