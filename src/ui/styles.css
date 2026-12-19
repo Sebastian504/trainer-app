@@ -394,8 +394,12 @@ button.primary {
   overflow: hidden;
 }
 /* with a workout the card shares the column, so the gear number is smaller */
+.left .gear {
+  container-type: size;
+}
+/* sized from the box itself, so a tall route or workout card cannot make it overflow */
 .left .gear-num {
-  font-size: clamp(56px, min(14vw, 22vh), 200px);
+  font-size: clamp(32px, min(38cqw, 45cqh), 200px);
 }
 .gear-num.erg {
   color: var(--accent);
