@@ -46,9 +46,14 @@ npm run dev          # http://localhost:5173 (add ?mock for a fake trainer and s
 | → / ← | Shift harder / easier         |
 | ↑ / ↓ | Gradient +0.5% / −0.5%        |
 | Space | Start, pause or resume        |
+| N     | Skip to the next workout step |
 | D     | Show or hide the debug drawer |
 
 Stop is a button only and asks for confirmation. In mock mode the debug drawer has a cadence slider and a "Drop trainer" button for testing reconnects.
+
+## Structured workouts
+
+Pick a workout with the **Workout** button before you start. A workout is a list of timed steps: **ERG** steps ask the trainer to hold a power (FTMS Set Target Power), **free** steps leave gear and gradient to you, with or without a target shown. Workouts have parameters (for example your FTP) that you confirm before the ride, so one file serves every rider. The .fit export has one lap per step. Built in: an FTP test and an interval ride. Add your own by pasting JSON or choosing a file; the format is in the [PRD](specs/Structured%20workouts%20PRD.md#workout-format). If the trainer cannot hold a target power, ERG steps run as free steps with the target shown.
 
 ## Project layout
 
@@ -57,6 +62,8 @@ src/
   gearing.ts      pure gearing model: gear table, k, simulation params, FTMS encoding
   state.ts        latest readings, virtual speed and distance, averages
   fit.ts          builds the .fit activity file (Garmin FIT SDK)
+  workout.ts      workout format: parsing, validation, parameters, steps, position, laps
+  workoutLibrary.ts built-in and imported workouts, last-used parameter values
   recorder.ts     1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts   glue: shifting, throttled trainer commands, reconnect, recording
   storage.ts      IndexedDB (and in-memory) ride storage

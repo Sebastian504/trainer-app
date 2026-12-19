@@ -1,6 +1,6 @@
 import { G, type EncodedSim, type InclinationRange } from '../gearing';
 import type { BikeData, ConnectionStatus } from '../types';
-import { parseIndoorBikeData } from './ftms';
+import { ControlError, OP, parseIndoorBikeData } from './ftms';
 import { parseHeartRate } from './hr';
 
 /**
@@ -24,6 +24,14 @@ export interface MockTrainerOptions {
   /** Peak noise on cadence, rpm (0 = deterministic) */
   cadenceNoise?: number;
   random?: () => number;
+  /** Modulate simulated power with a rising sawtooth, for off-trainer testing (off by default) */
+  sawtooth?: Sawtooth;
+}
+
+export interface Sawtooth {
+  periodS: number;
+  /** Peak deviation as a fraction of the base power: 0.3 swings between 70 % and 130 % */
+  amplitude: number;
 }
 
 export class MockTrainer {
@@ -36,11 +44,24 @@ export class MockTrainer {
   readonly commandLog: EncodedSim[] = [];
   /** If false, behaves like a trainer that ignores the crr and cw fields (mode B testing) */
   honourCrrAndCw = true;
+  /** Sawtooth on the power in simulation mode; ERG holds its target exactly */
+  sawtooth?: Sawtooth;
   /** If true, refuses Request Control */
   refuseControl = false;
   controlGranted = false;
+  /** Feature field: can the trainer hold a target power? */
+  supportsTargetPower = true;
+  /** If true, answers Set Target Power with "not supported" */
+  rejectTargetPower = false;
+  powerRange?: { min: number; max: number };
+  /** Target power in force, or undefined in simulation mode (power then follows cadence) */
+  targetPower: number | undefined;
+  /** Set Target Power commands received, newest last */
+  readonly targetLog: number[] = [];
 
-  private readonly opts: Required<Omit<MockTrainerOptions, 'cadence' | 'inclinationRange'>>;
+  private readonly opts: Required<
+    Omit<MockTrainerOptions, 'cadence' | 'inclinationRange' | 'sawtooth'>
+  >;
   private timer: ReturnType<typeof setInterval> | undefined;
   private dataListeners = new Set<Listener<BikeData>>();
   private statusListeners = new Set<Listener<ConnectionStatus>>();
@@ -54,6 +75,7 @@ export class MockTrainer {
       random: options.random ?? Math.random,
     };
     this.cadence = options.cadence ?? 90;
+    this.sawtooth = options.sawtooth;
     this.inclinationRange = options.inclinationRange ?? { minPct: -10, maxPct: 20 };
   }
 
@@ -83,6 +105,7 @@ export class MockTrainer {
     clearInterval(this.timer);
     this.timer = undefined;
     this.controlGranted = false;
+    this.targetPower = undefined;
     this.setStatus('disconnected');
   }
 
@@ -96,7 +119,19 @@ export class MockTrainer {
       throw new Error('No control');
     }
     this.lastSim = sim;
+    this.targetPower = undefined;
     this.commandLog.push(sim);
+  }
+
+  setTargetPower(watts: number): void {
+    if (this.status !== 'connected' || !this.controlGranted) {
+      throw new Error('No control');
+    }
+    if (this.rejectTargetPower || !this.supportsTargetPower) {
+      throw new ControlError(OP.setTargetPower, 0x02);
+    }
+    this.targetLog.push(watts);
+    this.targetPower = watts;
   }
 
   /** Real flywheel speed at the current cadence, m/s */
@@ -106,12 +141,16 @@ export class MockTrainer {
 
   /** Power (W) the trainer would measure at the current cadence and resistance. */
   get power(): number {
+    if (this.targetPower !== undefined) return this.targetPower;
     const v = this.realSpeed;
     const s = this.lastSim.gradient * 0.01 * 0.01; // 0.01 % units -> fraction
     const crr = this.honourCrrAndCw ? this.lastSim.crr * 0.0001 : 0.004;
     const cw = this.honourCrrAndCw ? this.lastSim.cw * 0.01 : 0;
     const force = this.opts.trainerMass * G * (s + crr) + cw * v * v;
-    return Math.max(0, force * v);
+    const saw = this.sawtooth;
+    const phase = saw ? ((Date.now() / 1000) % saw.periodS) / saw.periodS : 0.5;
+    const factor = saw ? 1 + saw.amplitude * (2 * phase - 1) : 1;
+    return Math.max(0, force * v * factor);
   }
 
   /** Produce one notification (call directly in tests with a fake clock). */

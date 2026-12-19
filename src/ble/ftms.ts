@@ -5,6 +5,7 @@ export const FTMS_SERVICE = 0x1826;
 export const CHAR = {
   feature: 0x2acc,
   inclinationRange: 0x2ad5,
+  powerRange: 0x2ad8,
   indoorBikeData: 0x2ad2,
   status: 0x2ada,
   controlPoint: 0x2ad9,
@@ -12,6 +13,7 @@ export const CHAR = {
 
 export const OP = {
   requestControl: 0x00,
+  setTargetPower: 0x05,
   start: 0x07,
   setSimulation: 0x11,
   response: 0x80,
@@ -62,6 +64,24 @@ export function buildSimulationCommand(sim: EncodedSim): Uint8Array {
   return new Uint8Array(view.buffer);
 }
 
+/** Set Target Power (0x05): sint16 watts. */
+export function buildTargetPowerCommand(watts: number): Uint8Array {
+  const view = new DataView(new ArrayBuffer(3));
+  view.setUint8(0, OP.setTargetPower);
+  view.setInt16(1, Math.round(watts), true);
+  return new Uint8Array(view.buffer);
+}
+
+/** Supported Power Range (0x2AD8): min and max sint16 W, increment uint16. */
+export function parsePowerRange(view: DataView): { min: number; max: number } {
+  return { min: view.getInt16(0, true), max: view.getInt16(2, true) };
+}
+
+/** Fitness Machine Feature (0x2ACC): does the trainer accept a target power (bit 3)? */
+export function supportsTargetPower(view: DataView): boolean {
+  return (view.getUint32(4, true) & (1 << 3)) !== 0;
+}
+
 /** Supported Inclination Range (0x2AD5): min and max sint16, increment uint16, all 0.01 %. */
 export function parseInclinationRange(view: DataView): InclinationRange {
   return { minPct: view.getInt16(0, true) * 0.01, maxPct: view.getInt16(2, true) * 0.01 };
@@ -101,8 +121,8 @@ interface Queued {
 
 /**
  * Control-point commands go out one at a time: each waits for its 0x80 response (2 s timeout)
- * before the next is written. A simulation command still waiting is dropped when a newer one
- * arrives.
+ * before the next is written. A simulation or target-power command still waiting is dropped when a
+ * newer one arrives.
  */
 export class ControlQueue {
   private waiting: Queued[] = [];
@@ -117,9 +137,10 @@ export class ControlQueue {
   send(bytes: Uint8Array): Promise<'ok' | 'dropped'> {
     return new Promise((resolve, reject) => {
       const op = bytes[0] as number;
-      if (op === OP.setSimulation) {
+      if (op === OP.setSimulation || op === OP.setTargetPower) {
+        // A newer control-mode command makes any waiting one stale
         this.waiting = this.waiting.filter((w) => {
-          if (w.bytes[0] !== op) return true;
+          if (w.bytes[0] !== OP.setSimulation && w.bytes[0] !== OP.setTargetPower) return true;
           w.resolve('dropped');
           return false;
         });

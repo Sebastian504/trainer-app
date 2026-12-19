@@ -1,3 +1,5 @@
+import type { ParamValues, ResolvedWorkout } from './workout';
+
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 /** Fields are undefined when the device sent no value (never invented). */
@@ -19,6 +21,8 @@ export interface Sample {
   distance: number;
   gear: number;
   gradient: number;
+  /** Target power in effect, if the workout step had one (FR-10.10) */
+  target?: number;
 }
 
 export type GearingMode = 'A' | 'B';
@@ -65,6 +69,14 @@ export interface TimerEvent {
   type: 'start' | 'stop';
 }
 
+/** A workout ridden: enough to rebuild the position, laps and results (FR-10.10). */
+export interface RideWorkout {
+  resolved: ResolvedWorkout;
+  values: ParamValues;
+  /** Timer seconds at which the rider skipped a step */
+  skips: number[];
+}
+
 export interface Ride {
   id: string;
   startedAt: number;
@@ -73,4 +85,5 @@ export interface Ride {
   /** 'stopped' once finished; anything else means it was interrupted */
   status: 'running' | 'paused' | 'stopped';
   endedAt?: number;
+  workout?: RideWorkout;
 }

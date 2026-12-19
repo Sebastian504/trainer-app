@@ -1,6 +1,6 @@
 import type { RideState } from './state';
 import type { RideStore } from './storage';
-import type { Ride, Sample, Settings } from './types';
+import type { Ride, RideWorkout, Sample, Settings } from './types';
 
 export const SAVE_EVERY_S = 10;
 export const AUTO_PAUSE_S = 5;
@@ -17,6 +17,8 @@ export class Recorder {
   /** True when the current pause was triggered by auto-pause */
   autoPaused = false;
   onChange?: () => void;
+  /** Target power in effect right now, for the sample about to be recorded (FR-10.10) */
+  getTarget?: () => number | undefined;
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastTickAt = 0;
@@ -35,7 +37,7 @@ export class Recorder {
     return this.ride?.samples.length ?? 0;
   }
 
-  start(now = Date.now()): void {
+  start(now = Date.now(), workout?: RideWorkout): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.ride = {
       id: new Date(now).toISOString(),
@@ -43,6 +45,7 @@ export class Recorder {
       samples: [],
       events: [{ t: now, type: 'start' }],
       status: 'running',
+      ...(workout ? { workout } : {}),
     };
     this.begin(now);
   }
@@ -157,11 +160,18 @@ export class Recorder {
       gear: after.gear,
       gradient: after.gradient,
     };
+    const target = this.getTarget?.();
+    if (target !== undefined) sample.target = target;
     ride.samples.push(sample);
     this.state.addToStats(after);
 
     if (++this.ticksSinceSave >= SAVE_EVERY_S) this.persist();
     this.onChange?.();
+  }
+
+  /** Save the in-progress ride now, e.g. after a skip. */
+  save(): void {
+    this.persist();
   }
 
   private persist(): void {

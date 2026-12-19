@@ -16,7 +16,7 @@ let mockTrainer: MockTrainer | undefined;
 async function createTrainer(): Promise<TrainerLink> {
   if (!mock) return new FtmsTrainer();
   const { MockTrainer } = await import('./ble/mock');
-  mockTrainer ??= new MockTrainer({ cadenceNoise: 2 });
+  mockTrainer ??= new MockTrainer({ cadenceNoise: 2, sawtooth: { periodS: 20, amplitude: 0.3 } });
   return mockTrainer;
 }
 

@@ -325,7 +325,8 @@ button.primary {
   .centre {
     flex-direction: column;
   }
-  .gear {
+  .gear,
+  .left {
     flex: 0 0 auto;
   }
 }
@@ -377,4 +378,142 @@ button.primary {
 .chip {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+/* Structured workouts (FR-10.9) */
+.left {
+  flex: 0 0 34%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.left .gear {
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow: hidden;
+}
+/* with a workout the card shares the column, so the gear number is smaller */
+.left .gear-num {
+  font-size: clamp(56px, min(14vw, 22vh), 200px);
+}
+.gear-num.erg {
+  color: var(--accent);
+}
+.wcard {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wname {
+  font-weight: 600;
+}
+.wgraph {
+  width: 100%;
+  height: clamp(36px, 9vh, 64px);
+  display: block;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.wgraph.preview {
+  height: 90px;
+}
+.wgraph .bar {
+  fill: var(--accent);
+}
+.wgraph .bar.sim {
+  fill: #60a5fa;
+}
+.wgraph .bar.free {
+  fill: var(--dim);
+  opacity: 0.6;
+}
+.wgraph .past {
+  fill: var(--bg);
+  opacity: 0.6;
+}
+.wgraph .now {
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.wstep {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wtitle {
+  font-size: 20px;
+  font-weight: 600;
+}
+.wmode {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.wmode.erg {
+  background: var(--accent);
+  color: #04130a;
+}
+.wmode.free {
+  background: #60a5fa;
+  color: #04101f;
+}
+.wcount {
+  font-size: clamp(40px, min(7vw, 11vh), 96px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.wnext {
+  color: var(--dim);
+}
+.wcount.cue,
+.wnext.cue {
+  color: var(--warn);
+  animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wcount.cue,
+  .wnext.cue {
+    animation: none;
+  }
+}
+.wo-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.row.left {
+  justify-content: flex-start;
+}
+.panel textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: ui-monospace, monospace;
+}
+.ftp {
+  font-size: 22px;
+  margin: 0;
+}
+.ftp strong {
+  color: var(--accent);
 }

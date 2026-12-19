@@ -7,6 +7,10 @@ type Unsubscribe = () => void;
 export interface TrainerLink {
   readonly status: ConnectionStatus;
   readonly inclinationRange: InclinationRange;
+  /** From the feature field; undefined when unknown (FR-10.8) */
+  readonly supportsTargetPower?: boolean;
+  /** Supported Power Range, when the trainer reports it */
+  readonly powerRange?: { min: number; max: number };
   onData(cb: (d: BikeData) => void): Unsubscribe;
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
   /** Connect, take control, start. Throws a readable error if the trainer refuses. */
@@ -16,6 +20,8 @@ export interface TrainerLink {
   onLog?(cb: (line: string) => void): Unsubscribe;
   /** Resolves when the trainer has acknowledged the command */
   setSimulation(sim: EncodedSim): void | Promise<void>;
+  /** ERG: hold this power. Rejects with a ControlError if the trainer refuses (FR-10.6). */
+  setTargetPower?(watts: number): void | Promise<void>;
 }
 
 export interface StrapLink {

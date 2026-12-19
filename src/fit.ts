@@ -1,5 +1,6 @@
 import { Encoder, Profile } from '@garmin/fitsdk';
 import { Stat } from './state';
+import { expandWorkout, lapsFor } from './workout';
 import type { Ride, Sample, Settings } from './types';
 
 /** Written into device_info. FIT stores it as a number with two decimals. */
@@ -57,6 +58,37 @@ export function totals(ride: Ride): Totals {
     elapsedSec: (end - start) / 1000,
     timerSec: intervals.reduce((a, [s, e]) => a + (e - s) / 1000, 0),
     distance: ride.samples.at(-1)?.distance ?? 0,
+    power,
+    cadence,
+    heartRate,
+    maxSpeed,
+  };
+}
+
+/** Totals for samples [a, b) of the ride: one lap (FR-10.11). */
+function lapTotals(ride: Ride, whole: Totals, a: number, b: number): Totals | undefined {
+  const slice = ride.samples.slice(a, b);
+  const first = slice[0];
+  const last = slice.at(-1);
+  if (!first || !last) return undefined;
+  const power = new Stat();
+  const cadence = new Stat();
+  const heartRate = new Stat();
+  let maxSpeed: number | undefined;
+  for (const s of slice) {
+    power.add(s.power);
+    cadence.add(s.cadence);
+    heartRate.add(s.heartRate);
+    if (s.speed !== undefined) maxSpeed = Math.max(maxSpeed ?? 0, s.speed);
+  }
+  // A sample is stamped at the end of its second, so the lap starts a second before it
+  const start = a === 0 ? whole.start : Math.max(whole.start, first.t - 1000);
+  return {
+    start,
+    end: last.t,
+    elapsedSec: (last.t - start) / 1000,
+    timerSec: slice.length,
+    distance: last.distance - (ride.samples[a - 1]?.distance ?? 0),
     power,
     cadence,
     heartRate,
@@ -132,7 +164,27 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     softwareVersion: SOFTWARE_VERSION,
   });
 
-  // Timer events and records in time order. At equal times: start, then records, then stop.
+  const lapMesg = (lt: Totals, index: number) => ({
+    ...summaryFields(lt),
+    timestamp: date(lt.end),
+    messageIndex: index,
+    event: 'lap',
+    eventType: 'stop',
+    sport: 'cycling',
+    subSport: SUB_SPORT[settings.fitSubSport],
+  });
+  // One lap per executed workout step, else one lap for the whole ride
+  const laps: Totals[] = [];
+  if (ride.workout) {
+    const steps = expandWorkout(ride.workout.resolved);
+    for (const l of lapsFor(steps, ride.samples.length, ride.workout.skips)) {
+      const lt = lapTotals(ride, t, l.from, l.to);
+      if (lt) laps.push(lt);
+    }
+  }
+  if (laps.length === 0) laps.push(t);
+
+  // Timer events and records in time order. At equal times: start, then records, then laps, then stop.
   type Item = { key: number; write: () => void };
   const items: Item[] = [];
   const intervals = timerIntervals(ride);
@@ -159,21 +211,14 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
   for (const s of ride.samples) {
     items.push({ key: s.t * 10 + 5, write: () => write(M.RECORD, recordMesg(s)) });
   }
+  laps.forEach((lt, i) => {
+    items.push({ key: lt.end * 10 + 7, write: () => write(M.LAP, lapMesg(lt, i)) });
+  });
   items.sort((x, y) => x.key - y.key);
   items.forEach((i) => i.write());
 
-  const summary = summaryFields(t);
-  write(M.LAP, {
-    ...summary,
-    timestamp: date(t.end),
-    messageIndex: 0,
-    event: 'lap',
-    eventType: 'stop',
-    sport: 'cycling',
-    subSport: SUB_SPORT[settings.fitSubSport],
-  });
   write(M.SESSION, {
-    ...summary,
+    ...summaryFields(t),
     timestamp: date(t.end),
     messageIndex: 0,
     event: 'session',
@@ -181,7 +226,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     sport: 'cycling',
     subSport: SUB_SPORT[settings.fitSubSport],
     firstLapIndex: 0,
-    numLaps: 1,
+    numLaps: laps.length,
   });
   write(M.ACTIVITY, {
     timestamp: date(t.end),

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MockStrap, MockTrainer } from '../src/ble/mock';
 import { DEFAULT_GEAR_TABLE, encodeSimulation, simulationParams } from '../src/gearing';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -72,5 +72,28 @@ describe('MockStrap', () => {
     const s = new MockStrap({ bpm, wide });
     await s.connect(0);
     expect(s.tick()).toBe(bpm);
+  });
+});
+
+describe('MockTrainer sawtooth', () => {
+  it('swings power over the period in simulation, but not in ERG', () => {
+    vi.useFakeTimers();
+    const t = new MockTrainer({ sawtooth: { periodS: 20, amplitude: 0.3 } });
+    t.status = 'connected';
+    t.controlGranted = true;
+    t.setSimulation({ windSpeed: 0, gradient: 0, crr: 40, cw: 19 });
+    const at = (s: number) => {
+      vi.setSystemTime(s * 1000);
+      return t.power;
+    };
+    const lo = at(0.1);
+    const mid = at(10);
+    const hi = at(19.9);
+    expect(lo).toBeCloseTo(mid * 0.7, -1);
+    expect(hi).toBeCloseTo(mid * 1.3, -1);
+    expect(at(20.1)).toBeLessThan(hi); // falls back at the start of the next tooth
+    t.setTargetPower(200);
+    expect(at(0.1)).toBe(200);
+    vi.useRealTimers();
   });
 });

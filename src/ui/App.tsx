@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
@@ -10,6 +10,10 @@ import { clock, dash, km, kmh, num, pct } from './format';
 import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { WorkoutCard } from './WorkoutCard';
+import { WorkoutPanel } from './WorkoutPanel';
+import { WorkoutLibrary } from '../workoutLibrary';
+import { totalSeconds } from '../workout';
 
 interface Props {
   controller: Controller;
@@ -42,6 +46,8 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
+  const [showWorkouts, setShowWorkouts] = useState(false);
+  const library = useMemo(() => new WorkoutLibrary(), []);
 
   const stop = () => {
     if (window.confirm('Stop and finish this ride?')) void c.stop();
@@ -58,6 +64,8 @@ export function App({ controller: c, mock, getMock }: Props) {
         ArrowUp: () => c.changeGradient(1),
         ArrowDown: () => c.changeGradient(-1),
         ' ': () => c.toggleRecording(),
+        n: () => c.skip(),
+        N: () => c.skip(),
         d: () => setShowDebug((v) => !v),
         D: () => setShowDebug((v) => !v),
       };
@@ -95,6 +103,10 @@ export function App({ controller: c, mock, getMock }: Props) {
     { get: power, cls: 'raw' as const },
     { get: power3s, cls: 'main' as const, fill: true },
   ];
+  const ergMissing =
+    c.status.trainer === 'connected' &&
+    !c.ergAvailable &&
+    !!c.workout?.steps.some((s) => s.control === 'erg');
   const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
 
   return (
@@ -133,6 +145,13 @@ export function App({ controller: c, mock, getMock }: Props) {
           {c.settings.chainring}×{c.settings.cog}
         </button>
         <span class="spacer" />
+        <button
+          onClick={() => setShowWorkouts(true)}
+          disabled={active}
+          title={active ? 'Stop the ride to change the workout' : 'Choose a workout'}
+        >
+          {c.workout ? `Workout: ${c.workout.resolved.name}` : 'Workout: none'}
+        </button>
         <button onClick={() => setShowHistory(true)}>History</button>
         <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
           ⚙
@@ -145,17 +164,30 @@ export function App({ controller: c, mock, getMock }: Props) {
         </p>
       )}
 
+      {c.notice && <p class="warn">{c.notice}</p>}
+      {c.workout && !c.notice && ergMissing && (
+        <p class="warn">
+          This trainer cannot hold a target power. The ERG steps run as gear-and-gradient steps:
+          shift to reach the target shown.
+        </p>
+      )}
+
       <section class="centre">
-        <div class="gear">
-          <div class="label">Gear</div>
-          <div class="gear-num">{live.gear}</div>
-          <div class="ratio">{live.ratio.toFixed(2)}</div>
+        <div class="left">
+          <div class="gear">
+            <div class="label">Gear</div>
+            <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
+              {c.ergActive ? 'ERG' : live.gear}
+            </div>
+            <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
+          </div>
+          <WorkoutCard c={c} />
         </div>
         <div class="tiles">
           <Tile
             label="Power W"
             value={num(live.power)}
-            sub={`avg ${avg(c.state.power.avg)} · max ${avg(c.state.power.max)}`}
+            sub={`${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W · `}avg ${avg(c.state.power.avg)} · max ${avg(c.state.power.max)}`}
             graph={graph(powerLayers, SCALE_RULES.power)}
             big
           />
@@ -194,31 +226,50 @@ export function App({ controller: c, mock, getMock }: Props) {
       </section>
 
       <section class="gradient">
-        <button class="step" aria-label="Gradient down" onClick={() => c.changeGradient(-1)}>
+        <button
+          class="step"
+          aria-label="Gradient down"
+          disabled={c.ergActive}
+          onClick={() => c.changeGradient(-1)}
+        >
           −
         </button>
         <div>
           <span class="label">Gradient </span>
           <strong>{pct(live.gradient)}</strong>
         </div>
-        <button class="step" aria-label="Gradient up" onClick={() => c.changeGradient(1)}>
+        <button
+          class="step"
+          aria-label="Gradient up"
+          disabled={c.ergActive}
+          onClick={() => c.changeGradient(1)}
+        >
           +
         </button>
       </section>
 
       <footer class="bottombar">
-        <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1}>
+        <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1 || c.ergActive}>
           ◀ Easier
         </button>
         <div class="centre-buttons">
           <button class="primary" onClick={() => c.toggleRecording()}>
             {startLabel}
           </button>
+          {c.workout && (
+            <button onClick={() => c.skip()} disabled={!c.currentStep} title="Skip step (N)">
+              Skip
+            </button>
+          )}
           <button onClick={stop} disabled={!active}>
             Stop
           </button>
         </div>
-        <button class="shift" onClick={() => c.shift(1)} disabled={!c.canShiftHarder}>
+        <button
+          class="shift"
+          onClick={() => c.shift(1)}
+          disabled={!c.canShiftHarder || c.ergActive}
+        >
           Harder ▶
         </button>
       </footer>
@@ -242,6 +293,72 @@ export function App({ controller: c, mock, getMock }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {c.ftpResult && (
+        <div class="overlay" role="dialog" aria-label="FTP test result">
+          <div class="panel">
+            <h2>{c.ftpResult.name}</h2>
+            <table class="cal">
+              <tbody>
+                <tr>
+                  <th>Duration</th>
+                  <td>{clock(c.ftpResult.seconds)}</td>
+                </tr>
+                <tr>
+                  <th>Average power</th>
+                  <td>
+                    {c.ftpResult.avg === undefined ? dash : `${c.ftpResult.avg.toFixed(0)} W`}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Maximum power</th>
+                  <td>
+                    {c.ftpResult.max === undefined ? dash : `${c.ftpResult.max.toFixed(0)} W`}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            {c.ftpResult.estimate === undefined ? (
+              <p class="warn">
+                Not completed: the effort did not run its full {clock(c.ftpResult.plannedSeconds)},
+                so there is no FTP estimate.
+              </p>
+            ) : (
+              <p class="ftp">
+                Estimated FTP <strong>{c.ftpResult.estimate} W</strong>
+                <span class="hint"> (95 % of the average; not saved)</span>
+              </p>
+            )}
+            <div class="row">
+              <button class="primary" onClick={() => c.dismissFtpResult()}>
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {c.workoutComplete && !c.ftpResult && (
+        <div class="overlay" role="dialog" aria-label="Workout complete">
+          <div class="panel">
+            <h2>Workout complete</h2>
+            <p>
+              {c.workout?.resolved.name}, {c.workout ? clock(totalSeconds(c.workout.steps)) : ''}{' '}
+              planned. Recording continues in simulation with your last gear and gradient.
+            </p>
+            <div class="row">
+              <button onClick={stop}>Stop ride</button>
+              <button class="primary" onClick={() => c.dismissWorkoutComplete()}>
+                Keep riding
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showWorkouts && (
+        <WorkoutPanel controller={c} library={library} onClose={() => setShowWorkouts(false)} />
       )}
 
       {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}

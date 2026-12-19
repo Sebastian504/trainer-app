@@ -6,13 +6,22 @@ import {
   GEAR_COUNT,
   type EncodedSim,
 } from './gearing';
+import { ControlError } from './ble/ftms';
 import { Calibration } from './calibration';
 import { HistoryBuffer } from './history';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
-import { RideState } from './state';
+import { RideState, Stat } from './state';
 import type { RideStore } from './storage';
-import type { ConnectionStatus, Ride, Settings } from './types';
+import type { ConnectionStatus, Ride, RideWorkout, Settings } from './types';
+import {
+  expandWorkout,
+  positionAt,
+  type ParamValues,
+  type Position,
+  type ResolvedWorkout,
+  type Step,
+} from './workout';
 import { keepScreenOn } from './wakelock';
 
 export const MIN_SEND_INTERVAL_MS = 250; // at most 4 commands per second
@@ -34,6 +43,24 @@ export interface ControllerOptions {
 }
 
 type Device = 'trainer' | 'strap';
+
+/** A workout chosen for the next ride, or running now (FR-10.3) */
+export interface ActiveWorkout {
+  resolved: ResolvedWorkout;
+  values: ParamValues;
+  steps: Step[];
+}
+
+/** Result card of a max-effort step that asked for an FTP estimate (FR-10.13) */
+export interface FtpResult {
+  name: string;
+  seconds: number;
+  plannedSeconds: number;
+  avg?: number;
+  max?: number;
+  /** 95 % of the average; only when the step ran for its full length */
+  estimate?: number;
+}
 
 /**
  * Glue between the UI, the gearing model, the trainer and the recorder.
@@ -57,9 +84,18 @@ export class Controller {
   lastSim?: EncodedSim;
   /** A ride interrupted by a reload, waiting for the rider's decision */
   recovered?: Ride;
+  /** Workout for the next ride, or the one being ridden */
+  workout?: ActiveWorkout;
+  /** Where the workout is; undefined without a workout (FR-10.4) */
+  position?: Position;
+  workoutComplete = false;
+  ftpResult?: FtpResult;
+  /** Shown when ERG steps run as gear-and-gradient steps (FR-10.8) */
+  notice?: string;
   readonly commandLog: string[] = [];
   readonly reconnectLog: string[] = [];
 
+  private ergRejected = false;
   private listeners = new Set<() => void>();
   private dirty = false;
   private inFlight = false;
@@ -76,9 +112,13 @@ export class Controller {
     this.settings = opts.settings;
     this.state = new RideState(this.settings);
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
-    this.recorder.onChange = () => this.emit();
+    this.recorder.getTarget = () => this.currentTarget;
+    this.recorder.onChange = () => {
+      this.syncWorkout();
+      this.emit();
+    };
     this.keepAlive = setInterval(() => {
-      const modeB = this.settings.gearingMode === 'B';
+      const modeB = this.settings.gearingMode === 'B' && !this.ergActive;
       if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
     }, 1000);
     this.historyTimer = setInterval(() => this.sampleHistory(), 1000);
@@ -106,7 +146,7 @@ export class Controller {
 
   /** +1 harder, -1 easier */
   shift(delta: 1 | -1): void {
-    if (this.calibration?.running) return;
+    if (this.calibration?.running || this.ergActive) return;
     const gear = clampGear(this.state.gear + delta);
     if (gear === this.state.gear) return;
     this.state.gear = gear;
@@ -115,7 +155,7 @@ export class Controller {
   }
 
   changeGradient(steps: number): void {
-    if (this.calibration?.running) return;
+    if (this.calibration?.running || this.ergActive) return;
     const g = Math.round((this.state.gradient + steps * GRADIENT_STEP) / GRADIENT_STEP);
     this.state.gradient = Math.min(GRADIENT_MAX, Math.max(GRADIENT_MIN, g * GRADIENT_STEP));
     this.requestSend();
@@ -183,6 +223,129 @@ export class Controller {
     this.emit();
   }
 
+  // ---- structured workouts (FR-10) ----
+
+  get workoutRunning(): boolean {
+    const s = this.recorder.status;
+    return !!this.workout && !!this.recorder.ride?.workout && (s === 'running' || s === 'paused');
+  }
+
+  get currentStep(): Step | undefined {
+    const pos = this.position;
+    return this.workoutRunning && pos && !pos.complete ? this.workout?.steps[pos.index] : undefined;
+  }
+
+  /** Target power of the current step, shown and recorded in ERG and simulation steps alike */
+  get currentTarget(): number | undefined {
+    return this.currentStep?.watts;
+  }
+
+  /** Can the trainer hold a target power? False once it has refused or does not support it. */
+  get ergAvailable(): boolean {
+    return !this.ergRejected && this.trainer?.supportsTargetPower !== false;
+  }
+
+  /** The trainer is holding a target power: shift and gradient keys do nothing (FR-10.6) */
+  get ergActive(): boolean {
+    const s = this.currentStep;
+    return !!s && s.control === 'erg' && this.ergAvailable;
+  }
+
+  /** Select or clear the workout for the next ride. Not possible during a ride (FR-10.3). */
+  selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}): void {
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    this.workout = resolved && { resolved, values, steps: expandWorkout(resolved) };
+    this.position = this.workout && positionAt(this.workout.steps, 0, []);
+    this.workoutComplete = false;
+    this.ftpResult = undefined;
+    this.emit();
+  }
+
+  /** Ends the current step and starts the next at once (FR-10.5). */
+  skip(): void {
+    const ride = this.recorder.ride;
+    if (!this.currentStep || !ride?.workout) return;
+    ride.workout.skips.push(this.recorder.timerSeconds);
+    this.recorder.save();
+    this.syncWorkout();
+    this.emit();
+  }
+
+  dismissFtpResult(): void {
+    this.ftpResult = undefined;
+    this.emit();
+  }
+
+  dismissWorkoutComplete(): void {
+    this.workoutComplete = false;
+    this.emit();
+  }
+
+  /** Follow the ride timer: on a step change, send the new control command (FR-10.4). */
+  private syncWorkout(): void {
+    const w = this.workout;
+    const rw = this.recorder.ride?.workout;
+    if (!w || !rw || !this.workoutRunning) return;
+    const prev = this.position;
+    const pos = positionAt(w.steps, this.recorder.timerSeconds, rw.skips);
+    this.position = pos;
+    const from = prev && !prev.complete ? prev.index : pos.index;
+    if (prev && prev.index === pos.index) return;
+
+    // Steps that ended since the last look: FTP result card (FR-10.13)
+    for (let i = from; i < Math.min(pos.index, w.steps.length); i++) {
+      const step = w.steps[i] as Step;
+      if (step.ftpEstimate)
+        this.ftpResult = this.measureStep(step, pos.starts[i]!, pos.starts[i + 1]!);
+    }
+    if (pos.complete) {
+      this.workoutComplete = true;
+    } else {
+      const step = w.steps[pos.index] as Step;
+      if (step.control === 'sim' || !this.ergAvailable) {
+        if (step.gradient !== undefined) {
+          const g = Math.min(GRADIENT_MAX, Math.max(GRADIENT_MIN, step.gradient / 100));
+          this.state.gradient = Math.round(g / GRADIENT_STEP) * GRADIENT_STEP;
+        }
+      }
+    }
+    // Entering a step sends its command; through the queue, so at most 4 per second
+    this.requestSend();
+  }
+
+  private measureStep(step: Step, from: number, to: number): FtpResult {
+    const power = new Stat();
+    for (const s of this.recorder.ride?.samples.slice(from, to) ?? []) power.add(s.power);
+    const seconds = to - from;
+    const full = seconds >= step.seconds;
+    return {
+      name: step.name,
+      seconds,
+      plannedSeconds: step.seconds,
+      avg: power.avg,
+      max: power.max,
+      estimate: full && power.avg !== undefined ? Math.round(power.avg * 0.95) : undefined,
+    };
+  }
+
+  /** Average and maximum power of the current step so far, for max-effort steps (FR-10.9) */
+  stepStats(): { avg?: number; max?: number } {
+    const pos = this.position;
+    const from = pos?.starts[pos.index];
+    if (!this.currentStep || from === undefined) return {};
+    const power = new Stat();
+    for (const s of this.recorder.ride?.samples.slice(from) ?? []) power.add(s.power);
+    return { avg: power.avg, max: power.max };
+  }
+
+  private clearWorkout(): void {
+    this.workout = undefined;
+    this.position = undefined;
+    this.workoutComplete = false;
+    this.notice = undefined;
+    this.ergRejected = false;
+  }
+
   // ---- history graphs (FR-9) ----
 
   /**
@@ -205,7 +368,18 @@ export class Controller {
     else {
       this.state.reset();
       this.recovered = undefined;
-      r.start();
+      this.ergRejected = false;
+      this.notice = undefined;
+      this.ftpResult = undefined;
+      this.workoutComplete = false;
+      const w = this.workout;
+      const rideWorkout: RideWorkout | undefined = w && {
+        resolved: w.resolved,
+        values: w.values,
+        skips: [],
+      };
+      this.position = undefined;
+      r.start(Date.now(), rideWorkout);
       keepScreenOn(true);
       this.requestSend();
     }
@@ -216,6 +390,10 @@ export class Controller {
   async stop(): Promise<Ride | undefined> {
     const ride = await this.recorder.stop();
     keepScreenOn(false);
+    if (this.workout) {
+      this.clearWorkout();
+      this.requestSend(); // leave target-power mode
+    }
     if (ride) this.exportRide(ride);
     this.emit();
     return ride;
@@ -237,6 +415,16 @@ export class Controller {
 
   resumeRecovered(): void {
     if (!this.recovered) return;
+    const rw = this.recovered.workout;
+    if (rw) {
+      // Rebuilt from the saved resolved workout; the parameters are not asked again (FR-10.12)
+      this.workout = {
+        resolved: rw.resolved,
+        values: rw.values,
+        steps: expandWorkout(rw.resolved),
+      };
+      this.position = undefined;
+    }
     this.recorder.resumeRecovered(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());
     this.recovered = undefined;
@@ -357,6 +545,11 @@ export class Controller {
     this.dirty = false;
     this.inFlight = true;
     this.lastSentAt = Date.now();
+    const target = this.ergActive ? this.currentTarget : undefined;
+    if (target !== undefined && t.setTargetPower) {
+      await this.sendTarget(t, target);
+      return;
+    }
     const { params, limited } = simulationParams({
       settings: this.settings,
       gear: this.state.gear,
@@ -373,6 +566,33 @@ export class Controller {
     } catch (e) {
       this.log(`FAILED: ${message(e)}`);
       this.error = `Trainer command failed: ${message(e)}`;
+    } finally {
+      this.inFlight = false;
+      this.emit();
+      void this.pump();
+    }
+  }
+
+  /** ERG: Set Target Power, limited to the trainer's range (FR-10.6, FR-10.8). */
+  private async sendTarget(t: TrainerLink, watts: number): Promise<void> {
+    const range = t.powerRange;
+    const w =
+      range && range.max > range.min ? Math.min(range.max, Math.max(range.min, watts)) : watts;
+    this.log(`target ${w} W`);
+    try {
+      await t.setTargetPower?.(w);
+    } catch (e) {
+      if (e instanceof ControlError) {
+        // The trainer refuses: ride the ERG steps as gear-and-gradient steps from here on
+        this.log(`target power rejected: ${message(e)}`);
+        this.ergRejected = true;
+        this.notice =
+          'The trainer did not accept a target power. ERG steps now run as gear-and-gradient steps: shift to reach the target shown.';
+        this.dirty = true;
+      } else {
+        this.log(`FAILED: ${message(e)}`);
+        this.error = `Trainer command failed: ${message(e)}`;
+      }
     } finally {
       this.inFlight = false;
       this.emit();

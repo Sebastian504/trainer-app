@@ -8,6 +8,9 @@ import {
   FTMS_SERVICE,
   OP,
   buildSimulationCommand,
+  buildTargetPowerCommand,
+  parsePowerRange,
+  supportsTargetPower,
   parseControlResponse,
   parseIndoorBikeData,
   parseInclinationRange,
@@ -34,6 +37,8 @@ export interface FtmsOptions {
 export class FtmsTrainer implements TrainerLink {
   status: ConnectionStatus = 'disconnected';
   inclinationRange: InclinationRange = DEFAULT_RANGE;
+  supportsTargetPower?: boolean;
+  powerRange?: { min: number; max: number };
 
   private device?: BluetoothDevice;
   private cleanup: (() => void)[] = [];
@@ -96,6 +101,20 @@ export class FtmsTrainer implements TrainerLink {
     }
   }
 
+  async setTargetPower(watts: number): Promise<void> {
+    const q = this.queue;
+    if (!q || this.status !== 'connected') throw new Error('Trainer not connected');
+    const cmd = buildTargetPowerCommand(watts);
+    try {
+      await q.send(cmd);
+    } catch (e) {
+      if (e instanceof ControlError && e.result === 0x05) {
+        await this.takeControl(q);
+        await q.send(cmd);
+      } else throw e;
+    }
+  }
+
   private async pickDevice(): Promise<BluetoothDevice> {
     if (this.opts.requestDevice) return this.opts.requestDevice();
     if (!('bluetooth' in navigator)) throw new Error('Web Bluetooth is not available');
@@ -119,6 +138,8 @@ export class FtmsTrainer implements TrainerLink {
     try {
       const feature = await (await get(CHAR.feature)).readValue();
       if (!supportsSimulation(feature)) this.log('WARNING: trainer does not advertise simulation');
+      this.supportsTargetPower = supportsTargetPower(feature);
+      this.log(`target power ${this.supportsTargetPower ? 'supported' : 'not supported'}`);
     } catch (e) {
       this.log(`feature read failed: ${errText(e)}`);
     }
@@ -128,6 +149,14 @@ export class FtmsTrainer implements TrainerLink {
       this.log(`inclination range ${range.minPct}% to ${range.maxPct}%`);
     } catch (e) {
       this.log(`inclination range unavailable, using default: ${errText(e)}`);
+    }
+
+    try {
+      this.powerRange = parsePowerRange(await (await get(CHAR.powerRange)).readValue());
+      this.log(`power range ${this.powerRange.min} W to ${this.powerRange.max} W`);
+    } catch (e) {
+      this.powerRange = undefined;
+      this.log(`power range unavailable: ${errText(e)}`);
     }
 
     const bike = await get(CHAR.indoorBikeData);
