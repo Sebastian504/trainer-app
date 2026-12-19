@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
@@ -14,6 +14,7 @@ import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
+import { StartDialog } from './StartDialog';
 import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
 import { totalSeconds } from '../workout';
@@ -51,8 +52,10 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
-  const [showWorkouts, setShowWorkouts] = useState(false);
-  const [showRoutes, setShowRoutes] = useState(false);
+  /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
+  const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
+  const startOpen = useRef(false);
+  startOpen.current = !!startStep;
   const [climbFocus, setClimbFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === 'climb');
   const toggleFocus = () =>
     setClimbFocus((v) => {
@@ -62,9 +65,23 @@ export function App({ controller: c, mock, getMock }: Props) {
   const library = useMemo(() => new WorkoutLibrary(), []);
   const routeLibrary = useMemo(() => new RouteLibrary(), []);
 
+  /** Pause and resume as before; with no ride on, ask what to ride first */
+  const play = () => {
+    if (startOpen.current) return;
+    if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
+    else setStartStep('choose');
+  };
+  const startRide = () => {
+    setStartStep(undefined);
+    c.toggleRecording();
+  };
+
   const stop = () => {
     if (window.confirm('Stop and finish this ride?')) void c.stop();
   };
+
+  const playRef = useRef(play);
+  playRef.current = play;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,7 +93,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         ArrowLeft: () => c.shift(-1),
         ArrowUp: () => c.changeGradient(1),
         ArrowDown: () => c.changeGradient(-1),
-        ' ': () => c.toggleRecording(),
+        ' ': () => playRef.current(),
         n: () => c.skip(),
         N: () => c.skip(),
         v: () => c.route && toggleFocus(),
@@ -169,7 +186,7 @@ export function App({ controller: c, mock, getMock }: Props) {
             class="icon primary"
             aria-label={startLabel}
             title={`${startLabel} (space)`}
-            onClick={() => c.toggleRecording()}
+            onClick={play}
           >
             {rec.status === 'running' ? '⏸' : '▶'}
           </button>
@@ -194,20 +211,13 @@ export function App({ controller: c, mock, getMock }: Props) {
             ⏹
           </button>
         </div>
-        <button
-          onClick={() => setShowWorkouts(true)}
-          disabled={active}
-          title={active ? 'Stop the ride to change the workout' : 'Choose a workout'}
-        >
-          {c.workout ? `Workout: ${c.workout.resolved.name}` : 'Workout: none'}
-        </button>
-        <button
-          onClick={() => setShowRoutes(true)}
-          disabled={active}
-          title={active ? 'Stop the ride to change the route' : 'Choose a route'}
-        >
-          {c.route ? `Route: ${c.route.name}` : 'Route: none'}
-        </button>
+        <span class="ridemode" title="Chosen when you press Start">
+          {c.route
+            ? `Route: ${c.route.name}`
+            : c.workout
+              ? `Workout: ${c.workout.resolved.name}`
+              : 'Free ride'}
+        </span>
         <button onClick={() => setShowHistory(true)}>History</button>
         <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
           ⚙
@@ -421,12 +431,34 @@ export function App({ controller: c, mock, getMock }: Props) {
         </div>
       )}
 
-      {showRoutes && (
-        <RoutePanel controller={c} library={routeLibrary} onClose={() => setShowRoutes(false)} />
+      {startStep === 'choose' && (
+        <StartDialog
+          onFree={() => {
+            c.selectWorkout(undefined);
+            startRide();
+          }}
+          onWorkout={() => setStartStep('workout')}
+          onRoute={() => setStartStep('route')}
+          onCancel={() => setStartStep(undefined)}
+        />
       )}
 
-      {showWorkouts && (
-        <WorkoutPanel controller={c} library={library} onClose={() => setShowWorkouts(false)} />
+      {startStep === 'route' && (
+        <RoutePanel
+          controller={c}
+          library={routeLibrary}
+          onClose={() => setStartStep('choose')}
+          onSelected={startRide}
+        />
+      )}
+
+      {startStep === 'workout' && (
+        <WorkoutPanel
+          controller={c}
+          library={library}
+          onClose={() => setStartStep('choose')}
+          onSelected={startRide}
+        />
       )}
 
       {showHistory && <HistoryPanel controller={c} onClose={() => setShowHistory(false)} />}

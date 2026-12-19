@@ -49,7 +49,7 @@ Stop is a button only and asks for confirmation. The shift and gradient controls
 
 ## Structured workouts
 
-Pick a workout with the **Workout** button in the top bar before you start (it cannot be changed during a ride). A workout is a list of timed steps:
+Press **Start** and choose **Structured workout…** (the other choices are **Free ride** and **Route…**). Pick the workout and, if it has parameters, confirm their values: the ride starts at once. The choice cannot be changed during a ride. A workout is a list of timed steps:
 
 - **steady** with a power target: in **ERG** control the trainer holds the power (FTMS Set Target Power); in **sim** control the target is only shown and you shift to hit it
 - **free**: no target, you shift; may set a gradient

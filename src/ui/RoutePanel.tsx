@@ -9,7 +9,10 @@ import { RouteMap, RouteProfile } from './RouteViews';
 interface Props {
   controller: Controller;
   library: RouteLibrary;
+  /** Back to the start dialog */
   onClose: () => void;
+  /** A route is chosen: the ride starts */
+  onSelected: () => void;
 }
 
 interface Row {
@@ -41,7 +44,7 @@ const fromBuiltIn = (b: BuiltInRoute): Row => ({
 });
 
 /** Pick a route, preview it and import your own (FR-11.2 to FR-11.4). */
-export function RoutePanel({ controller: c, library, onClose }: Props) {
+export function RoutePanel({ controller: c, library, onClose, onSelected }: Props) {
   const [mine, setMine] = useState(() => library.list());
   const [builtIns, setBuiltIns] = useState<BuiltInRoute[]>([]);
   const [loaded, setLoaded] = useState<Record<string, Route>>({});
@@ -82,7 +85,7 @@ export function RoutePanel({ controller: c, library, onClose }: Props) {
     const r = await routeOf(row);
     if (!r) return;
     c.selectRoute(r);
-    onClose();
+    onSelected();
   };
   const exportRoute = async (row: Row) => {
     const r = await routeOf(row);
@@ -117,17 +120,6 @@ export function RoutePanel({ controller: c, library, onClose }: Props) {
     <div class="overlay" role="dialog" aria-label="Routes">
       <div class="panel wide">
         <h2>Route</h2>
-        <div class="row left">
-          <button
-            class={c.route || c.workout ? '' : 'primary'}
-            onClick={() => {
-              c.selectRoute(undefined);
-              onClose();
-            }}
-          >
-            Free ride (no route)
-          </button>
-        </div>
         {rows.length === 0 && <p class="hint">No routes yet. Add a GPX file below.</p>}
         {rows.map((row) => {
           const open = previewId === row.id;
@@ -207,7 +199,7 @@ export function RoutePanel({ controller: c, library, onClose }: Props) {
           </p>
         )}
         <div class="row">
-          <button onClick={onClose}>Close</button>
+          <button onClick={onClose}>Back</button>
         </div>
       </div>
     </div>

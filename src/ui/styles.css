@@ -795,3 +795,53 @@ button.link {
 .set-footer .calibrate {
   margin-right: auto;
 }
+
+/* Start dialog and the ride mode in the title bar */
+.ridemode {
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28ch;
+}
+.start-choices {
+  width: min(620px, 100%);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.choice {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 12px;
+}
+.choice {
+  color: #0b0d10;
+  border-color: transparent;
+}
+.choice.free {
+  background: #86efac;
+}
+.choice.workout {
+  background: #4ade80;
+}
+.choice.route {
+  background: #22c55e;
+}
+.choice:hover {
+  filter: brightness(1.08);
+}
+.choice strong {
+  font-size: 20px;
+}
+.choice span {
+  opacity: 0.85;
+  font-size: 14px;
+}

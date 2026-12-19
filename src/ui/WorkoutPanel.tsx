@@ -15,11 +15,14 @@ import { WorkoutGraph } from './WorkoutGraph';
 interface Props {
   controller: Controller;
   library: WorkoutLibrary;
+  /** Back to the start dialog */
   onClose: () => void;
+  /** A workout is chosen: the ride starts */
+  onSelected: () => void;
 }
 
 /** Pick a workout, preview it, import your own and confirm its parameters (FR-10.2, FR-10.14). */
-export function WorkoutPanel({ controller: c, library, onClose }: Props) {
+export function WorkoutPanel({ controller: c, library, onClose, onSelected }: Props) {
   const [entries, setEntries] = useState(() => library.list());
   const [previewId, setPreviewId] = useState<string>();
   const [chosen, setChosen] = useState<LibraryEntry>();
@@ -37,7 +40,7 @@ export function WorkoutPanel({ controller: c, library, onClose }: Props) {
     if (!r.ok) return;
     if (e.def.parameters.length) library.saveValues(e.id, values);
     c.selectWorkout(r.value, values);
-    onClose();
+    onSelected();
   };
   const add = (source: string) => {
     const r = library.add(source);
@@ -72,17 +75,6 @@ export function WorkoutPanel({ controller: c, library, onClose }: Props) {
     <div class="overlay" role="dialog" aria-label="Workouts">
       <div class="panel wide">
         <h2>Workout</h2>
-        <div class="row left">
-          <button
-            class={c.workout ? '' : 'primary'}
-            onClick={() => {
-              c.selectWorkout(undefined);
-              onClose();
-            }}
-          >
-            Free ride (no workout)
-          </button>
-        </div>
         {entries.map((e) => {
           const plan = planWorkout(e.def, defaultValues(e.def));
           const open = previewId === e.id;
@@ -157,7 +149,7 @@ export function WorkoutPanel({ controller: c, library, onClose }: Props) {
           </div>
         </details>
         <div class="row">
-          <button onClick={onClose}>Close</button>
+          <button onClick={onClose}>Back</button>
         </div>
       </div>
     </div>
