@@ -85,7 +85,7 @@ describe('calibration ride with the mock trainer', () => {
     expect(c.state.gear).toBe(1); // locked: calibration set gear 1
     expect(c.state.gradient).toBe(0);
 
-    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 11_000);
+    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
     const cal = c.calibration!;
     expect(cal.status).toBe('done');
     expect(cal.results).toHaveLength(24);
@@ -110,7 +110,7 @@ describe('calibration ride with the mock trainer', () => {
     const { c, trainer } = await rig();
     trainer.honourCrrAndCw = false;
     c.startCalibration();
-    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 11_000);
+    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
     const last = c.calibration!.results.at(-1)!;
     expect(last.vsPredicted).toBeLessThan(0.3);
   });
@@ -119,17 +119,17 @@ describe('calibration ride with the mock trainer', () => {
     const { c } = await rig();
     c.state.gear = 9;
     c.startCalibration();
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(80_000);
     c.calibration!.cancel();
     expect(c.calibration!.status).toBe('cancelled');
     expect(c.state.gear).toBe(9);
-    expect(c.calibration!.results.length).toBe(2); // 10 s lead-in, then two 25 s steps
+    expect(c.calibration!.results.length).toBe(2); // 30 s lead-in, then two 25 s steps
   });
 
   it('ignores freewheeling steps and gives them no delta; normalises small cadence drift', async () => {
     const { c, trainer } = await rig();
     c.startCalibration();
-    await vi.advanceTimersByTimeAsync(10_000 + 25_000 * 2); // lead-in, gears 1 and 2
+    await vi.advanceTimersByTimeAsync(30_000 + 25_000 * 2); // lead-in, gears 1 and 2
     trainer.cadence = 0; // freewheel through gear 3
     await vi.advanceTimersByTimeAsync(25_000);
     trainer.cadence = 93; // a bit fast in gear 4
@@ -144,6 +144,38 @@ describe('calibration ride with the mock trainer', () => {
     expect(r[3]!.powerNorm!).toBeLessThan(r[3]!.power!); // 93 rpm scaled back to 90
     expect(r[4]!.deltaPct).toBeDefined();
     c.calibration!.cancel();
+  });
+
+  it('spins up for 30 s in gear 1 before anything is measured', async () => {
+    const { c } = await rig();
+    c.startCalibration();
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(c.calibration!.leadIn).toBeGreaterThan(0);
+    expect(c.calibration!.results).toHaveLength(0);
+    expect(c.state.gear).toBe(1);
+    await vi.advanceTimersByTimeAsync(2_000 + 25_000);
+    expect(c.calibration!.results).toHaveLength(1);
+    c.calibration!.cancel();
+  });
+
+  it('can ride at a chosen gradient, and the model follows it', async () => {
+    const { c } = await rig();
+    c.state.gradient = 0.01;
+    c.calibrationGradient = 0.03;
+    c.startCalibration();
+    expect(c.state.gradient).toBeCloseTo(0.03, 10);
+    expect(c.calibration!.gradient).toBeCloseTo(0.03, 10);
+    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
+    const cal = c.calibration!;
+    expect(cal.status).toBe('done');
+    // the mock applies the model exactly, so it still matches at every valid gear
+    for (const r of cal.results.filter((x) => x.gear >= 6)) {
+      expect(Math.abs(r.vsPredicted! - 1)).toBeLessThan(0.1);
+    }
+    expect(c.state.gradient).toBeCloseTo(0.01, 10); // restored
+    expect(toCsv(cal.results, c.settings, cal.gradient).split('\n')[0]).toMatch(/gradient=3.0%/);
+    // more power than the flat ride in the lowest gear
+    expect(cal.results[0]!.power!).toBeGreaterThan(30);
   });
 
   it('refuses to start without a trainer', () => {
@@ -163,9 +195,9 @@ describe('calibration ride with the mock trainer', () => {
   it('writes a CSV with a settings line and one row per gear', async () => {
     const { c } = await rig();
     c.startCalibration();
-    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 11_000);
+    await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
     const lines = toCsv(c.calibration!.results, c.settings).trim().split('\n');
-    expect(lines[0]).toMatch(/^# calibration .* mode=A trainerMass=75/);
+    expect(lines[0]).toMatch(/^# calibration .* mode=A gradient=0.0% trainerMass=75/);
     expect(lines[1]).toMatch(/^gear,ratio,k,power_w/);
     expect(lines).toHaveLength(2 + 24);
     expect(lines[2]!.split(',')).toHaveLength(12);

@@ -48,6 +48,8 @@ export class Controller {
   status: Record<Device, ConnectionStatus> = { trainer: 'disconnected', strap: 'disconnected' };
   limited = false;
   calibration?: Calibration;
+  /** Gradient the next calibration ride uses, as a fraction */
+  calibrationGradient = 0;
   error?: string;
   lastSim?: EncodedSim;
   /** A ride interrupted by a reload, waiting for the rider's decision */
@@ -116,7 +118,7 @@ export class Controller {
 
   // ---- calibration ride (PRD test plan 3) ----
 
-  /** Steps through gears 1 to 24 at 0% gradient. Shifting is locked until it ends. */
+  /** Steps through gears 1 to 24 at the chosen gradient. Shifting is locked until it ends. */
   startCalibration(): void {
     if (this.status.trainer !== 'connected') {
       this.error = 'Connect the trainer before starting a calibration ride.';
@@ -133,12 +135,14 @@ export class Controller {
       state.gear = was;
       return out;
     };
+    const gradient = this.calibrationGradient;
     const cal = new Calibration({
+      gradient,
       settings: () => this.settings,
       range: () => this.trainer?.inclinationRange ?? { minPct: -10, maxPct: 20 },
       setGear: (g) => {
         state.gear = g;
-        state.gradient = 0;
+        state.gradient = gradient;
         this.requestSend();
       },
       read: () => {

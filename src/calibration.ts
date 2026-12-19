@@ -7,8 +7,10 @@ export const CADENCE_TOLERANCE = 5;
 export const STEP_SECONDS = 25;
 /** Readings from the first part of each step are dropped while the trainer settles */
 export const SETTLE_SECONDS = 10;
-/** Time to get up to cadence before gear 1 starts counting */
-export const LEAD_IN_SECONDS = 10;
+/** Time to get the flywheel and your legs up to speed before gear 1 starts counting */
+export const LEAD_IN_SECONDS = 30;
+/** Gradients offered for the ride. 0 % is what the PRD acceptance criterion is about. */
+export const GRADIENT_CHOICES = [0, 0.01, 0.02, 0.03, 0.05];
 /** Below this the rider is freewheeling; those seconds are left out of the averages */
 export const MIN_PEDALLING_RPM = 20;
 /** A step needs this many pedalling seconds to count */
@@ -124,9 +126,14 @@ export function summarise(results: StepResult[]): Summary {
 
 const f = (v: number | undefined, d: number) => (v === undefined ? '' : v.toFixed(d));
 
-export function toCsv(results: StepResult[], settings: Settings, date = new Date()): string {
+export function toCsv(
+  results: StepResult[],
+  settings: Settings,
+  gradient = 0,
+  date = new Date(),
+): string {
   const meta =
-    `# calibration ${date.toISOString()} mode=${settings.gearingMode} ` +
+    `# calibration ${date.toISOString()} mode=${settings.gearingMode} gradient=${(gradient * 100).toFixed(1)}% ` +
     `trainerMass=${settings.trainerMass} riderMass=${settings.riderMass} bikeMass=${settings.bikeMass} ` +
     `chainring=${settings.chainring} cog=${settings.cog} crr=${settings.crr} ` +
     `cda=${settings.cda} cw=${cwOf(settings.cda).toFixed(3)}`;
@@ -156,6 +163,8 @@ export type CalibrationStatus = 'idle' | 'running' | 'done' | 'cancelled';
 export interface CalibrationDeps {
   settings: () => Settings;
   range: () => InclinationRange;
+  /** Base gradient for the whole ride, as a fraction */
+  gradient: number;
   setGear: (gear: number) => void;
   read: () => Reading;
   ratio: (gear: number) => number;
@@ -189,6 +198,9 @@ export class Calibration {
     this.settleSeconds = d.settleSeconds ?? SETTLE_SECONDS;
   }
 
+  get gradient(): number {
+    return this.d.gradient;
+  }
   get running(): boolean {
     return this.status === 'running';
   }
@@ -248,7 +260,7 @@ export class Calibration {
       return undefined;
     const settings = this.d.settings();
     const range = this.d.range();
-    const here = predictedPower(settings, this.gear, r.realSpeed, range);
+    const here = predictedPower(settings, this.gear, r.realSpeed, range, this.d.gradient);
     const target = predictedPower(
       settings,
       this.gear,
@@ -272,7 +284,13 @@ export class Calibration {
     const predicted =
       s.realSpeed === undefined
         ? undefined
-        : predictedPower(this.d.settings(), this.gear, s.realSpeed, this.d.range());
+        : predictedPower(
+            this.d.settings(),
+            this.gear,
+            s.realSpeed,
+            this.d.range(),
+            this.d.gradient,
+          );
     return {
       gear: this.gear,
       ratio: this.d.ratio(this.gear),

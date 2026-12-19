@@ -1,6 +1,8 @@
 import type { Controller } from '../controller';
 import {
   CADENCE_TOLERANCE,
+  GRADIENT_CHOICES,
+  LEAD_IN_SECONDS,
   MAX_STEP_PCT,
   MIN_STEP_PCT,
   TARGET_CADENCE,
@@ -20,23 +22,42 @@ export function CalibrationPanel(props: { controller: Controller; onClose: () =>
   const off =
     live.cadence === undefined || Math.abs(live.cadence - TARGET_CADENCE) > CADENCE_TOLERANCE;
 
-  const csv = () => toCsv(results, c.settings);
+  const csv = () => toCsv(results, c.settings, cal?.gradient ?? 0);
   const name = `calibration-mode${c.settings.gearingMode}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.csv`;
 
   return (
     <div class="overlay" role="dialog" aria-label="Calibration ride">
       <div class="panel wide">
         <h2>Calibration ride</h2>
-        {!cal || cal.status === 'idle' ? (
-          <p>
-            Steps through gears 1 to 24 at 0% gradient, 25 s each (about 10 minutes). Pedal at a
-            steady {TARGET_CADENCE} rpm and do not shift; shifting is locked while it runs. A 10 s
-            lead-in comes first, and the first 10 s of each gear are dropped while the trainer
-            settles. Freewheeling seconds are ignored, and power is also shown scaled to{' '}
-            {TARGET_CADENCE} rpm. Gearing mode is <strong>{c.settings.gearingMode}</strong>; run it
-            again in the other mode to compare.
-          </p>
-        ) : null}
+        {!running && (
+          <>
+            <p>
+              Steps through gears 1 to 24, 25 s each (about 10 minutes after a {LEAD_IN_SECONDS} s
+              spin-up in gear 1 to get the flywheel up to speed). Pedal at a steady {TARGET_CADENCE}{' '}
+              rpm and do not shift; shifting is locked while it runs. The first 10 s of each gear
+              are dropped while the trainer settles. Freewheeling seconds are ignored, and power is
+              also shown scaled to {TARGET_CADENCE} rpm. Gearing mode is{' '}
+              <strong>{c.settings.gearingMode}</strong>; run it again in the other mode to compare.
+            </p>
+            <label>
+              Gradient for the ride
+              <select
+                value={c.calibrationGradient}
+                onChange={(e) => (c.calibrationGradient = Number(e.currentTarget.value))}
+              >
+                {GRADIENT_CHOICES.map((g) => (
+                  <option key={g} value={g}>
+                    {g === 0 ? '0% (matches the acceptance criteria)' : `+${(g * 100).toFixed(0)}%`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p class="hint">
+              On the flat the low gears need only a few watts, which is hard to measure. A gradient
+              lifts them above the noise. The 5–20% step check is only meaningful at 0%.
+            </p>
+          </>
+        )}
 
         {running && cal && (
           <div class="cal-live">
