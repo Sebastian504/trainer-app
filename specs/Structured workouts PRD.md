@@ -10,7 +10,7 @@ A workout is a list of timed segments. Each segment either asks the trainer to h
 
 Examples this has to support:
 
-- **FTP test:** a 3 minute warm-up, then 20 minutes at maximum sustainable power, ending with an estimate of FTP.
+- **FTP test:** a 10 minute warm-up, three short openers, 5 minutes easy, then 20 minutes at maximum sustainable power, ending with an estimate of FTP.
 - **Interval ride:** a warm-up, 5 × (3 minutes hard, 2 minutes easy), a cool-down.
 
 The virtual gearing stays the core of the app. Workouts add a second way to ride, not a replacement: segments choose per segment whether the trainer holds the power (ERG) or the rider shifts (simulation).

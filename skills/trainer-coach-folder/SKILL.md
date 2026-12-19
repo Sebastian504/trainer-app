@@ -19,6 +19,7 @@ The folder is wherever `SKILL.md` (this file) lives, unless the user names anoth
 ```
 SKILL.md              this file, written by the app
 profile.json          the rider's facts: tested FTP, masses, gearing. Read-only for you.
+library.json          every workout and route the rider can ride, built-in or added. Read-only for you.
 inbox/                you drop workouts and routes here
   done/                added to the app, kept for your reference
   rejected/            invalid files, each with a <file>.error.txt that says what is wrong
@@ -102,7 +103,7 @@ Write a `*.json` file into `inbox/`. The file name does not matter, but keep it 
 - The workout must stay valid with each parameter at its `min` and at its `max`, so a wide range with a big count can break the 6 hour limit.
 - JSON has no comments and no trailing commas.
 
-**Use the rider's real FTP as the parameter default.** It is in `profile.json` as `ftp.watts`. Without a tested FTP, schedule the built-in "FTP test" workout first, or use a default of 200 and tell the user.
+**Use the rider's real FTP as the parameter default.** It is in `profile.json` as `ftp.watts`. Without a tested FTP, schedule the built-in "FTP test 20 min" workout first, or use a default of 200 and tell the user.
 
 **Choose the control mode deliberately.** `erg` is right for intervals. The rider cannot shift or change the gradient in an ERG step. If the trainer cannot hold a target power, the app falls back to `sim` on its own.
 
@@ -117,6 +118,56 @@ Write a `.gpx` file into `inbox/`. Requirements:
 The app resamples to 25 m, smooths the elevation, and limits gradients to −20 to +30 %. It rides the route by distance: the app sets the trainer's gradient from the profile, so a 8 % ramp feels like 8 % (scaled by the rider's difficulty setting, 10 to 100 %).
 
 Ask the user for the GPX or fetch it from a source they name. Do not invent routes: coordinates and elevations must be real.
+
+## What the rider can already ride: library.json
+
+Read `library.json` before you plan, and use what is there. The app ships workouts (for example an FTP test and an interval session) and routes (real climbs), and the rider may have added more. Referring to them by exact `name` means you do not need to write a new file.
+
+```json
+{
+  "format": "trainer-app-library",
+  "version": 1,
+  "updatedAt": "2026-12-19T16:32:00.000Z",
+  "workouts": [
+    {
+      "name": "Intervals",
+      "description": "Warm-up, hard and easy repeats, cool-down. Powers come from your FTP.",
+      "builtIn": true,
+      "minutes": 29,
+      "parameters": [
+        { "id": "ftp", "label": "Your FTP", "unit": "W", "default": 200, "min": 80, "max": 500 }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "Mt Ventoux",
+      "builtIn": true,
+      "lengthKm": 20.3,
+      "ascentM": 1484,
+      "averageGradientPct": 7.3
+    }
+  ]
+}
+```
+
+- `minutes` is the length with the default parameter values. `parameters` are what the rider confirms before the ride. Tell them which values to enter, for example "Intervals with FTP 232 and 6 repetitions".
+- Routes carry length, ascent, and average gradient. Pick a route for its character: a long steady climb, a rolling ride, or a short steep one.
+- The app rewrites the file when it starts, when the rider presses Start, and after they add something from the inbox. A workout you just dropped in `inbox/` appears in it only after the rider adds it.
+- Do not drop a copy of something that is already listed. An identical workout is filed away unseen.
+
+## Critical power from the three tests
+
+The app has three built-in workouts, "Critical power test 1 (3 min)", "2 (7 min)", and "3 (12 min)". Each is a 10 minute easy warm-up, one all-out effort, and a cool-down. The rider should ride them on separate days: ideally two to four days apart, easy days between. Riding all three in one session does not work with these files, because the rest between efforts would have to be 30 to 60 minutes of easy riding.
+
+To estimate critical power (CP) and W′ after at least two of the tests:
+
+1. In each test ride's summary (`workout.steps`), take the step named "3 min effort", "7 min effort", or "12 min effort": `seconds` (the time actually ridden) and `power.avg`. Skip a test where `seconds` is shorter than the planned effort, because it was stopped early.
+2. Work done is `W = power.avg × seconds` in joules. Fit a straight line of `W` against `seconds` over the efforts: the slope is CP in watts, the intercept is W′ in joules.
+3. Check the fit before you report it. With only two efforts a line always fits, so call it a rough estimate. With three, look at how far each point is from the line. W′ for most riders is somewhere between 10 000 and 30 000 J, and CP is in the region of the tested FTP. If a result is far outside that, say so and name a likely cause (an effort paced too hard at the start, an effort that was stopped early) instead of presenting it as fact.
+4. Take the efforts from the most recent ride of each length. Fitness changes over weeks, so do not mix tests from different training blocks.
+
+The app does not compute CP itself. Put the result in your plan and tell the rider which numbers you used. Use it to set power targets, for example intervals at 95 to 105 % of CP in a workout file.
 
 ## Reading a ride
 

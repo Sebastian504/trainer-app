@@ -1,18 +1,60 @@
 {
-  "name": "FTP test",
-  "description": "Warm-up, then 20 min as hard as you can hold",
+  "name": "FTP test 20 min",
+  "description": "10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. FTP estimate is 95 % of the 20 min average. Pace it evenly: start slightly below what feels possible and build. Warm-up power is based on a guessed FTP because no tested value exists yet.",
   "parameters": [
-    { "id": "warmup", "label": "Warm-up power", "unit": "W", "default": 120, "min": 50, "max": 300 }
+    {
+      "id": "ftp_guess",
+      "label": "Rough FTP guess (for warm-up only)",
+      "unit": "W",
+      "default": 200,
+      "min": 80,
+      "max": 500,
+      "step": 5
+    }
   ],
   "segments": [
     {
       "type": "steady",
       "name": "Warm-up",
-      "seconds": 180,
-      "watts": { "param": "warmup" },
-      "control": "erg"
+      "seconds": 600,
+      "watts": { "param": "ftp_guess", "factor": 0.55 }
     },
-    { "type": "max", "name": "20 min test", "seconds": 1200, "ftpEstimate": true },
-    { "type": "free", "name": "Cool-down", "seconds": 300 }
+    {
+      "type": "repeat",
+      "count": 3,
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Opener",
+          "seconds": 60,
+          "watts": { "param": "ftp_guess", "factor": 0.95 }
+        },
+        {
+          "type": "steady",
+          "name": "Spin easy",
+          "seconds": 60,
+          "watts": { "param": "ftp_guess", "factor": 0.5 }
+        }
+      ]
+    },
+    {
+      "type": "steady",
+      "name": "Easy before test",
+      "seconds": 300,
+      "watts": { "param": "ftp_guess", "factor": 0.5 }
+    },
+    {
+      "type": "max",
+      "name": "20 min test",
+      "seconds": 1200,
+      "gradient": 0,
+      "ftpEstimate": true
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 600,
+      "gradient": 0
+    }
   ]
 }

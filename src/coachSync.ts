@@ -99,7 +99,10 @@ export class CoachSync {
       this.state = 'none';
     }
     this.emit();
-    if (this.state === 'ready') await this.check();
+    if (this.state === 'ready') {
+      await this.check();
+      await this.writeLibrary();
+    }
   }
 
   /** Must run from a click */
@@ -128,6 +131,7 @@ export class CoachSync {
     // Rides from before the folder was chosen go in at once
     const n = await this.folder.writeMissing(await this.deps.getHistory(), settings, ftp);
     await this.folder.writeProfile(settings, ftp);
+    await this.writeLibrary();
     this.say(
       n > 0
         ? `Coach folder ready. ${n} earlier ${n === 1 ? 'ride was' : 'rides were'} written to it.`
@@ -157,7 +161,20 @@ export class CoachSync {
   /** Start was pressed: the click lets us ask the browser for access again, then look in inbox/ */
   async beforeStart(): Promise<void> {
     if (this.state === 'needs-permission') await this.reconnect().catch(() => undefined);
-    else await this.check();
+    else {
+      await this.check();
+      await this.writeLibrary();
+    }
+  }
+
+  /** library.json: what the rider can ride. Only rewritten when it changed. */
+  private async writeLibrary(): Promise<void> {
+    if (this.state !== 'ready' || !this.folder) return;
+    try {
+      await this.folder.writeLibrary(this.deps.workouts, this.deps.routes);
+    } catch (e) {
+      this.lostAccess(e);
+    }
   }
 
   /** Look in inbox/ for new workouts and routes */
@@ -195,6 +212,7 @@ export class CoachSync {
       }
     }
     this.pending = [];
+    await this.writeLibrary();
     this.say(
       failed.length
         ? `Added ${added}. Not added: ${failed.join('; ')}`

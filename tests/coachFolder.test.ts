@@ -261,6 +261,27 @@ describe('coach folder: rides and profile', () => {
   });
 });
 
+describe('coach folder: library', () => {
+  it('lists workouts and routes for the coach, and only rewrites on a change', async () => {
+    const { workouts, routes } = libs();
+    workouts.add(JSON.stringify(WORKOUT));
+    routes.add(gpx(), 'hill');
+    expect(await folder.writeLibrary(workouts, routes)).toBe(true);
+    const lib = JSON.parse(await text(root, 'library.json'));
+    expect(lib.format).toBe('trainer-app-library');
+    const ss = lib.workouts.find((w: { name: string }) => w.name === 'Sweet spot');
+    expect(ss).toMatchObject({ builtIn: false, minutes: 15 });
+    expect(ss.parameters[0]).toMatchObject({ id: 'ftp', default: 200, min: 100, max: 400 });
+    expect(lib.workouts.some((w: { builtIn: boolean }) => w.builtIn)).toBe(true);
+    expect(lib.routes).toEqual([
+      expect.objectContaining({ name: 'Test hill', builtIn: false, lengthKm: 1.3 }),
+    ]);
+    expect(await folder.writeLibrary(workouts, routes)).toBe(false);
+    workouts.add(JSON.stringify({ ...WORKOUT, name: 'Other' }));
+    expect(await folder.writeLibrary(workouts, routes)).toBe(true);
+  });
+});
+
 describe('ride summary', () => {
   it('computes normalised power from the 30 s rolling average', () => {
     const steady = ride(120).samples;

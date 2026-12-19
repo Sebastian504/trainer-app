@@ -56,7 +56,7 @@ Press **Start** and choose **Structured workout…** (the other choices are **Fr
 - **max**: a maximum effort in simulation; shows its running average, and can ask for an FTP estimate
 - **repeat**: a list of the above run a number of times
 
-Built in: an **FTP test** (warm-up, 20 min maximum effort, cool-down) and **Intervals** (warm-up, N × hard and easy, cool-down, with every power derived from your FTP). The defaults are placeholders: confirm them for your own fitness.
+Built in: an **FTP test 20 min** (10 min warm-up, three short openers, 5 min easy, 20 min maximum effort, cool-down) **Intervals** (warm-up, N × hard and easy, cool-down, with every power derived from your FTP), and three **Critical power test** workouts: 10 min easy warm-up, one all-out effort of 3, 7, or 12 min, and a cool-down. Ride them on separate days to get the data for a critical power and W′ estimate. The defaults are placeholders: confirm them for your own fitness.
 
 **Parameters.** A workout can declare up to 8 parameters (warm-up power, your FTP, the number of repeats, a duration in minutes…). When you select it, a dialog asks for them, pre-filled with the values you used last time, with a live preview of the target graph, number of steps and total time. Out-of-range values, values off the step, and combinations that make a workout invalid (for example more than 6 hours) are refused. The values are fixed for the ride and remembered per workout on this device.
 

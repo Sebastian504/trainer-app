@@ -51,9 +51,30 @@ const err = (json: unknown) => {
 };
 const simple = (segments: unknown[], extra: object = {}) => ({ name: 'x', segments, ...extra });
 
+describe('the critical power tests', () => {
+  it('are one all-out effort of 3, 7, and 12 min between a 10 min warm-up and a cool-down', () => {
+    const efforts = BUILT_INS.filter((b) => b.def.name.startsWith('Critical power test'));
+    expect(efforts).toHaveLength(3);
+    const lengths = efforts.map((e) => {
+      const steps = planWorkout(e.def, defaultValues(e.def));
+      if (!steps.ok) throw new Error(steps.error);
+      expect(steps.value.map((s) => s.kind)).toEqual(['steady', 'max', 'free']);
+      expect(steps.value[0]).toMatchObject({ seconds: 600, control: 'erg', watts: 100 });
+      return steps.value[1]!.seconds / 60;
+    });
+    expect(lengths).toEqual([3, 7, 12]);
+  });
+});
+
 describe('parsing and validation', () => {
   it('accepts the built-ins and the PRD examples', () => {
-    expect(BUILT_INS.map((b) => b.def.name)).toEqual(['FTP test', 'Intervals']);
+    expect(BUILT_INS.map((b) => b.def.name)).toEqual([
+      'FTP test 20 min',
+      'Intervals',
+      'Critical power test 1 (3 min)',
+      'Critical power test 2 (7 min)',
+      'Critical power test 3 (12 min)',
+    ]);
     expect(parseWorkout(JSON.stringify(intervals)).ok).toBe(true);
   });
 
@@ -295,25 +316,28 @@ describe('library', () => {
   it('adds, lists, survives a reload and deletes imported workouts, never built-ins', () => {
     const s = mem();
     const lib = new WorkoutLibrary(s);
-    expect(lib.list()).toHaveLength(2);
+    expect(lib.list()).toHaveLength(5);
     const r = lib.add(JSON.stringify(simple([{ type: 'free', seconds: 30 }])));
     expect(r.ok).toBe(true);
     expect(new WorkoutLibrary(s).list().map((e) => e.def.name)).toEqual([
-      'FTP test',
+      'FTP test 20 min',
       'Intervals',
+      'Critical power test 1 (3 min)',
+      'Critical power test 2 (7 min)',
+      'Critical power test 3 (12 min)',
       'x',
     ]);
     lib.remove('builtin:1');
-    expect(lib.list()).toHaveLength(3);
+    expect(lib.list()).toHaveLength(6);
     lib.remove((r as { ok: true; value: { id: string } }).value.id);
-    expect(lib.list()).toHaveLength(2);
+    expect(lib.list()).toHaveLength(5);
   });
 
   it('changes nothing for a malformed workout', () => {
     const lib = new WorkoutLibrary(mem());
     const r = lib.add('{"name":"x","segments":[{"type":"steady","seconds":5}]}');
     expect(r.ok).toBe(false);
-    expect(lib.list()).toHaveLength(2);
+    expect(lib.list()).toHaveLength(5);
   });
 
   it('remembers the last values per workout and forgets them on delete', () => {

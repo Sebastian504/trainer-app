@@ -3,7 +3,7 @@ import { buildProfile, type TestedFtp } from './profile';
 import { fileBase, samplesCsv, summarizeRide } from './rideSummary';
 import { parseRouteText } from './route';
 import type { Ride, Settings } from './types';
-import { parseWorkout, type Result } from './workout';
+import { defaultValues, parseWorkout, planWorkout, totalSeconds, type Result } from './workout';
 import type { RouteLibrary } from './routeLibrary';
 import type { WorkoutLibrary } from './workoutLibrary';
 
@@ -197,6 +197,27 @@ export class CoachFolder {
     return n;
   }
 
+  /**
+   * What the rider can ride: every workout and route in the app, built-in or added. The coach plans
+   * with these names. Returns false when nothing changed since the last write.
+   */
+  async writeLibrary(workouts: WorkoutLibrary, routes: RouteLibrary): Promise<boolean> {
+    const doc = await buildLibrary(workouts, routes);
+    const body = JSON.stringify(doc, null, 2);
+    const prev = await this.read('library.json');
+    if (prev !== undefined && stripStamp(prev) === stripStamp(body)) return false;
+    await write(this.root, 'library.json', `${body}\n`);
+    return true;
+  }
+
+  private async read(name: string): Promise<string | undefined> {
+    try {
+      return await (await (await this.root.getFileHandle(name)).getFile()).text();
+    } catch {
+      return undefined;
+    }
+  }
+
   async writeProfile(settings: Settings, ftp?: TestedFtp): Promise<void> {
     await write(
       this.root,
@@ -246,5 +267,55 @@ export function classify(
       detail: w.value.description ?? 'Structured workout',
       key: w.value.name,
     },
+  };
+}
+
+const stripStamp = (s: string) => s.replace(/"updatedAt": "[^"]*"/, '').trim();
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+export async function buildLibrary(
+  workouts: WorkoutLibrary,
+  routes: RouteLibrary,
+  now = new Date(),
+) {
+  const w = workouts.list().map((e) => {
+    const steps = planWorkout(e.def, defaultValues(e.def));
+    return {
+      name: e.def.name,
+      description: e.def.description,
+      builtIn: e.builtIn,
+      /** Length with the default parameter values */
+      minutes: steps.ok ? Math.round(totalSeconds(steps.value) / 60) : undefined,
+      parameters: e.def.parameters.map((p) => ({
+        id: p.id,
+        label: p.label,
+        unit: p.unit,
+        default: p.default,
+        min: p.min,
+        max: p.max,
+      })),
+    };
+  });
+  const built = (await routes.builtIns()).map((b) => ({
+    name: b.name,
+    builtIn: true,
+    lengthKm: r1(b.length / 1000),
+    ascentM: Math.round(b.ascent),
+    averageGradientPct: r1((b.ascent / b.length) * 100),
+  }));
+  const mine = routes.list().map(({ route: x }) => ({
+    name: x.name,
+    builtIn: false,
+    lengthKm: r1(x.length / 1000),
+    ascentM: Math.round(x.ascent),
+    averageGradientPct: r1((x.ascent / x.length) * 100),
+  }));
+  return {
+    format: 'trainer-app-library',
+    version: 1,
+    updatedAt: now.toISOString(),
+    workouts: w,
+    routes: [...built, ...mine],
   };
 }
