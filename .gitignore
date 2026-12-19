@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+
+# Test and tooling
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Env and local config
+.env
+.env.*
+.claude/settings.local.json
+
+# Editor and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Exported rides
+*.fit

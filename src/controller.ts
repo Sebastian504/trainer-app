@@ -1,0 +1,300 @@
+import type { StrapLink, TrainerLink } from './ble/link';
+import {
+  clampGear,
+  encodeSimulation,
+  simulationParams,
+  GEAR_COUNT,
+  type EncodedSim,
+} from './gearing';
+import { Recorder } from './recorder';
+import { saveSettings } from './settings';
+import { RideState } from './state';
+import type { RideStore } from './storage';
+import type { ConnectionStatus, Ride, Settings } from './types';
+import { keepScreenOn } from './wakelock';
+
+export const MIN_SEND_INTERVAL_MS = 250; // at most 4 commands per second
+export const KEEPALIVE_MS = 5000;
+export const BACKOFF_S = [1, 2, 4, 8];
+export const BACKOFF_LONG_S = 10;
+export const GRADIENT_MIN = -0.05;
+export const GRADIENT_MAX = 0.15;
+export const GRADIENT_STEP = 0.005;
+
+export interface ControllerOptions {
+  settings: Settings;
+  store: RideStore;
+  /** Called from a click handler (Web Bluetooth needs a user gesture) */
+  createTrainer: () => Promise<TrainerLink>;
+  createStrap: () => Promise<StrapLink>;
+}
+
+type Device = 'trainer' | 'strap';
+
+/**
+ * Glue between the UI, the gearing model, the trainer and the recorder.
+ * The only module that sends commands to the trainer.
+ */
+export class Controller {
+  readonly state: RideState;
+  readonly recorder: Recorder;
+  settings: Settings;
+
+  trainer?: TrainerLink;
+  strap?: StrapLink;
+  status: Record<Device, ConnectionStatus> = { trainer: 'disconnected', strap: 'disconnected' };
+  limited = false;
+  error?: string;
+  lastSim?: EncodedSim;
+  /** A ride interrupted by a reload, waiting for the rider's decision */
+  recovered?: Ride;
+  readonly commandLog: string[] = [];
+  readonly reconnectLog: string[] = [];
+
+  private listeners = new Set<() => void>();
+  private dirty = false;
+  private inFlight = false;
+  private lastSentAt = 0;
+  private sendTimer: ReturnType<typeof setTimeout> | undefined;
+  private keepAlive: ReturnType<typeof setInterval>;
+  private userDisconnected: Record<Device, boolean> = { trainer: true, strap: true };
+  private attempting: Record<Device, boolean> = { trainer: false, strap: false };
+  private retry: Partial<Record<Device, ReturnType<typeof setTimeout>>> = {};
+  private unsubs: Partial<Record<Device, (() => void)[]>> = {};
+
+  constructor(private opts: ControllerOptions) {
+    this.settings = opts.settings;
+    this.state = new RideState(this.settings);
+    this.recorder = new Recorder(this.state, opts.store, () => this.settings);
+    this.recorder.onChange = () => this.emit();
+    this.keepAlive = setInterval(() => {
+      const modeB = this.settings.gearingMode === 'B';
+      if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
+    }, 1000);
+    void opts.store.loadInProgress().then((r) => {
+      if (r && r.status !== 'stopped') {
+        this.recovered = r;
+        this.emit();
+      }
+    });
+  }
+
+  dispose(): void {
+    clearInterval(this.keepAlive);
+    clearTimeout(this.sendTimer);
+    keepScreenOn(false);
+  }
+
+  subscribe(cb: () => void): () => void {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  // ---- shifting and gradient (FR-3, FR-4) ----
+
+  /** +1 harder, -1 easier */
+  shift(delta: 1 | -1): void {
+    const gear = clampGear(this.state.gear + delta);
+    if (gear === this.state.gear) return;
+    this.state.gear = gear;
+    this.requestSend();
+    this.emit();
+  }
+
+  changeGradient(steps: number): void {
+    const g = Math.round((this.state.gradient + steps * GRADIENT_STEP) / GRADIENT_STEP);
+    this.state.gradient = Math.min(GRADIENT_MAX, Math.max(GRADIENT_MIN, g * GRADIENT_STEP));
+    this.requestSend();
+    this.emit();
+  }
+
+  get canShiftHarder(): boolean {
+    return this.state.gear < GEAR_COUNT;
+  }
+
+  updateSettings(s: Settings): void {
+    this.settings = s;
+    this.state.settings = s;
+    saveSettings(s);
+    this.requestSend();
+    this.emit();
+  }
+
+  // ---- recording (FR-6) ----
+
+  toggleRecording(): void {
+    const r = this.recorder;
+    if (r.status === 'running') r.pause();
+    else if (r.status === 'paused') r.resume();
+    else {
+      this.state.reset();
+      this.recovered = undefined;
+      r.start();
+      keepScreenOn(true);
+      this.requestSend();
+    }
+    this.emit();
+  }
+
+  /** Caller has already asked for confirmation. */
+  async stop(): Promise<Ride | undefined> {
+    const ride = await this.recorder.stop();
+    keepScreenOn(false);
+    this.emit();
+    return ride;
+  }
+
+  resumeRecovered(): void {
+    if (!this.recovered) return;
+    this.recorder.resumeRecovered(this.recovered);
+    this.recovered = undefined;
+    keepScreenOn(true);
+    this.requestSend();
+    this.emit();
+  }
+
+  async discardRecovered(): Promise<void> {
+    this.recovered = undefined;
+    await this.opts.store.clearInProgress();
+    this.emit();
+  }
+
+  // ---- devices (FR-1) ----
+
+  async connect(device: Device): Promise<void> {
+    this.error = undefined;
+    this.userDisconnected[device] = false;
+    this.setStatus(device, 'connecting');
+    this.attempting[device] = true;
+    try {
+      if (device === 'trainer') {
+        this.trainer = await this.opts.createTrainer();
+        this.watch(device, this.trainer);
+        this.unsubs.trainer?.push(this.trainer.onData((d) => this.state.updateBike(d)));
+        await this.trainer.connect();
+      } else {
+        this.strap = await this.opts.createStrap();
+        this.watch(device, this.strap);
+        this.unsubs.strap?.push(this.strap.onData((b) => this.state.updateHeartRate(b)));
+        await this.strap.connect();
+      }
+    } catch (e) {
+      this.userDisconnected[device] = true;
+      clearTimeout(this.retry[device]);
+      this.setStatus(device, 'disconnected');
+      this.error = `${device === 'trainer' ? 'Trainer' : 'Heart-rate strap'}: ${message(e)}`;
+      this.emit();
+    } finally {
+      this.attempting[device] = false;
+    }
+  }
+
+  disconnect(device: Device): void {
+    this.userDisconnected[device] = true;
+    clearTimeout(this.retry[device]);
+    (device === 'trainer' ? this.trainer : this.strap)?.disconnect();
+    this.setStatus(device, 'disconnected');
+  }
+
+  private watch(device: Device, link: TrainerLink | StrapLink): void {
+    this.unsubs[device]?.forEach((u) => u());
+    this.unsubs[device] = [
+      link.onStatus((s) => {
+        if (s === 'connected') {
+          this.setStatus(device, 'connected');
+          // FR-1.5: take control again and resend the current settings
+          if (device === 'trainer') this.requestSend(true);
+        } else if (
+          s === 'disconnected' &&
+          !this.userDisconnected[device] &&
+          !this.attempting[device]
+        ) {
+          this.scheduleReconnect(device, 0);
+        }
+      }),
+    ];
+  }
+
+  private scheduleReconnect(device: Device, attempt: number): void {
+    this.setStatus(device, 'reconnecting');
+    const delay = attempt < BACKOFF_S.length ? (BACKOFF_S[attempt] as number) : BACKOFF_LONG_S;
+    this.reconnectLog.push(`${time()} ${device}: retry ${attempt + 1} in ${delay} s`);
+    this.retry[device] = setTimeout(async () => {
+      if (this.userDisconnected[device]) return;
+      this.attempting[device] = true;
+      try {
+        await (device === 'trainer' ? this.trainer : this.strap)?.connect();
+        this.reconnectLog.push(`${time()} ${device}: reconnected`);
+      } catch (e) {
+        this.reconnectLog.push(`${time()} ${device}: failed (${message(e)})`);
+        this.scheduleReconnect(device, attempt + 1);
+      } finally {
+        this.attempting[device] = false;
+      }
+    }, delay * 1000);
+    this.emit();
+  }
+
+  private setStatus(device: Device, s: ConnectionStatus): void {
+    this.status[device] = s;
+    this.emit();
+  }
+
+  // ---- trainer commands (FR-2.3 to FR-2.5) ----
+
+  /** Mark settings as changed; sends now if allowed, otherwise merges into one later send. */
+  private requestSend(force = false): void {
+    this.dirty = true;
+    if (force) this.lastSentAt = 0;
+    void this.pump();
+  }
+
+  private async pump(): Promise<void> {
+    const t = this.trainer;
+    if (this.inFlight || !this.dirty || !t || this.status.trainer !== 'connected') return;
+    const wait = this.lastSentAt + MIN_SEND_INTERVAL_MS - Date.now();
+    if (wait > 0) {
+      this.sendTimer ??= setTimeout(() => {
+        this.sendTimer = undefined;
+        void this.pump();
+      }, wait);
+      return;
+    }
+    this.dirty = false;
+    this.inFlight = true;
+    this.lastSentAt = Date.now();
+    const { params, limited } = simulationParams({
+      settings: this.settings,
+      gear: this.state.gear,
+      baseGradient: this.state.gradient,
+      realSpeedMps: this.state.realSpeed(),
+      range: t.inclinationRange,
+    });
+    const enc = encodeSimulation(params);
+    this.limited = limited;
+    this.lastSim = enc;
+    this.log(`gear ${this.state.gear} → ${JSON.stringify(enc)}`);
+    try {
+      await t.setSimulation(enc);
+    } catch (e) {
+      this.log(`FAILED: ${message(e)}`);
+      this.error = `Trainer command failed: ${message(e)}`;
+    } finally {
+      this.inFlight = false;
+      this.emit();
+      void this.pump();
+    }
+  }
+
+  private log(line: string): void {
+    this.commandLog.push(`${time()} ${line}`);
+    if (this.commandLog.length > 50) this.commandLog.shift();
+  }
+
+  private emit(): void {
+    this.listeners.forEach((cb) => cb());
+  }
+}
+
+const time = () => new Date().toLocaleTimeString();
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

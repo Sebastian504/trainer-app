@@ -1,0 +1,263 @@
+import { useEffect, useState } from 'preact/hooks';
+import { hasWebBluetooth } from '../ble/support';
+import type { MockTrainer } from '../ble/mock';
+import type { Controller } from '../controller';
+import type { ConnectionStatus } from '../types';
+import { clock, dash, km, kmh, num, pct } from './format';
+import { SettingsPanel } from './SettingsPanel';
+
+interface Props {
+  controller: Controller;
+  mock: boolean;
+  getMock: () => MockTrainer | undefined;
+}
+
+const STATUS_LABEL: Record<ConnectionStatus, string> = {
+  disconnected: 'disconnected',
+  connecting: 'connecting…',
+  connected: 'connected',
+  reconnecting: 'reconnecting…',
+};
+
+function useRefresh(c: Controller) {
+  const [, set] = useState(0);
+  useEffect(() => {
+    const off = c.subscribe(() => set((n) => n + 1));
+    const id = setInterval(() => set((n) => n + 1), 250);
+    return () => {
+      off();
+      clearInterval(id);
+    };
+  }, [c]);
+}
+
+export function App({ controller: c, mock, getMock }: Props) {
+  useRefresh(c);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showDebug, setShowDebug] = useState(false);
+
+  const stop = () => {
+    if (window.confirm('Stop and finish this ride?')) void c.stop();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
+      const act: Record<string, () => void> = {
+        ArrowRight: () => c.shift(1),
+        ArrowLeft: () => c.shift(-1),
+        ArrowUp: () => c.changeGradient(1),
+        ArrowDown: () => c.changeGradient(-1),
+        ' ': () => c.toggleRecording(),
+        d: () => setShowDebug((v) => !v),
+        D: () => setShowDebug((v) => !v),
+      };
+      const fn = act[e.key];
+      if (!fn) return;
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+      fn();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [c]);
+
+  const live = c.state.snapshot();
+  const rec = c.recorder;
+  const active = rec.status === 'running' || rec.status === 'paused';
+  const startLabel =
+    rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
+  const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
+
+  return (
+    <main>
+      {!hasWebBluetooth() && !mock && (
+        <p class="warn">
+          Web Bluetooth is not available. Use Chrome or Chromium over HTTPS or localhost. On Linux,
+          enable chrome://flags/#enable-experimental-web-platform-features. To try the app without
+          hardware, open it with <code>?mock</code>.
+        </p>
+      )}
+
+      <header class="topbar">
+        <DeviceButton
+          label="Trainer"
+          status={c.status.trainer}
+          onClick={() =>
+            c.status.trainer === 'disconnected' ? c.connect('trainer') : c.disconnect('trainer')
+          }
+        />
+        <DeviceButton
+          label="HR (optional)"
+          status={c.status.strap}
+          onClick={() =>
+            c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
+          }
+        />
+        {c.limited && <span class="limited">Resistance limited</span>}
+        {mock && <span class="badge">mock</span>}
+        <span class="spacer" />
+        <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
+          ⚙
+        </button>
+      </header>
+
+      {c.error && (
+        <p class="error" role="alert">
+          {c.error}
+        </p>
+      )}
+
+      <section class="centre">
+        <div class="gear">
+          <div class="label">Gear</div>
+          <div class="gear-num">{live.gear}</div>
+          <div class="ratio">{live.ratio.toFixed(2)}</div>
+        </div>
+        <div class="tiles">
+          <Tile
+            label="Power W"
+            value={num(live.power)}
+            sub={`avg ${avg(c.state.power.avg)} · max ${avg(c.state.power.max)}`}
+            big
+          />
+          <Tile label="3 s power W" value={num(live.power3s)} />
+          <Tile
+            label="Cadence rpm"
+            value={num(live.cadence)}
+            sub={`avg ${avg(c.state.cadence.avg)} · max ${avg(c.state.cadence.max)}`}
+          />
+          <Tile
+            label="Heart rate bpm"
+            value={num(live.heartRate)}
+            sub={`avg ${avg(c.state.heartRate.avg)} · max ${avg(c.state.heartRate.max)}`}
+          />
+          <Tile label="Speed km/h" value={kmh(live.speed)} />
+          <Tile label="Distance km" value={km(live.distance)} />
+          <Tile
+            label="Time"
+            value={clock(rec.timerSeconds)}
+            sub={rec.autoPaused ? 'auto-paused' : rec.status}
+          />
+        </div>
+      </section>
+
+      <section class="gradient">
+        <button class="step" aria-label="Gradient down" onClick={() => c.changeGradient(-1)}>
+          −
+        </button>
+        <div>
+          <span class="label">Gradient </span>
+          <strong>{pct(live.gradient)}</strong>
+        </div>
+        <button class="step" aria-label="Gradient up" onClick={() => c.changeGradient(1)}>
+          +
+        </button>
+      </section>
+
+      <footer class="bottombar">
+        <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1}>
+          ◀ Easier
+        </button>
+        <div class="centre-buttons">
+          <button class="primary" onClick={() => c.toggleRecording()}>
+            {startLabel}
+          </button>
+          <button onClick={stop} disabled={!active}>
+            Stop
+          </button>
+        </div>
+        <button class="shift" onClick={() => c.shift(1)} disabled={!c.canShiftHarder}>
+          Harder ▶
+        </button>
+      </footer>
+
+      {showDebug && <DebugDrawer c={c} mock={getMock()} />}
+
+      {c.recovered && (
+        <div class="overlay" role="dialog" aria-label="Recover ride">
+          <div class="panel">
+            <h2>Ride interrupted</h2>
+            <p>
+              A ride from {new Date(c.recovered.startedAt).toLocaleString()} with{' '}
+              {c.recovered.samples.length} samples was not finished.
+            </p>
+            <div class="row">
+              <button onClick={() => void c.discardRecovered()}>Discard</button>
+              <button class="primary" onClick={() => c.resumeRecovered()}>
+                Resume ride
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSettings && (
+        <SettingsPanel
+          settings={c.settings}
+          onSave={(s) => {
+            c.updateSettings(s);
+            setShowSettings(false);
+          }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+    </main>
+  );
+}
+
+function DeviceButton(props: { label: string; status: ConnectionStatus; onClick: () => void }) {
+  return (
+    <button class="device" onClick={props.onClick}>
+      <span class={`dot ${props.status}`} />
+      {props.status === 'disconnected' ? `Connect ${props.label}` : props.label}
+      <small>{STATUS_LABEL[props.status]}</small>
+    </button>
+  );
+}
+
+function Tile(props: { label: string; value: string; sub?: string; big?: boolean }) {
+  return (
+    <div class={`tile${props.big ? ' big' : ''}`}>
+      <div class="label">{props.label}</div>
+      <div class="value">{props.value}</div>
+      {props.sub && <div class="sub">{props.sub}</div>}
+    </div>
+  );
+}
+
+function DebugDrawer({ c, mock }: { c: Controller; mock?: MockTrainer }) {
+  const live = c.state.snapshot();
+  return (
+    <aside class="debug">
+      <h3>Debug (D to hide)</h3>
+      <pre>
+        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · mode ${c.settings.gearingMode}\n`}
+        {`raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm\n`}
+        {`last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`}
+      </pre>
+      {mock && (
+        <div class="row">
+          <label>
+            Mock cadence
+            <input
+              type="range"
+              min="0"
+              max="130"
+              value={mock.cadence}
+              onInput={(e) => (mock.cadence = e.currentTarget.valueAsNumber)}
+            />
+            {mock.cadence} rpm
+          </label>
+          <button onClick={() => mock.dropConnection()}>Drop trainer</button>
+        </div>
+      )}
+      <h4>Commands</h4>
+      <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
+      <h4>Reconnects</h4>
+      <pre>{c.reconnectLog.slice(-8).join('\n') || dash}</pre>
+    </aside>
+  );
+}

@@ -1,0 +1,87 @@
+# Trainer App
+
+A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, using only open Bluetooth standards. No Zwift, no Zwift hardware, no backend.
+
+You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand.
+
+> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The real Bluetooth link and FIT export are not written yet, so the app currently runs only against the mock (`?mock`). See [Roadmap](#roadmap).
+
+## How it works
+
+The real bike has one fixed ratio (chainring ÷ cog). The app picks a virtual ratio from a gear table and scales the simulation it sends to the trainer, so that at the same cadence the pedals feel like that gear on a real road:
+
+- gear factor `k = virtual ratio ÷ real ratio`
+- virtual speed `= k × real speed` (shown, recorded and used for distance)
+- gradient and wind-resistance coefficient are rescaled and sent with FTMS _Set Indoor Bike Simulation Parameters_ (0x11)
+
+Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and a gradient-only fallback mode are in the [PRD](specs/MVP%20PRD.md).
+
+## Requirements
+
+- Chrome or Chromium (Web Bluetooth) on Linux (BlueZ 5.41+) or Android. No iOS, Safari or Firefox.
+- Served over HTTPS or `localhost`.
+- On Linux you may need `chrome://flags/#enable-experimental-web-platform-features`.
+- Node.js and npm for development.
+
+## Getting started
+
+```sh
+npm install
+npm run dev          # http://localhost:5173/?mock runs with a fake trainer and strap
+```
+
+| Script            | Purpose                                     |
+| ----------------- | ------------------------------------------- |
+| `npm run dev`     | Vite dev server                             |
+| `npm run build`   | Typecheck and build static files to `dist/` |
+| `npm run preview` | Serve the production build                  |
+| `npm test`        | Unit tests (Vitest)                         |
+| `npm run lint`    | ESLint                                      |
+| `npm run format`  | Prettier                                    |
+
+## Controls
+
+| Key   | Action                        |
+| ----- | ----------------------------- |
+| → / ← | Shift harder / easier         |
+| ↑ / ↓ | Gradient +0.5% / −0.5%        |
+| Space | Start, pause or resume        |
+| D     | Show or hide the debug drawer |
+
+Stop is a button only and asks for confirmation. In mock mode the debug drawer has a cadence slider and a "Drop trainer" button for testing reconnects.
+
+## Project layout
+
+```
+src/
+  gearing.ts      pure gearing model: gear table, k, simulation params, FTMS encoding
+  state.ts        latest readings, virtual speed and distance, averages
+  recorder.ts     1 Hz sampling, pause and auto-pause, saving, recovery
+  controller.ts   glue: shifting, throttled trainer commands, reconnect, recording
+  storage.ts      IndexedDB (and in-memory) ride storage
+  settings.ts     settings saved in localStorage
+  ble/            FTMS and heart-rate parsers, device interfaces, mock devices
+  ui/             Preact ride view and settings
+tests/            Vitest unit tests
+specs/            Product requirements
+```
+
+## Roadmap
+
+Done: gearing model, FTMS and heart-rate parsers, mock devices, state, recorder with recovery, controller, ride view, settings.
+
+Next:
+
+- Real Bluetooth link for the trainer (FTMS) and heart-rate strap
+- `.fit` export with the Garmin FIT SDK, and a ride history list
+- PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
+
+Out of scope for the MVP: Zwift Click/Play controllers, Strava API upload, routes and GPX, ERG mode, ANT+, iOS.
+
+## Documentation
+
+- [MVP PRD](specs/MVP%20PRD.md): requirements, gearing model, FIT output, acceptance criteria
+
+## Licence
+
+[MIT](LICENSE)
