@@ -17,7 +17,7 @@ You shift with the arrow keys or on-screen buttons. The app tells the trainer to
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173 (add ?mock for a fake trainer and strap)
+npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake trainer and strap)
 ```
 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
@@ -142,6 +142,10 @@ With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Blu
 | `npm test`        | Unit tests (Vitest)                         |
 | `npm run lint`    | ESLint                                      |
 | `npm run format`  | Prettier                                    |
+
+### Deployment
+
+Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://sebastian504.github.io/trainer-app/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
 It is a static page: no backend, no network calls, set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Garmin FIT SDK.
 

@@ -3,7 +3,9 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// The site is served from https://<user>.github.io/trainer-app/
 export default defineConfig({
+  base: '/trainer-app/',
   plugins: [
     preact(),
     VitePWA({
