@@ -35,6 +35,7 @@ export interface Sawtooth {
 }
 
 export class MockTrainer {
+  readonly deviceName = 'Mock trainer';
   status: ConnectionStatus = 'disconnected';
   cadence: number;
   readonly inclinationRange: InclinationRange;
@@ -184,6 +185,7 @@ export interface MockStrapOptions {
 }
 
 export class MockStrap {
+  readonly deviceName = 'Mock HR strap';
   status: ConnectionStatus = 'disconnected';
   bpm: number;
   private readonly wide: boolean;

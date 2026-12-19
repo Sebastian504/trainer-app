@@ -6,6 +6,8 @@ type Unsubscribe = () => void;
 /** What the controller needs from a trainer. Implemented by MockTrainer and FtmsTrainer. */
 export interface TrainerLink {
   readonly status: ConnectionStatus;
+  /** The name the device advertises, once chosen */
+  readonly deviceName?: string;
   readonly inclinationRange: InclinationRange;
   /** From the feature field; undefined when unknown (FR-10.8) */
   readonly supportsTargetPower?: boolean;
@@ -26,6 +28,7 @@ export interface TrainerLink {
 
 export interface StrapLink {
   readonly status: ConnectionStatus;
+  readonly deviceName?: string;
   onData(cb: (bpm: number) => void): Unsubscribe;
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
   connect(): Promise<void>;

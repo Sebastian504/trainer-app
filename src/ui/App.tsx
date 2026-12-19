@@ -123,6 +123,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         <DeviceButton
           label="Trainer"
           status={c.status.trainer}
+          name={c.trainer?.deviceName}
           onClick={() =>
             c.status.trainer === 'disconnected' ? c.connect('trainer') : c.disconnect('trainer')
           }
@@ -130,6 +131,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         <DeviceButton
           label="HR (optional)"
           status={c.status.strap}
+          name={c.strap?.deviceName}
           onClick={() =>
             c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
           }
@@ -379,12 +381,20 @@ export function App({ controller: c, mock, getMock }: Props) {
   );
 }
 
-function DeviceButton(props: { label: string; status: ConnectionStatus; onClick: () => void }) {
+function DeviceButton(props: {
+  label: string;
+  status: ConnectionStatus;
+  name?: string;
+  onClick: () => void;
+}) {
   return (
     <button class="device" onClick={props.onClick}>
       <span class={`dot ${props.status}`} />
       {props.status === 'disconnected' ? `Connect ${props.label}` : props.label}
-      <small>{STATUS_LABEL[props.status]}</small>
+      <small>
+        {props.name && props.status !== 'disconnected' ? `${props.name} · ` : ''}
+        {STATUS_LABEL[props.status]}
+      </small>
     </button>
   );
 }

@@ -41,6 +41,10 @@ export class FtmsTrainer implements TrainerLink {
   powerRange?: { min: number; max: number };
 
   private device?: BluetoothDevice;
+
+  get deviceName(): string | undefined {
+    return this.device?.name || undefined;
+  }
   private cleanup: (() => void)[] = [];
   private queue?: ControlQueue;
   private data = new Emitter<BikeData>();

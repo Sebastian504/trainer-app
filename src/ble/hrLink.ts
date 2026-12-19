@@ -12,6 +12,10 @@ export class HrStrap implements StrapLink {
   status: ConnectionStatus = 'disconnected';
 
   private device?: BluetoothDevice;
+
+  get deviceName(): string | undefined {
+    return this.device?.name || undefined;
+  }
   private cleanup: (() => void)[] = [];
   private data = new Emitter<number>();
   private statuses = new Emitter<ConnectionStatus>();
