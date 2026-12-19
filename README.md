@@ -135,6 +135,14 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 - **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your latest tested FTP (from the FTP test workout), masses, and gearing.
 - **After a restart** the browser may ask once more for permission. Press **Start** or open the Coach folder dialog and choose **Allow access**.
 
+## Handlebar shifter (optional)
+
+Two buttons on an Arduino-type board can shift gears, and they keep working while another window (a video, say) has focus. Press **Connect Shifter** (shown in Chrome or Chromium, which have Web Serial) and pick the board. Unplugging it shows "reconnecting" and it is picked up again when plugged back in.
+
+- Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
+- On Linux your user needs access to the serial port, usually by being in the `dialout` or `uucp` group.
+- Untested on real hardware so far. With `?mock` the Shifter button connects a fake one.
+
 ## Debug drawer, calibration and mock mode
 
 Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.

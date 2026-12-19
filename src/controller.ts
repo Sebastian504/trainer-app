@@ -1,4 +1,4 @@
-import type { StrapLink, TrainerLink } from './ble/link';
+import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import {
   clampGear,
   encodeSimulation,
@@ -50,13 +50,20 @@ export interface ControllerOptions {
   /** Called from a click handler (Web Bluetooth needs a user gesture) */
   createTrainer: () => Promise<TrainerLink>;
   createStrap: () => Promise<StrapLink>;
+  /** Optional handlebar buttons; without it the Shifter button is not offered */
+  createShifter?: () => Promise<ShifterLink>;
   /** Hands a finished ride to the rider as a .fit file */
   download?: (ride: Ride, settings: Settings) => void;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
 }
 
-type Device = 'trainer' | 'strap';
+type Device = 'trainer' | 'strap' | 'shifter';
+const DEVICE_LABEL: Record<Device, string> = {
+  trainer: 'Trainer',
+  strap: 'Heart-rate strap',
+  shifter: 'Shifter',
+};
 
 /** A workout chosen for the next ride, or running now (FR-10.3) */
 export interface ActiveWorkout {
@@ -89,7 +96,12 @@ export class Controller {
 
   trainer?: TrainerLink;
   strap?: StrapLink;
-  status: Record<Device, ConnectionStatus> = { trainer: 'disconnected', strap: 'disconnected' };
+  shifter?: ShifterLink;
+  status: Record<Device, ConnectionStatus> = {
+    trainer: 'disconnected',
+    strap: 'disconnected',
+    shifter: 'disconnected',
+  };
   limited = false;
   calibration?: Calibration;
   /** Gradient the next calibration ride uses, as a fraction */
@@ -125,8 +137,16 @@ export class Controller {
   private sendTimer: ReturnType<typeof setTimeout> | undefined;
   private keepAlive: ReturnType<typeof setInterval>;
   private historyTimer: ReturnType<typeof setInterval>;
-  private userDisconnected: Record<Device, boolean> = { trainer: true, strap: true };
-  private attempting: Record<Device, boolean> = { trainer: false, strap: false };
+  private userDisconnected: Record<Device, boolean> = {
+    trainer: true,
+    strap: true,
+    shifter: true,
+  };
+  private attempting: Record<Device, boolean> = {
+    trainer: false,
+    strap: false,
+    shifter: false,
+  };
   private retry: Partial<Record<Device, ReturnType<typeof setTimeout>>> = {};
   private unsubs: Partial<Record<Device, (() => void)[]>> = {};
 
@@ -156,6 +176,11 @@ export class Controller {
         this.emit();
       }
     });
+  }
+
+  /** Whether this browser can offer the optional handlebar shifter */
+  get hasShifter(): boolean {
+    return !!this.opts.createShifter;
   }
 
   dispose(): void {
@@ -613,6 +638,12 @@ export class Controller {
         const off = this.trainer.onLog?.((line) => this.log(line));
         if (off) this.unsubs.trainer?.push(off);
         await this.trainer.connect();
+      } else if (device === 'shifter') {
+        if (!this.opts.createShifter) throw new Error('No shifter support');
+        this.shifter = await this.opts.createShifter();
+        this.watch(device, this.shifter);
+        this.unsubs.shifter?.push(this.shifter.onShift((d) => this.shift(d)));
+        await this.shifter.connect();
       } else {
         this.strap = await this.opts.createStrap();
         this.watch(device, this.strap);
@@ -623,7 +654,7 @@ export class Controller {
       this.userDisconnected[device] = true;
       clearTimeout(this.retry[device]);
       this.setStatus(device, 'disconnected');
-      this.error = `${device === 'trainer' ? 'Trainer' : 'Heart-rate strap'}: ${message(e)}`;
+      this.error = `${DEVICE_LABEL[device]}: ${message(e)}`;
       this.emit();
     } finally {
       this.attempting[device] = false;
@@ -633,11 +664,15 @@ export class Controller {
   disconnect(device: Device): void {
     this.userDisconnected[device] = true;
     clearTimeout(this.retry[device]);
-    (device === 'trainer' ? this.trainer : this.strap)?.disconnect();
+    this.link(device)?.disconnect();
     this.setStatus(device, 'disconnected');
   }
 
-  private watch(device: Device, link: TrainerLink | StrapLink): void {
+  private link(device: Device): TrainerLink | StrapLink | ShifterLink | undefined {
+    return device === 'trainer' ? this.trainer : device === 'strap' ? this.strap : this.shifter;
+  }
+
+  private watch(device: Device, link: TrainerLink | StrapLink | ShifterLink): void {
     this.unsubs[device]?.forEach((u) => u());
     this.unsubs[device] = [
       link.onStatus((s) => {
@@ -664,7 +699,7 @@ export class Controller {
       if (this.userDisconnected[device]) return;
       this.attempting[device] = true;
       try {
-        await (device === 'trainer' ? this.trainer : this.strap)?.connect();
+        await this.link(device)?.connect();
         this.reconnectLog.push(`${time()} ${device}: reconnected`);
       } catch (e) {
         this.reconnectLog.push(`${time()} ${device}: failed (${message(e)})`);

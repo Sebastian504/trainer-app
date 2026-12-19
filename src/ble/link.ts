@@ -34,3 +34,13 @@ export interface StrapLink {
   connect(): Promise<void>;
   disconnect(): void;
 }
+
+/** Two handlebar buttons. +1 shifts harder, -1 easier. */
+export interface ShifterLink {
+  readonly status: ConnectionStatus;
+  readonly deviceName?: string;
+  onShift(cb: (delta: 1 | -1) => void): Unsubscribe;
+  onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
+  connect(): Promise<void>;
+  disconnect(): void;
+}

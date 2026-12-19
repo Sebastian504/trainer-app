@@ -262,6 +262,16 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
             c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
           }
         />
+        {c.hasShifter && (
+          <DeviceButton
+            label="Shifter"
+            status={c.status.shifter}
+            name={c.shifter?.deviceName}
+            onClick={() =>
+              c.status.shifter === 'disconnected' ? c.connect('shifter') : c.disconnect('shifter')
+            }
+          />
+        )}
         {c.limited && <span class="limited">Resistance limited</span>}
         {mock && <span class="badge">mock</span>}
         <span class="spacer" />

@@ -244,3 +244,38 @@ export function encodeIndoorBikeData(d: Required<BikeData>): Uint8Array {
   view.setInt16(6, d.powerW, true);
   return new Uint8Array(view.buffer);
 }
+
+/** Fake handlebar buttons: call press() to shift. */
+export class MockShifter {
+  readonly deviceName = 'Mock shifter';
+  status: ConnectionStatus = 'disconnected';
+  private shiftListeners = new Set<Listener<1 | -1>>();
+  private statusListeners = new Set<Listener<ConnectionStatus>>();
+
+  onShift(cb: Listener<1 | -1>): () => void {
+    this.shiftListeners.add(cb);
+    return () => this.shiftListeners.delete(cb);
+  }
+  onStatus(cb: Listener<ConnectionStatus>): () => void {
+    this.statusListeners.add(cb);
+    return () => this.statusListeners.delete(cb);
+  }
+  async connect(): Promise<void> {
+    this.setStatus('connected');
+  }
+  disconnect(): void {
+    this.setStatus('disconnected');
+  }
+  /** The rider presses a button */
+  press(delta: 1 | -1): void {
+    if (this.status === 'connected') this.shiftListeners.forEach((cb) => cb(delta));
+  }
+  /** The cable is pulled out */
+  unplug(): void {
+    this.setStatus('disconnected');
+  }
+  private setStatus(s: ConnectionStatus): void {
+    this.status = s;
+    this.statusListeners.forEach((cb) => cb(s));
+  }
+}

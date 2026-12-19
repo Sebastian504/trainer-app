@@ -1,9 +1,11 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
-import type { StrapLink, TrainerLink } from './ble/link';
+import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { MockTrainer } from './ble/mock';
 import { FtmsTrainer } from './ble/ftmsLink';
 import { HrStrap } from './ble/hrLink';
+import { SerialShifter } from './ble/serialShifter';
+import { hasWebSerial } from './ble/support';
 import { CoachSync } from './coachSync';
 import { Controller } from './controller';
 import { downloadFit } from './download';
@@ -31,11 +33,20 @@ async function createStrap(): Promise<StrapLink> {
   return new MockStrap({ bpm: 142 });
 }
 
+let mockShifter: import('./ble/mock').MockShifter | undefined;
+async function createShifter(): Promise<ShifterLink> {
+  if (!mock) return new SerialShifter();
+  const { MockShifter } = await import('./ble/mock');
+  mockShifter ??= new MockShifter();
+  return mockShifter;
+}
+
 const controller: Controller = new Controller({
   settings: loadSettings(),
   store: new IdbStore(),
   createTrainer,
   createStrap,
+  createShifter: mock || hasWebSerial() ? createShifter : undefined,
   download: downloadFit,
   onRideSaved: (ride) => sync.onRideSaved(ride),
 });
