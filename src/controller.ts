@@ -27,6 +27,8 @@ export interface ControllerOptions {
   /** Called from a click handler (Web Bluetooth needs a user gesture) */
   createTrainer: () => Promise<TrainerLink>;
   createStrap: () => Promise<StrapLink>;
+  /** Hands a finished ride to the rider as a .fit file */
+  download?: (ride: Ride, settings: Settings) => void;
 }
 
 type Device = 'trainer' | 'strap';
@@ -140,8 +142,23 @@ export class Controller {
   async stop(): Promise<Ride | undefined> {
     const ride = await this.recorder.stop();
     keepScreenOn(false);
+    if (ride) this.exportRide(ride);
     this.emit();
     return ride;
+  }
+
+  /** Build the .fit file for a ride and download it (FR-7). */
+  exportRide(ride: Ride): void {
+    try {
+      this.opts.download?.(ride, this.settings);
+    } catch (e) {
+      this.error = `Export failed: ${message(e)}`;
+      this.emit();
+    }
+  }
+
+  history(): Promise<Ride[]> {
+    return this.opts.store.listHistory();
   }
 
   resumeRecovered(): void {

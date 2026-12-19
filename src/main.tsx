@@ -4,6 +4,7 @@ import type { MockTrainer } from './ble/mock';
 import { FtmsTrainer } from './ble/ftmsLink';
 import { HrStrap } from './ble/hrLink';
 import { Controller } from './controller';
+import { downloadFit } from './download';
 import { loadSettings } from './settings';
 import { IdbStore } from './storage';
 import { App } from './ui/App';
@@ -30,6 +31,7 @@ const controller = new Controller({
   store: new IdbStore(),
   createTrainer,
   createStrap,
+  download: downloadFit,
 });
 
 render(

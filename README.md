@@ -4,7 +4,7 @@ A browser app that turns a smart trainer with a single rear sprocket (a Van Ryse
 
 You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand.
 
-> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The Bluetooth link is written but untested on real hardware; FIT export is not written yet. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
+> **Status: work in progress.** The gearing model, recorder, controller, ride view and a mock trainer are done and tested. The Bluetooth link is written but untested on real hardware; FIT export is written but not yet checked against Strava. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
 
 ## How it works
 
@@ -56,6 +56,7 @@ Stop is a button only and asks for confirmation. In mock mode the debug drawer h
 src/
   gearing.ts      pure gearing model: gear table, k, simulation params, FTMS encoding
   state.ts        latest readings, virtual speed and distance, averages
+  fit.ts          builds the .fit activity file (Garmin FIT SDK)
   recorder.ts     1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts   glue: shifting, throttled trainer commands, reconnect, recording
   storage.ts      IndexedDB (and in-memory) ride storage
@@ -68,11 +69,11 @@ specs/            Product requirements
 
 ## Roadmap
 
-Done: gearing model, Bluetooth FTMS and heart-rate links (unit-tested against fake devices only), mock devices, state, recorder with recovery, controller, ride view, settings.
+Done: gearing model, Bluetooth FTMS and heart-rate links (unit-tested against fake devices only), mock devices, state, recorder with recovery, `.fit` export and history list, controller, ride view, settings.
 
 Next:
 
-- `.fit` export with the Garmin FIT SDK, and a ride history list
+- Upload an exported ride to strava.com/upload and check moving time, power and distance
 - PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
 
 Out of scope for the MVP: Zwift Click/Play controllers, Strava API upload, routes and GPX, ERG mode, ANT+, iOS.

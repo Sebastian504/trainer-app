@@ -4,6 +4,7 @@ import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
 import type { ConnectionStatus } from '../types';
 import { clock, dash, km, kmh, num, pct } from './format';
+import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 
 interface Props {
@@ -35,6 +36,7 @@ export function App({ controller: c, mock, getMock }: Props) {
   useRefresh(c);
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const stop = () => {
     if (window.confirm('Stop and finish this ride?')) void c.stop();
@@ -99,6 +101,7 @@ export function App({ controller: c, mock, getMock }: Props) {
         {c.limited && <span class="limited">Resistance limited</span>}
         {mock && <span class="badge">mock</span>}
         <span class="spacer" />
+        <button onClick={() => setShowHistory(true)}>History</button>
         <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
           ⚙
         </button>
@@ -185,6 +188,7 @@ export function App({ controller: c, mock, getMock }: Props) {
               {c.recovered.samples.length} samples was not finished.
             </p>
             <div class="row">
+              <button onClick={() => c.exportRide(c.recovered!)}>Export .fit</button>
               <button onClick={() => void c.discardRecovered()}>Discard</button>
               <button class="primary" onClick={() => c.resumeRecovered()}>
                 Resume ride
@@ -193,6 +197,8 @@ export function App({ controller: c, mock, getMock }: Props) {
           </div>
         </div>
       )}
+
+      {showHistory && <HistoryPanel controller={c} onClose={() => setShowHistory(false)} />}
 
       {showSettings && (
         <SettingsPanel

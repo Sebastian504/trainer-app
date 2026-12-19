@@ -132,3 +132,32 @@ describe('Controller', () => {
     expect(c.recorder.status).toBe('running');
   });
 });
+
+describe('Controller export', () => {
+  it('downloads the .fit on stop and reports export errors', async () => {
+    const trainer = new MockTrainer();
+    const downloaded: string[] = [];
+    let fail = false;
+    const c = new Controller({
+      settings: { ...DEFAULT_SETTINGS },
+      store: new MemoryStore(),
+      createTrainer: async () => trainer,
+      createStrap: async () => {
+        throw new Error('no strap');
+      },
+      download: (ride) => {
+        if (fail) throw new Error('boom');
+        downloaded.push(ride.id);
+      },
+    });
+    await c.connect('trainer');
+    c.toggleRecording();
+    await vi.advanceTimersByTimeAsync(5000);
+    const ride = await c.stop();
+    expect(downloaded).toEqual([ride!.id]);
+    expect((await c.history()).map((r) => r.id)).toEqual([ride!.id]);
+    fail = true;
+    c.exportRide(ride!);
+    expect(c.error).toMatch(/Export failed: boom/);
+  });
+});
