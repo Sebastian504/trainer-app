@@ -517,3 +517,53 @@ button.primary {
 .ftp strong {
   color: var(--accent);
 }
+
+/* Climbs (FR-11.8) */
+.route-profile {
+  width: 100%;
+  height: clamp(40px, 11vh, 80px);
+  display: block;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.route-map {
+  width: 100%;
+  height: clamp(70px, 20vh, 150px);
+  display: block;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.route-preview {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.route-preview .preview {
+  flex: 1 1 auto;
+  height: 120px;
+}
+.route-preview .preview-map {
+  flex: 0 0 120px;
+  width: 120px;
+  height: 120px;
+}
+.rnums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+}
+.rnums div {
+  min-width: 0;
+}
+.rnums dt {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rnums dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,146 @@
+import { useMemo } from 'preact/hooks';
+import { coordsAt, type Route } from '../route';
+
+/** Colour of a gradient band, in percent */
+export function bandColor(pct: number): string {
+  if (pct < 0) return '#60a5fa';
+  if (pct < 4) return '#4ade80';
+  if (pct < 8) return '#fbbf24';
+  if (pct < 12) return '#fb923c';
+  return '#f87171';
+}
+
+const W = 300;
+const H = 100;
+const MAX_SEGMENTS = 150;
+
+/** Elevation profile of the whole route, filled by gradient band (FR-11.8). `at` is the distance in m. */
+export function RouteProfile({
+  route,
+  at,
+  class: cls,
+}: {
+  route: Route;
+  at?: number;
+  class?: string;
+}) {
+  const paths = useMemo(() => {
+    const e = route.elevation;
+    const lo = Math.min(...e);
+    const hi = Math.max(...e);
+    const span = Math.max(hi - lo, 20); // a flat route stays flat
+    const x = (i: number) => (i / (e.length - 1)) * W;
+    const y = (i: number) => H - 6 - (((e[i] as number) - lo) / span) * (H - 14);
+    const steps = e.length - 1;
+    const size = Math.max(1, Math.ceil(steps / MAX_SEGMENTS));
+    const out: { d: string; fill: string }[] = [];
+    for (let a = 0; a < steps; a += size) {
+      const b = Math.min(steps, a + size);
+      let d = `M${x(a).toFixed(1)},${H}`;
+      for (let i = a; i <= b; i++) d += `L${x(i).toFixed(1)},${y(i).toFixed(1)}`;
+      d += `L${x(b).toFixed(1)},${H}Z`;
+      const g = route.gradient.slice(a, b).reduce((s, v) => s + v, 0) / (b - a);
+      out.push({ d, fill: bandColor(g) });
+    }
+    return out;
+  }, [route]);
+  const px = at === undefined ? undefined : Math.min(1, Math.max(0, at / route.length)) * W;
+  return (
+    <svg
+      class={`route-profile ${cls ?? ''}`}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label="Elevation profile"
+    >
+      {paths.map((p, i) => (
+        <path key={i} d={p.d} fill={p.fill} stroke={p.fill} stroke-width="0.6" />
+      ))}
+      {px !== undefined && (
+        <>
+          <rect x="0" y="0" width={px} height={H} fill="#0b0d10" opacity="0.6" />
+          <line
+            x1={px}
+            x2={px}
+            y1="0"
+            y2={H}
+            stroke="#fff"
+            stroke-width="2"
+            vector-effect="non-scaling-stroke"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const MAP = 100;
+const PAD = 6;
+const MAX_POINTS = 400;
+
+/** The route as a line from its coordinates, north up, no tiles (FR-11.8). */
+export function RouteMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
+  const geo = useMemo(() => {
+    const lat0 = route.lat.reduce((a, b) => a + b, 0) / route.lat.length;
+    const lon0 = route.lon.reduce((a, b) => a + b, 0) / route.lon.length;
+    const cos = Math.cos((lat0 * Math.PI) / 180);
+    const raw = route.lat.map((la, i) => ({
+      x: ((route.lon[i] as number) - lon0) * cos,
+      y: -(la - lat0),
+    }));
+    const xs = raw.map((p) => p.x);
+    const ys = raw.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    const size = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY, 1e-9);
+    const scale = (MAP - 2 * PAD) / size;
+    const offX = (MAP - (Math.max(...xs) - minX) * scale) / 2;
+    const offY = (MAP - (Math.max(...ys) - minY) * scale) / 2;
+    const project = (lat: number, lon: number) => ({
+      x: offX + ((lon - lon0) * cos - minX) * scale,
+      y: offY + (-(lat - lat0) - minY) * scale,
+    });
+    const every = Math.max(1, Math.ceil(route.lat.length / MAX_POINTS));
+    const pts = route.lat.map((la, i) => project(la, route.lon[i] as number));
+    return { project, pts, every };
+  }, [route]);
+  const line = (pts: { x: number; y: number }[]) =>
+    pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const whole = useMemo(
+    () => line(geo.pts.filter((_, i) => i % geo.every === 0 || i === geo.pts.length - 1)),
+    [geo],
+  );
+  let ridden = '';
+  let dot: { x: number; y: number } | undefined;
+  if (at !== undefined) {
+    const d = Math.min(Math.max(at, 0), route.length);
+    const here = coordsAt(route, d);
+    dot = geo.project(here.lat, here.lon);
+    const upTo = Math.floor(d / route.step);
+    const done = geo.pts.slice(0, upTo + 1).filter((_, i) => i % geo.every === 0);
+    ridden = line([...done, dot]);
+  }
+  return (
+    <svg class={`route-map ${cls ?? ''}`} viewBox={`0 0 ${MAP} ${MAP}`} role="img" aria-label="Map">
+      <polyline
+        points={whole}
+        fill="none"
+        stroke="#4b5563"
+        stroke-width="2"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
+      {ridden && (
+        <polyline
+          points={ridden}
+          fill="none"
+          stroke="#4ade80"
+          stroke-width="3"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      )}
+      {dot && <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="#0b0d10" stroke-width="1" />}
+    </svg>
+  );
+}

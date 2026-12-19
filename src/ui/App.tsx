@@ -12,6 +12,9 @@ import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
+import { RouteCard } from './RouteCard';
+import { RoutePanel } from './RoutePanel';
+import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
 import { totalSeconds } from '../workout';
 
@@ -47,7 +50,9 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
   const [showWorkouts, setShowWorkouts] = useState(false);
+  const [showRoutes, setShowRoutes] = useState(false);
   const library = useMemo(() => new WorkoutLibrary(), []);
+  const routeLibrary = useMemo(() => new RouteLibrary(), []);
 
   const stop = () => {
     if (window.confirm('Stop and finish this ride?')) void c.stop();
@@ -156,6 +161,13 @@ export function App({ controller: c, mock, getMock }: Props) {
         >
           {c.workout ? `Workout: ${c.workout.resolved.name}` : 'Workout: none'}
         </button>
+        <button
+          onClick={() => setShowRoutes(true)}
+          disabled={active}
+          title={active ? 'Stop the ride to change the route' : 'Choose a route'}
+        >
+          {c.route ? `Route: ${c.route.name}` : 'Route: none'}
+        </button>
         <button onClick={() => setShowHistory(true)}>History</button>
         <button class="icon" aria-label="Settings" onClick={() => setShowSettings(true)}>
           ⚙
@@ -186,6 +198,7 @@ export function App({ controller: c, mock, getMock }: Props) {
             <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
           </div>
           <WorkoutCard c={c} />
+          <RouteCard c={c} />
         </div>
         <div class="tiles">
           <Tile
@@ -236,19 +249,19 @@ export function App({ controller: c, mock, getMock }: Props) {
       <section class="gradient">
         <button
           class="step"
-          aria-label="Gradient down"
+          aria-label={c.routeActive ? 'Difficulty down' : 'Gradient down'}
           disabled={c.ergActive}
           onClick={() => c.changeGradient(-1)}
         >
           −
         </button>
         <div>
-          <span class="label">Gradient </span>
-          <strong>{pct(live.gradient)}</strong>
+          <span class="label">{c.routeActive ? 'Difficulty' : 'Gradient'} </span>
+          <strong>{c.routeActive ? `${c.difficulty}%` : pct(live.gradient)}</strong>
         </div>
         <button
           class="step"
-          aria-label="Gradient up"
+          aria-label={c.routeActive ? 'Difficulty up' : 'Gradient up'}
           disabled={c.ergActive}
           onClick={() => c.changeGradient(1)}
         >
@@ -363,6 +376,28 @@ export function App({ controller: c, mock, getMock }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {c.routeMessage && (
+        <div class="overlay" role="dialog" aria-label="Route complete">
+          <div class="panel">
+            <h2>Route complete</h2>
+            <p>
+              {c.route?.name}, {c.route ? km(c.route.length) : ''} km. Recording continues with a 0
+              % gradient; the gradient keys work as before.
+            </p>
+            <div class="row">
+              <button onClick={stop}>Stop ride</button>
+              <button class="primary" onClick={() => c.dismissRouteMessage()}>
+                Keep riding
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showRoutes && (
+        <RoutePanel controller={c} library={routeLibrary} onClose={() => setShowRoutes(false)} />
       )}
 
       {showWorkouts && (

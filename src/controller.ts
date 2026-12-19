@@ -13,7 +13,18 @@ import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState, Stat } from './state';
 import type { RideStore } from './storage';
-import type { ConnectionStatus, Ride, RideWorkout, Settings } from './types';
+import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Settings } from './types';
+import {
+  baseGradient,
+  clampDifficulty,
+  coordsAt,
+  elevationAt,
+  DIFFICULTY_STEP,
+  routeFromFile,
+  toRouteFile,
+  type Route,
+} from './route';
+import { loadDifficulty, saveDifficulty } from './routeLibrary';
 import {
   expandWorkout,
   positionAt,
@@ -89,6 +100,14 @@ export class Controller {
   /** Where the workout is; undefined without a workout (FR-10.4) */
   position?: Position;
   workoutComplete = false;
+  /** Route for the next ride, or the one being ridden (FR-11.4) */
+  route?: Route;
+  /** Percent, 10 to 100 (FR-11.7) */
+  difficulty = loadDifficulty();
+  /** The summit is reached: the ride goes on as a free ride (FR-11.5) */
+  routeComplete = false;
+  /** Shows the "route complete" message */
+  routeMessage = false;
   ftpResult?: FtpResult;
   /** Shown when ERG steps run as gear-and-gradient steps (FR-10.8) */
   notice?: string;
@@ -113,7 +132,12 @@ export class Controller {
     this.state = new RideState(this.settings);
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
+    this.recorder.getPosition = (d) => {
+      const r = this.route;
+      return r && { altitude: elevationAt(r, d), ...coordsAt(r, d) };
+    };
     this.recorder.onChange = () => {
+      this.syncRoute();
       this.syncWorkout();
       this.emit();
     };
@@ -156,6 +180,10 @@ export class Controller {
 
   changeGradient(steps: number): void {
     if (this.calibration?.running || this.ergActive) return;
+    if (this.routeActive) {
+      this.changeDifficulty(steps);
+      return;
+    }
     const g = Math.round((this.state.gradient + steps * GRADIENT_STEP) / GRADIENT_STEP);
     this.state.gradient = Math.min(GRADIENT_MAX, Math.max(GRADIENT_MIN, g * GRADIENT_STEP));
     this.requestSend();
@@ -223,6 +251,69 @@ export class Controller {
     this.emit();
   }
 
+  // ---- climbs (FR-11) ----
+
+  /** A route steers the gradient: the keys change the difficulty instead (FR-11.7) */
+  get routeActive(): boolean {
+    return !!this.route && !this.routeComplete;
+  }
+
+  private get routeRunning(): boolean {
+    const s = this.recorder.status;
+    return !!this.route && !!this.recorder.ride?.route && (s === 'running' || s === 'paused');
+  }
+
+  /** Select or clear the route for the next ride. Not possible during a ride (FR-11.4). */
+  selectRoute(route?: Route): void {
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    if (this.workout) {
+      this.clearWorkout();
+      this.requestSend();
+    }
+    this.route = route;
+    this.routeComplete = false;
+    this.routeMessage = false;
+    this.emit();
+  }
+
+  changeDifficulty(steps: number): void {
+    const v = clampDifficulty(this.difficulty + steps * DIFFICULTY_STEP);
+    if (v === this.difficulty) return;
+    this.difficulty = v;
+    saveDifficulty(v);
+    const ride = this.recorder.ride;
+    if (ride?.route && this.routeRunning) {
+      ride.route.difficulty = v;
+      this.recorder.save();
+    }
+    this.emit(); // the gradient follows at the next second
+  }
+
+  dismissRouteMessage(): void {
+    this.routeMessage = false;
+    this.emit();
+  }
+
+  /** Once per second: the base gradient from the profile at the ride's distance (FR-11.6). */
+  private syncRoute(): void {
+    const r = this.route;
+    if (!r || !this.routeRunning || this.recorder.status !== 'running') return;
+    if (this.routeComplete) return;
+    const d = this.state.distance;
+    let g: number;
+    if (d >= r.length) {
+      this.routeComplete = true;
+      this.routeMessage = true;
+      g = 0;
+    } else {
+      g = baseGradient(r, d, this.difficulty);
+    }
+    if (g !== this.state.gradient) {
+      this.state.gradient = g;
+      this.requestSend();
+    }
+  }
+
   // ---- structured workouts (FR-10) ----
 
   get workoutRunning(): boolean {
@@ -254,6 +345,9 @@ export class Controller {
   /** Select or clear the workout for the next ride. Not possible during a ride (FR-10.3). */
   selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    this.route = undefined;
+    this.routeComplete = false;
+    this.routeMessage = false;
     this.workout = resolved && { resolved, values, steps: expandWorkout(resolved) };
     this.position = this.workout && positionAt(this.workout.steps, 0, []);
     this.workoutComplete = false;
@@ -379,7 +473,13 @@ export class Controller {
         skips: [],
       };
       this.position = undefined;
-      r.start(Date.now(), rideWorkout);
+      this.routeComplete = false;
+      this.routeMessage = false;
+      const rideRoute: RideRoute | undefined = this.route && {
+        file: toRouteFile(this.route),
+        difficulty: this.difficulty,
+      };
+      r.start(Date.now(), rideWorkout, rideRoute);
       keepScreenOn(true);
       this.requestSend();
     }
@@ -394,6 +494,9 @@ export class Controller {
       this.clearWorkout();
       this.requestSend(); // leave target-power mode
     }
+    this.route = undefined;
+    this.routeComplete = false;
+    this.routeMessage = false;
     if (ride) this.exportRide(ride);
     this.emit();
     return ride;
@@ -424,6 +527,21 @@ export class Controller {
         steps: expandWorkout(rw.resolved),
       };
       this.position = undefined;
+    }
+    const rr = this.recovered.route;
+    if (rr) {
+      // The route and difficulty come from the saved ride; the position follows from the distance (FR-11.11)
+      const parsed = routeFromFile(rr.file);
+      if (parsed.ok) {
+        this.route = parsed.value.route;
+        this.difficulty = clampDifficulty(rr.difficulty);
+        saveDifficulty(this.difficulty);
+        const last = this.recovered.samples.at(-1)?.distance ?? 0;
+        this.routeComplete = last >= this.route.length;
+        this.routeMessage = false;
+      } else {
+        this.error = `Route of the ride could not be restored: ${parsed.error}`;
+      }
     }
     this.recorder.resumeRecovered(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());

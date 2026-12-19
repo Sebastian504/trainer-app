@@ -1,6 +1,6 @@
 import type { RideState } from './state';
 import type { RideStore } from './storage';
-import type { Ride, RideWorkout, Sample, Settings } from './types';
+import type { Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
 
 export const SAVE_EVERY_S = 10;
 export const AUTO_PAUSE_S = 5;
@@ -19,6 +19,8 @@ export class Recorder {
   onChange?: () => void;
   /** Target power in effect right now, for the sample about to be recorded (FR-10.10) */
   getTarget?: () => number | undefined;
+  /** Altitude and position at a virtual distance, while a route is ridden (FR-11.9) */
+  getPosition?: (distance: number) => { altitude: number; lat: number; lon: number } | undefined;
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastTickAt = 0;
@@ -37,7 +39,7 @@ export class Recorder {
     return this.ride?.samples.length ?? 0;
   }
 
-  start(now = Date.now(), workout?: RideWorkout): void {
+  start(now = Date.now(), workout?: RideWorkout, route?: RideRoute): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.ride = {
       id: new Date(now).toISOString(),
@@ -46,6 +48,7 @@ export class Recorder {
       events: [{ t: now, type: 'start' }],
       status: 'running',
       ...(workout ? { workout } : {}),
+      ...(route ? { route } : {}),
     };
     this.begin(now);
   }
@@ -162,6 +165,8 @@ export class Recorder {
     };
     const target = this.getTarget?.();
     if (target !== undefined) sample.target = target;
+    const pos = ride.route ? this.getPosition?.(after.distance) : undefined;
+    if (pos) Object.assign(sample, pos);
     ride.samples.push(sample);
     this.state.addToStats(after);
 

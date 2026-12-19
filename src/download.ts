@@ -16,8 +16,8 @@ export function downloadFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>)
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function downloadText(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+export function downloadText(filename: string, text: string, mime = 'text/csv'): void {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;

@@ -2,16 +2,22 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { routesPlugin } from './build/routesPlugin';
 
 // The site is served from https://<user>.github.io/trainer-app/
 export default defineConfig({
   base: '/trainer-app/',
   plugins: [
     preact(),
+    routesPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       // The documentation pages are separate HTML files, not routes of the app
-      workbox: { navigateFallbackDenylist: [/\.html$/] },
+      // Built-in routes are cached with the page, so they work offline (FR-11.12)
+      workbox: {
+        navigateFallbackDenylist: [/\.html$/],
+        globPatterns: ['**/*.{js,css,html,svg,json}'],
+      },
       manifest: {
         name: 'Trainer App',
         short_name: 'Trainer',

@@ -104,6 +104,29 @@ function defined<T extends Record<string, unknown>>(o: T): T {
 const round = (v: number | undefined) => (v === undefined ? undefined : Math.round(v));
 const date = (ms: number) => new Date(ms);
 
+/** FIT positions: degrees times 2^31 / 180 */
+export function semicircles(deg: number | undefined): number | undefined {
+  return deg === undefined ? undefined : Math.round((deg * 2 ** 31) / 180);
+}
+
+/** Total ascent and descent of the altitudes in a run of samples, metres */
+export function climbOf(samples: Sample[]): { ascent: number; descent: number } | undefined {
+  let ascent = 0;
+  let descent = 0;
+  let prev: number | undefined;
+  let any = false;
+  for (const s of samples) {
+    if (s.altitude === undefined) continue;
+    any = true;
+    if (prev !== undefined) {
+      if (s.altitude > prev) ascent += s.altitude - prev;
+      else descent += prev - s.altitude;
+    }
+    prev = s.altitude;
+  }
+  return any ? { ascent, descent } : undefined;
+}
+
 function recordMesg(s: Sample) {
   return defined({
     timestamp: date(s.t),
@@ -112,6 +135,9 @@ function recordMesg(s: Sample) {
     heartRate: round(s.heartRate),
     enhancedSpeed: s.speed,
     distance: s.distance,
+    enhancedAltitude: s.altitude,
+    positionLat: semicircles(s.lat),
+    positionLong: semicircles(s.lon),
   });
 }
 
@@ -164,6 +190,10 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     softwareVersion: SOFTWARE_VERSION,
   });
 
+  const climb = ride.route ? climbOf(ride.samples) : undefined;
+  const climbFields = climb
+    ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
+    : {};
   const lapMesg = (lt: Totals, index: number) => ({
     ...summaryFields(lt),
     timestamp: date(lt.end),
@@ -172,6 +202,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     eventType: 'stop',
     sport: 'cycling',
     subSport: SUB_SPORT[settings.fitSubSport],
+    ...climbFields,
   });
   // One lap per executed workout step, else one lap for the whole ride
   const laps: Totals[] = [];
@@ -227,6 +258,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     subSport: SUB_SPORT[settings.fitSubSport],
     firstLapIndex: 0,
     numLaps: laps.length,
+    ...climbFields,
   });
   write(M.ACTIVITY, {
     timestamp: date(t.end),

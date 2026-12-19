@@ -1,3 +1,4 @@
+import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -23,6 +24,10 @@ export interface Sample {
   gradient: number;
   /** Target power in effect, if the workout step had one (FR-10.10) */
   target?: number;
+  /** Route: altitude (m) and position at the ride's distance (FR-11.9) */
+  altitude?: number;
+  lat?: number;
+  lon?: number;
 }
 
 export type GearingMode = 'A' | 'B';
@@ -77,6 +82,13 @@ export interface RideWorkout {
   skips: number[];
 }
 
+/** A route ridden, kept with the ride so it can be recovered and exported alone (FR-11.9) */
+export interface RideRoute {
+  file: RouteFile;
+  /** Percent, in force now */
+  difficulty: number;
+}
+
 export interface Ride {
   id: string;
   startedAt: number;
@@ -86,4 +98,5 @@ export interface Ride {
   status: 'running' | 'paused' | 'stopped';
   endedAt?: number;
   workout?: RideWorkout;
+  route?: RideRoute;
 }

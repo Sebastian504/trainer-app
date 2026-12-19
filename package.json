@@ -23,6 +23,8 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@preact/preset-vite": "^2.10.6",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
     "@types/web-bluetooth": "^0.0.22",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

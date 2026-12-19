@@ -1,0 +1,246 @@
+import { Decoder, Stream } from '@garmin/fitsdk';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MockTrainer } from '../src/ble/mock';
+import { Controller } from '../src/controller';
+import { buildFit } from '../src/fit';
+import { routeFromFile, type Route } from '../src/route';
+import { MemoryStore } from '../src/storage';
+import { DEFAULT_SETTINGS } from '../src/types';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-19T10:00:00Z'));
+  localStorage.clear();
+});
+afterEach(() => vi.useRealTimers());
+
+const M_PER_DEG = (Math.PI / 180) * 6_371_008.8;
+
+/** 1 km north: 500 m at 4 %, then 500 m at 8 % */
+function makeRoute(): Route {
+  const n = 40;
+  const elevation = [1000];
+  for (let i = 1; i <= n; i++) {
+    elevation.push((elevation[i - 1] as number) + 25 * (i <= 20 ? 0.04 : 0.08));
+  }
+  const r = routeFromFile({
+    format: 'trainer-app-route',
+    version: 1,
+    name: 'Test climb',
+    step: 25,
+    elevation: elevation.map((e) => Math.round(e * 10) / 10),
+    lat: elevation.map((_, i) => Math.round((47 + (i * 25) / M_PER_DEG) * 1e5) / 1e5),
+    lon: elevation.map(() => 8),
+  });
+  if (!r.ok) throw new Error(r.error);
+  return r.value.route;
+}
+
+async function rig(
+  store = new MemoryStore(),
+  trainer = new MockTrainer({ cadence: 90, inclinationRange: { minPct: -10, maxPct: 20 } }),
+) {
+  const c = new Controller({
+    settings: { ...DEFAULT_SETTINGS },
+    store,
+    createTrainer: async () => trainer,
+    createStrap: async () => {
+      throw new Error('no strap');
+    },
+  });
+  await c.connect('trainer');
+  await vi.advanceTimersByTimeAsync(300);
+  return { c, trainer, store };
+}
+const run = (s: number) => vi.advanceTimersByTimeAsync(s * 1000);
+/** Ride until the distance reaches d metres */
+async function ride(c: Controller, d: number, maxS = 600) {
+  for (let i = 0; i < maxS && c.state.distance < d; i++) await run(1);
+}
+
+describe('a route against the mock trainer', () => {
+  it('sets the gradient from the profile as the distance grows', async () => {
+    const { c } = await rig();
+    const route = makeRoute();
+    c.selectRoute(route);
+    c.toggleRecording();
+    await run(2);
+    expect(c.state.gradient).toBeCloseTo(0.04, 3);
+    const before = c.state.distance;
+    await ride(c, 700);
+    expect(c.state.distance).toBeGreaterThan(before);
+    expect(c.state.gradient).toBeCloseTo(0.08, 2);
+    // samples carry altitude and position
+    const s = c.recorder.ride!.samples.at(-1)!;
+    expect(s.altitude).toBeGreaterThan(1000);
+    expect(s.lat).toBeGreaterThan(47);
+    expect(s.lon).toBe(8);
+    expect(c.recorder.ride!.route?.file.name).toBe('Test climb');
+    c.dispose();
+  });
+
+  it('sends the scaled gradient to the trainer, at most 4 times a second', async () => {
+    const { c, trainer } = await rig();
+    c.state.gear = 12;
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(3);
+    const full = trainer.lastSim.gradient;
+    expect(full).toBeGreaterThan(0);
+    c.changeGradient(-10); // difficulty 100 → 50
+    expect(c.difficulty).toBe(50);
+    await run(2);
+    expect(c.state.gradient).toBeCloseTo(0.02, 3);
+    expect(trainer.lastSim.gradient).toBeLessThan(full);
+    expect(trainer.commandLog.length).toBeLessThan(4 * 5 + 5);
+    c.dispose();
+  });
+
+  it('turns the gradient keys into difficulty keys, within 10 to 100', async () => {
+    const { c } = await rig();
+    c.selectRoute(makeRoute());
+    expect(c.difficulty).toBe(100);
+    c.changeGradient(1);
+    expect(c.difficulty).toBe(100);
+    c.changeGradient(-1);
+    expect(c.difficulty).toBe(95);
+    c.changeGradient(-100);
+    expect(c.difficulty).toBe(10);
+    expect(JSON.parse(localStorage.getItem('trainer-app.difficulty')!)).toBe(10);
+    expect(c.state.gradient).toBe(0); // the keys never touched the gradient
+    c.dispose();
+  });
+
+  it('limits the gradient to the trainer range and shows it', async () => {
+    const trainer = new MockTrainer({ cadence: 90, inclinationRange: { minPct: -1, maxPct: 2 } });
+    const { c } = await rig(new MemoryStore(), trainer);
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(3);
+    expect(trainer.lastSim.gradient).toBeLessThanOrEqual(200);
+    expect(c.limited).toBe(true);
+    c.dispose();
+  });
+
+  it('stops the marker while paused', async () => {
+    const { c } = await rig();
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(5);
+    c.toggleRecording();
+    const d = c.state.distance;
+    await run(60);
+    expect(c.state.distance).toBe(d);
+    c.dispose();
+  });
+
+  it('completes at the end: 0 %, gradient keys work again, recording goes on', async () => {
+    const { c } = await rig();
+    const route = makeRoute();
+    c.selectRoute(route);
+    c.toggleRecording();
+    await ride(c, route.length + 1);
+    await run(2);
+    expect(c.routeComplete).toBe(true);
+    expect(c.routeMessage).toBe(true);
+    expect(c.state.gradient).toBe(0);
+    c.changeGradient(2);
+    expect(c.state.gradient).toBeCloseTo(0.01, 5);
+    expect(c.difficulty).toBe(100);
+    await run(3);
+    expect(c.state.gradient).toBeCloseTo(0.01, 5); // the route no longer steers
+    expect(c.recorder.status).toBe('running');
+    const s = c.recorder.ride!.samples.at(-1)!;
+    expect(s.altitude).toBeCloseTo(route.elevation.at(-1)!, 5);
+    c.dispose();
+  });
+
+  it('is one choice with a workout, and cannot change during a ride', async () => {
+    const { c } = await rig();
+    const route = makeRoute();
+    c.selectRoute(route);
+    c.selectWorkout(undefined);
+    expect(c.route).toBeUndefined();
+    c.selectRoute(route);
+    c.toggleRecording();
+    c.selectRoute(undefined);
+    expect(c.route).toBe(route);
+    await run(1);
+    c.skip(); // not offered: nothing happens
+    expect(c.recorder.ride?.workout).toBeUndefined();
+    c.dispose();
+  });
+
+  it('keeps the gradient unchanged for a free ride', async () => {
+    const { c } = await rig();
+    c.toggleRecording();
+    await run(3);
+    c.changeGradient(2);
+    expect(c.state.gradient).toBeCloseTo(0.01, 5);
+    expect(c.recorder.ride!.samples.at(-1)!.altitude).toBeUndefined();
+    c.dispose();
+  });
+
+  it('sends the current gradient again after a dropped connection', async () => {
+    const { c, trainer } = await rig();
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(3);
+    const n = trainer.commandLog.length;
+    trainer.dropConnection();
+    await run(10); // the app reconnects on its own
+    expect(c.status.trainer).toBe('connected');
+    expect(trainer.commandLog.length).toBeGreaterThan(n);
+    expect(trainer.lastSim.gradient).toBeGreaterThan(0);
+    c.dispose();
+  });
+
+  it('recovers the route, difficulty and gradient after a reload', async () => {
+    const store = new MemoryStore();
+    const a = await rig(store);
+    a.c.selectRoute(makeRoute());
+    a.c.toggleRecording();
+    a.c.changeGradient(-4); // 80 %
+    await ride(a.c, 600);
+    await a.c.recorder.flush();
+    a.c.dispose();
+    localStorage.clear();
+
+    const trainer = new MockTrainer({ cadence: 90 });
+    const b = await rig(store, trainer);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(b.c.recovered?.route?.difficulty).toBe(80);
+    b.c.resumeRecovered();
+    await run(1);
+    expect(b.c.route?.name).toBe('Test climb');
+    expect(b.c.difficulty).toBe(80);
+    expect(b.c.state.distance).toBeGreaterThan(400); // from the last save, at most 10 s old
+    expect(b.c.state.gradient).toBeCloseTo(0.08 * 0.8, 2);
+    expect(trainer.lastSim.gradient).toBeGreaterThan(0);
+    b.c.dispose();
+  });
+
+  it('exports altitude, position, ascent and descent in one lap', async () => {
+    const { c } = await rig();
+    const route = makeRoute();
+    c.selectRoute(route);
+    c.toggleRecording();
+    await ride(c, route.length + 1);
+    await run(3);
+    const r = (await c.stop())!;
+    const { messages, errors } = new Decoder(
+      Stream.fromByteArray(Array.from(buildFit(r, { fitSubSport: 'indoor_cycling' }))),
+    ).read();
+    expect(errors).toEqual([]);
+    const recs = messages.recordMesgs!;
+    const last = recs.at(-1)!;
+    expect(last.enhancedAltitude).toBeCloseTo(route.elevation.at(-1)!, 0);
+    expect(last.positionLat).toBeCloseTo(((47 + route.length / M_PER_DEG) * 2 ** 31) / 180, -2);
+    expect(last.positionLong).toBe(Math.round((8 * 2 ** 31) / 180));
+    expect(messages.lapMesgs).toHaveLength(1);
+    expect(messages.lapMesgs![0]!.totalAscent).toBeGreaterThan(55);
+    expect(messages.sessionMesgs![0]!.totalAscent).toBe(messages.lapMesgs![0]!.totalAscent);
+    expect(messages.sessionMesgs![0]!.totalDescent).toBe(0);
+    c.dispose();
+  });
+});
