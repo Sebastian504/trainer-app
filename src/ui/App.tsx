@@ -18,6 +18,8 @@ import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
 import { totalSeconds } from '../workout';
 
+const FOCUS_KEY = 'trainer-app.focus';
+
 interface Props {
   controller: Controller;
   mock: boolean;
@@ -51,6 +53,12 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showCal, setShowCal] = useState(false);
   const [showWorkouts, setShowWorkouts] = useState(false);
   const [showRoutes, setShowRoutes] = useState(false);
+  const [climbFocus, setClimbFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === 'climb');
+  const toggleFocus = () =>
+    setClimbFocus((v) => {
+      localStorage.setItem(FOCUS_KEY, v ? 'ride' : 'climb');
+      return !v;
+    });
   const library = useMemo(() => new WorkoutLibrary(), []);
   const routeLibrary = useMemo(() => new RouteLibrary(), []);
 
@@ -71,6 +79,8 @@ export function App({ controller: c, mock, getMock }: Props) {
         ' ': () => c.toggleRecording(),
         n: () => c.skip(),
         N: () => c.skip(),
+        v: () => c.route && toggleFocus(),
+        V: () => c.route && toggleFocus(),
         d: () => setShowDebug((v) => !v),
         D: () => setShowDebug((v) => !v),
       };
@@ -154,6 +164,36 @@ export function App({ controller: c, mock, getMock }: Props) {
           {c.settings.chainring}×{c.settings.cog}
         </button>
         <span class="spacer" />
+        <div class="controls">
+          <button
+            class="icon primary"
+            aria-label={startLabel}
+            title={`${startLabel} (space)`}
+            onClick={() => c.toggleRecording()}
+          >
+            {rec.status === 'running' ? '⏸' : '▶'}
+          </button>
+          {c.workout && (
+            <button
+              class="icon"
+              aria-label="Skip step"
+              title="Skip step (N)"
+              onClick={() => c.skip()}
+              disabled={!c.currentStep}
+            >
+              ⏭
+            </button>
+          )}
+          <button
+            class="icon"
+            aria-label="Stop"
+            title="Stop ride"
+            onClick={stop}
+            disabled={!active}
+          >
+            ⏹
+          </button>
+        </div>
         <button
           onClick={() => setShowWorkouts(true)}
           disabled={active}
@@ -161,6 +201,15 @@ export function App({ controller: c, mock, getMock }: Props) {
         >
           {c.workout ? `Workout: ${c.workout.resolved.name}` : 'Workout: none'}
         </button>
+        {c.route && (
+          <button
+            onClick={toggleFocus}
+            title="Switch between ride values and the climb view (V)"
+            aria-pressed={climbFocus}
+          >
+            {climbFocus ? 'Show ride' : 'Show climb'}
+          </button>
+        )}
         <button
           onClick={() => setShowRoutes(true)}
           disabled={active}
@@ -188,18 +237,13 @@ export function App({ controller: c, mock, getMock }: Props) {
         </p>
       )}
 
-      <section class="centre">
-        <div class="left">
-          <div class="gear">
-            <div class="label">Gear</div>
-            <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
-              {c.ergActive ? 'ERG' : live.gear}
-            </div>
-            <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
+      <section class={`centre${c.route && climbFocus ? ' climb' : ''}`}>
+        {(c.workout || c.route) && (
+          <div class="left">
+            <WorkoutCard c={c} />
+            <RouteCard c={c} />
           </div>
-          <WorkoutCard c={c} />
-          <RouteCard c={c} />
-        </div>
+        )}
         <div class="tiles">
           <Tile
             label="Power W"
@@ -213,6 +257,7 @@ export function App({ controller: c, mock, getMock }: Props) {
             big
           />
           <Tile
+            opt
             label="3 s power W"
             value={num(live.power3s)}
             graph={graph([{ get: power3s, cls: 'main', fill: true }], SCALE_RULES.power, [
@@ -237,7 +282,7 @@ export function App({ controller: c, mock, getMock }: Props) {
             value={kmh(live.speed)}
             graph={graph([{ get: speedKmh, cls: 'main', fill: true }], SCALE_RULES.speed)}
           />
-          <Tile label="Distance km" value={km(live.distance)} />
+          <Tile opt label="Distance km" value={km(live.distance)} />
           <Tile
             label="Time"
             value={clock(rec.timerSeconds)}
@@ -273,18 +318,12 @@ export function App({ controller: c, mock, getMock }: Props) {
         <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1 || c.ergActive}>
           ◀ Easier
         </button>
-        <div class="centre-buttons">
-          <button class="primary" onClick={() => c.toggleRecording()}>
-            {startLabel}
-          </button>
-          {c.workout && (
-            <button onClick={() => c.skip()} disabled={!c.currentStep} title="Skip step (N)">
-              Skip
-            </button>
-          )}
-          <button onClick={stop} disabled={!active}>
-            Stop
-          </button>
+        <div class="gear">
+          <div class="label">Gear</div>
+          <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
+            {c.ergActive ? 'ERG' : live.gear}
+          </div>
+          <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
         </div>
         <button
           class="shift"
@@ -445,10 +484,12 @@ function Tile(props: {
   value: string;
   sub?: string;
   big?: boolean;
+  /** Left out in the climb view */
+  opt?: boolean;
   graph?: ComponentChildren;
 }) {
   return (
-    <div class={`tile${props.big ? ' big' : ''}`}>
+    <div class={`tile${props.big ? ' big' : ''}${props.opt ? ' opt' : ''}`}>
       {props.graph}
       <div class="label">{props.label}</div>
       <div class="value">{props.value}</div>

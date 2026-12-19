@@ -19,33 +19,35 @@ export function RouteCard({ c }: { c: Controller }) {
         </span>
       </div>
       <RouteProfile route={r} at={started ? d : undefined} />
-      <RouteMap route={r} at={started ? d : undefined} />
-      <dl class="rnums">
-        <div>
-          <dt>Ridden</dt>
-          <dd>{km(d)} km</dd>
-        </div>
-        <div>
-          <dt>Remaining</dt>
-          <dd>{km(r.length - d)} km</dd>
-        </div>
-        <div>
-          <dt>Ascent left</dt>
-          <dd>{Math.round(ascentRemaining(r, d))} m</dd>
-        </div>
-        <div>
-          <dt>Elevation</dt>
-          <dd>{Math.round(elevationAt(r, d))} m</dd>
-        </div>
-        <div>
-          <dt>Gradient</dt>
-          <dd>{pct(c.state.gradient)}</dd>
-        </div>
-        <div>
-          <dt>Difficulty</dt>
-          <dd>{c.difficulty}%</dd>
-        </div>
-      </dl>
+      <div class="rrow">
+        <RouteMap route={r} at={started ? d : undefined} />
+        <dl class="rnums">
+          <div class="grad">
+            <dt>Gradient</dt>
+            <dd>{pct(c.state.gradient)}</dd>
+          </div>
+          <div>
+            <dt>Difficulty</dt>
+            <dd>{c.difficulty}%</dd>
+          </div>
+          <div>
+            <dt>Ridden</dt>
+            <dd>{km(d)} km</dd>
+          </div>
+          <div>
+            <dt>Remaining</dt>
+            <dd>{km(r.length - d)} km</dd>
+          </div>
+          <div>
+            <dt>Ascent left</dt>
+            <dd>{Math.round(ascentRemaining(r, d))} m</dd>
+          </div>
+          <div>
+            <dt>Elevation</dt>
+            <dd>{Math.round(elevationAt(r, d))} m</dd>
+          </div>
+        </dl>
+      </div>
     </div>
   );
 }

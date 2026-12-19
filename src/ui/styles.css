@@ -118,22 +118,24 @@ button.primary {
   min-height: 0;
 }
 .gear {
-  flex: 0 0 34%;
+  flex: 0 0 auto;
+  min-width: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--panel);
   border-radius: 16px;
+  padding: 2px 16px;
 }
 .gear-num {
-  font-size: clamp(96px, 22vw, 220px);
+  font-size: clamp(44px, 8vh, 72px);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .ratio {
-  font-size: 32px;
+  font-size: 18px;
   color: var(--accent);
 }
 .tiles {
@@ -235,17 +237,6 @@ button.primary {
   min-width: 64px;
   font-size: 28px;
 }
-.centre-buttons {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.centre-buttons button {
-  min-width: 140px;
-  flex: 1;
-}
-
 .overlay {
   position: fixed;
   z-index: 10;
@@ -325,7 +316,6 @@ button.primary {
   .centre {
     flex-direction: column;
   }
-  .gear,
   .left {
     flex: 0 0 auto;
   }
@@ -387,19 +377,6 @@ button.primary {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-.left .gear {
-  flex: 1 1 0;
-  min-height: 120px;
-  overflow: hidden;
-}
-/* with a workout the card shares the column, so the gear number is smaller */
-.left .gear {
-  container-type: size;
-}
-/* sized from the box itself, so a tall route or workout card cannot make it overflow */
-.left .gear-num {
-  font-size: clamp(32px, min(38cqw, 45cqh), 200px);
 }
 .gear-num.erg {
   color: var(--accent);
@@ -525,14 +502,26 @@ button.primary {
 /* Climbs (FR-11.8) */
 .route-profile {
   width: 100%;
-  height: clamp(40px, 11vh, 80px);
+  flex: 1 1 0;
+  min-height: clamp(50px, 14vh, 110px);
   display: block;
   background: var(--bg);
   border-radius: 8px;
 }
+.rcard {
+  flex: 1;
+  min-height: 0;
+}
+.rrow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-height: 0;
+}
 .route-map {
-  width: 100%;
-  height: clamp(70px, 20vh, 150px);
+  flex: 0 0 auto;
+  height: clamp(126px, 31vh, 240px);
+  aspect-ratio: 1;
   display: block;
   background: var(--bg);
   border-radius: 8px;
@@ -552,10 +541,18 @@ button.primary {
   height: 120px;
 }
 .rnums {
+  flex: 0 1 auto;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px 8px;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: start;
+  align-content: space-around;
+  gap: 4px 20px;
   margin: 0;
+}
+.rnums .grad dd {
+  font-size: clamp(28px, 5.8vh, 50px);
+  color: var(--accent);
 }
 .rnums div {
   min-width: 0;
@@ -568,6 +565,55 @@ button.primary {
 }
 .rnums dd {
   margin: 0;
+  font-size: clamp(20px, 4.2vh, 36px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+.controls .icon {
+  width: 56px;
+}
+
+/* Climb view (FR-11.8): the route takes most of the screen, the ride values shrink */
+.climb .left {
+  flex: 1 1 0;
+}
+.climb .rcard {
+  flex: 1;
+  min-height: 0;
+}
+.climb .route-profile {
+  min-height: 60px;
+}
+.climb .rrow {
+  flex: 1.6 1 0;
+}
+.climb .route-map {
+  height: 100%;
+}
+.climb .rnums dd {
+  font-size: clamp(24px, 5.5vh, 48px);
+}
+.climb .rnums .grad dd {
+  font-size: clamp(36px, 8vh, 72px);
+}
+.climb .tiles {
+  flex: 0 0 clamp(150px, 22vw, 260px);
+  grid-template-columns: 1fr;
+}
+.climb .tile.big {
+  grid-column: auto;
+}
+.climb .tile.opt,
+.climb .tile .graph,
+.climb .tile .sub {
+  display: none;
+}
+.climb .tile .value,
+.climb .tile.big .value {
+  font-size: clamp(28px, 6vh, 56px);
 }
