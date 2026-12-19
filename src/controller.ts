@@ -16,6 +16,7 @@ import type { RideStore } from './storage';
 import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Settings } from './types';
 import {
   baseGradient,
+  nextClimbStart,
   clampDifficulty,
   coordsAt,
   elevationAt,
@@ -132,8 +133,9 @@ export class Controller {
     this.state = new RideState(this.settings);
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
-    this.recorder.getPosition = (d) => {
+    this.recorder.getPosition = () => {
       const r = this.route;
+      const d = this.routePosition;
       return r && { altitude: elevationAt(r, d), ...coordsAt(r, d) };
     };
     this.recorder.onChange = () => {
@@ -294,12 +296,42 @@ export class Controller {
     this.emit();
   }
 
+  /** Where the rider is on the route: the ridden distance plus what a skip jumped over */
+  get routePosition(): number {
+    return this.state.distance + (this.recorder.ride?.route?.skipped ?? 0);
+  }
+
+  /** A climb lies ahead and the rider is not on one: skip does something */
+  get canSkipRoute(): boolean {
+    const r = this.route;
+    return (
+      !!r &&
+      this.routeRunning &&
+      !this.routeComplete &&
+      nextClimbStart(r, this.routePosition) !== undefined
+    );
+  }
+
+  /** Jump to the next climb. Nothing is recorded for the gap: the ride's distance stays continuous. */
+  private skipRoute(): void {
+    const r = this.route;
+    const rr = this.recorder.ride?.route;
+    if (!r || !rr || !this.routeRunning || this.routeComplete) return;
+    const here = this.routePosition;
+    const to = nextClimbStart(r, here);
+    if (to === undefined) return;
+    rr.skipped = (rr.skipped ?? 0) + (to - here);
+    this.recorder.save();
+    if (this.recorder.status === 'running') this.syncRoute();
+    this.emit();
+  }
+
   /** Once per second: the base gradient from the profile at the ride's distance (FR-11.6). */
   private syncRoute(): void {
     const r = this.route;
     if (!r || !this.routeRunning || this.recorder.status !== 'running') return;
     if (this.routeComplete) return;
-    const d = this.state.distance;
+    const d = this.routePosition;
     let g: number;
     if (d >= r.length) {
       this.routeComplete = true;
@@ -357,6 +389,7 @@ export class Controller {
 
   /** Ends the current step and starts the next at once (FR-10.5). */
   skip(): void {
+    if (this.routeRunning) return this.skipRoute();
     const ride = this.recorder.ride;
     if (!this.currentStep || !ride?.workout) return;
     ride.workout.skips.push(this.recorder.timerSeconds);
@@ -536,7 +569,7 @@ export class Controller {
         this.route = parsed.value.route;
         this.difficulty = clampDifficulty(rr.difficulty);
         saveDifficulty(this.difficulty);
-        const last = this.recovered.samples.at(-1)?.distance ?? 0;
+        const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
       } else {

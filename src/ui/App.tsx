@@ -16,13 +16,18 @@ import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
 import { StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
+import { KeysInfo } from './KeysInfo';
 import { Menu } from './Menu';
+import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
 import { markOnboarded, needsOnboarding } from '../settings';
 import { RouteLibrary } from '../routeLibrary';
 import { WorkoutLibrary } from '../workoutLibrary';
 import { totalSeconds } from '../workout';
 
+/** Power above this for this long, with no ride on, opens the Start dialog */
+const AUTO_PROMPT_W = 80;
+const AUTO_PROMPT_MS = 10_000;
 const FOCUS_KEY = 'trainer-app.focus';
 
 interface Props {
@@ -57,6 +62,7 @@ export function App({ controller: c, mock, getMock }: Props) {
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
+  const [showKeys, setShowKeys] = useState(false);
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
@@ -76,6 +82,27 @@ export function App({ controller: c, mock, getMock }: Props) {
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
     else setStartStep('choose');
   };
+  // Pedalling hard with no ride on: the rider is probably about to start, so ask what to ride.
+  // Only once per launch, so a cool-down after Stop does not bring it back.
+  const prompted = useRef(false);
+  const above = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const idle = c.recorder.status === 'idle';
+      const power = c.state.snapshot().power ?? 0;
+      if (prompted.current || !idle || c.status.trainer !== 'connected' || power <= AUTO_PROMPT_W) {
+        above.current = undefined;
+        return;
+      }
+      above.current ??= Date.now();
+      if (Date.now() - above.current < AUTO_PROMPT_MS) return;
+      above.current = undefined;
+      if (startOpen.current || document.querySelector('.overlay')) return; // already asking something
+      prompted.current = true;
+      setStartStep('choose');
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [c]);
   const startRide = () => {
     setStartStep(undefined);
     c.toggleRecording();
@@ -125,9 +152,8 @@ export function App({ controller: c, mock, getMock }: Props) {
     );
   };
 
-  const stop = () => {
-    if (window.confirm('Stop and finish this ride?')) void c.stop();
-  };
+  const [confirmStop, setConfirmStop] = useState(false);
+  const stop = () => setConfirmStop(true);
 
   const playRef = useRef(play);
   playRef.current = play;
@@ -136,6 +162,7 @@ export function App({ controller: c, mock, getMock }: Props) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('.overlay')) return; // a dialog is open: keys belong to it
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
       const act: Record<string, () => void> = {
         ArrowRight: () => c.shift(1),
@@ -232,13 +259,13 @@ export function App({ controller: c, mock, getMock }: Props) {
             <span aria-hidden="true">{rec.status === 'running' ? '⏸' : '▶'}</span>
             <span class="lbl">{startLabel}</span>
           </button>
-          {c.workout && (
+          {(c.workout || c.route) && (
             <button
               class="icon"
-              aria-label="Skip step"
-              title="Skip step (N)"
+              aria-label={c.route ? 'Skip to the next climb' : 'Skip step'}
+              title={c.route ? 'Skip to the next climb (N)' : 'Skip step (N)'}
               onClick={() => c.skip()}
-              disabled={!c.currentStep}
+              disabled={c.route ? !c.canSkipRoute : !c.currentStep}
             >
               <span aria-hidden="true">⏭</span>
               <span class="lbl">Skip</span>
@@ -266,7 +293,12 @@ export function App({ controller: c, mock, getMock }: Props) {
           items={[
             { label: 'Settings', onSelect: () => setShowSettings(true) },
             { label: 'History', onSelect: () => setShowHistory(true) },
+            { label: 'Controls', onSelect: () => setShowKeys(true) },
             { label: 'Calibration ride…', onSelect: () => setShowCal(true) },
+            {
+              label: showDebug ? 'Hide debug drawer' : 'Debug drawer',
+              onSelect: () => setShowDebug((v) => !v),
+            },
             {
               label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
               onSelect: toggleFullscreen,
@@ -359,6 +391,20 @@ export function App({ controller: c, mock, getMock }: Props) {
           />
         </div>
       </section>
+
+      {confirmStop && (
+        <ConfirmDialog
+          title="Stop and finish this ride?"
+          message="The ride is saved to your history and can be exported."
+          confirmLabel="Stop ride"
+          danger
+          onConfirm={() => {
+            setConfirmStop(false);
+            void c.stop();
+          }}
+          onCancel={() => setConfirmStop(false)}
+        />
+      )}
 
       <footer class="bottombar">
         <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1 || c.ergActive}>
@@ -517,13 +563,17 @@ export function App({ controller: c, mock, getMock }: Props) {
             c.updateSettings(s);
             markOnboarded();
             setShowOnboarding(false);
+            setShowKeys(true);
           }}
           onSkip={() => {
             markOnboarded();
             setShowOnboarding(false);
+            setShowKeys(true);
           }}
         />
       )}
+
+      {showKeys && <KeysInfo onClose={() => setShowKeys(false)} />}
 
       {snack && (
         <div class="snack" role="status" onClick={() => setSnack(undefined)}>

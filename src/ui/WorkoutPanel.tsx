@@ -9,6 +9,7 @@ import {
   type ParamValues,
 } from '../workout';
 import type { LibraryEntry, WorkoutLibrary } from '../workoutLibrary';
+import { ConfirmDialog } from './ConfirmDialog';
 import { clock } from './format';
 import { WorkoutGraph } from './WorkoutGraph';
 
@@ -26,6 +27,7 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected }: Pr
   const [entries, setEntries] = useState(() => library.list());
   const [previewId, setPreviewId] = useState<string>();
   const [chosen, setChosen] = useState<LibraryEntry>();
+  const [deleting, setDeleting] = useState<LibraryEntry>();
   const [text, setText] = useState('');
   const [importError, setImportError] = useState<string>();
 
@@ -72,87 +74,92 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected }: Pr
   }
 
   return (
-    <div class="overlay" role="dialog" aria-label="Workouts">
-      <div class="panel wide">
-        <h2>Workout</h2>
-        {entries.map((e) => {
-          const plan = planWorkout(e.def, defaultValues(e.def));
-          const open = previewId === e.id;
-          return (
-            <div class="wo-entry" key={e.id}>
-              <div class="row history-row">
-                <span>
-                  <strong>{e.def.name}</strong>
-                  {e.builtIn ? '' : ' (yours)'}
-                  {plan.ok && (
-                    <span class="hint">
-                      {' '}
-                      · {clock(totalSeconds(plan.value))} with default values
-                    </span>
-                  )}
-                  {e.def.description && <span class="hint"> — {e.def.description}</span>}
-                </span>
-                <span class="row">
-                  <button onClick={() => setPreviewId(open ? undefined : e.id)}>
-                    {open ? 'Hide' : 'Preview'}
-                  </button>
-                  {!e.builtIn && (
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete "${e.def.name}"?`)) {
-                          library.remove(e.id);
-                          refresh();
-                        }
-                      }}
-                    >
-                      Delete
+    <>
+      <div class="overlay" role="dialog" aria-label="Workouts">
+        <div class="panel wide">
+          <h2>Workout</h2>
+          {entries.map((e) => {
+            const plan = planWorkout(e.def, defaultValues(e.def));
+            const open = previewId === e.id;
+            return (
+              <div class="wo-entry" key={e.id}>
+                <div class="row history-row">
+                  <span>
+                    <strong>{e.def.name}</strong>
+                    {e.builtIn ? '' : ' (yours)'}
+                    {plan.ok && (
+                      <span class="hint">
+                        {' '}
+                        · {clock(totalSeconds(plan.value))} with default values
+                      </span>
+                    )}
+                    {e.def.description && <span class="hint"> — {e.def.description}</span>}
+                  </span>
+                  <span class="row">
+                    <button onClick={() => setPreviewId(open ? undefined : e.id)}>
+                      {open ? 'Hide' : 'Preview'}
                     </button>
-                  )}
-                  <button class="primary" onClick={() => choose(e)}>
-                    Select
-                  </button>
-                </span>
+                    {!e.builtIn && <button onClick={() => setDeleting(e)}>Delete</button>}
+                    <button class="primary" onClick={() => choose(e)}>
+                      Select
+                    </button>
+                  </span>
+                </div>
+                {open && plan.ok && <WorkoutGraph steps={plan.value} class="preview" />}
               </div>
-              {open && plan.ok && <WorkoutGraph steps={plan.value} class="preview" />}
-            </div>
-          );
-        })}
-        <details>
-          <summary>Add your own workout</summary>
-          <p class="hint">
-            Paste the JSON of a workout, or choose a file.{' '}
-            <a
-              href={`${import.meta.env.BASE_URL}workout-format.html`}
-              target="_blank"
-              rel="noopener"
-            >
-              Workout file format
-            </a>
-          </p>
-          <textarea
-            rows={6}
-            value={text}
-            onInput={(e) => setText(e.currentTarget.value)}
-            aria-label="Workout JSON"
-            spellcheck={false}
-          />
-          {importError && (
-            <p class="error" role="alert">
-              {importError}
+            );
+          })}
+          <details>
+            <summary>Add your own workout</summary>
+            <p class="hint">
+              Paste the JSON of a workout, or choose a file.{' '}
+              <a
+                href={`${import.meta.env.BASE_URL}workout-format.html`}
+                target="_blank"
+                rel="noopener"
+              >
+                Workout file format
+              </a>
             </p>
-          )}
+            <textarea
+              rows={6}
+              value={text}
+              onInput={(e) => setText(e.currentTarget.value)}
+              aria-label="Workout JSON"
+              spellcheck={false}
+            />
+            {importError && (
+              <p class="error" role="alert">
+                {importError}
+              </p>
+            )}
+            <div class="row">
+              <input type="file" accept=".json,application/json" onChange={onFile} />
+              <button disabled={!text.trim()} onClick={() => add(text)}>
+                Add
+              </button>
+            </div>
+          </details>
           <div class="row">
-            <input type="file" accept=".json,application/json" onChange={onFile} />
-            <button disabled={!text.trim()} onClick={() => add(text)}>
-              Add
-            </button>
+            <button onClick={onClose}>Back</button>
           </div>
-        </details>
-        <div class="row">
-          <button onClick={onClose}>Back</button>
         </div>
       </div>
-    </div>
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete "${deleting.def.name}"?`}
+          message="This workout is removed from this device. Export it first to keep a copy."
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => {
+            library.remove(deleting.id);
+            refresh();
+            setDeleting(undefined);
+          }}
+          onCancel={() => setDeleting(undefined)}
+        />
+      )}
+    </>
   );
 }
 

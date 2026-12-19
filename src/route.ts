@@ -357,6 +357,25 @@ export function coordsAt(r: Route, d: number): { lat: number; lon: number } {
   return { lat: lerpAt(r.lat, x), lon: lerpAt(r.lon, x) };
 }
 
+/**
+ * Where a skip lands: the start of the next step that climbs (gradient above minPct, 1 % by default) after d.
+ * Undefined when the rider is on a climb already, or none follows.
+ */
+/** Gradient, in percent, above which a stretch counts as a climb for skipping */
+export const SKIP_MIN_GRADIENT_PCT = 1;
+
+export function nextClimbStart(
+  r: Route,
+  d: number,
+  minPct = SKIP_MIN_GRADIENT_PCT,
+): number | undefined {
+  if (gradientAt(r, d) > minPct) return undefined;
+  for (let i = Math.floor(d / r.step) + 1; i < r.gradient.length; i++) {
+    if ((r.gradient[i] as number) > minPct) return i * r.step;
+  }
+  return undefined;
+}
+
 // ---- difficulty ----
 
 export function clampDifficulty(v: number): number {

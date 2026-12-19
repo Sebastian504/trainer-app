@@ -1,0 +1,54 @@
+const KEYS: { keys: string[]; action: string; note?: string }[] = [
+  {
+    keys: ['→', '←'],
+    action: 'Shift harder / easier',
+    note: 'or the big Harder and Easier buttons',
+  },
+  {
+    keys: ['↑', '↓'],
+    action: 'Gradient up / down',
+    note: 'on a route: difficulty up / down. Or the − and + buttons',
+  },
+  { keys: ['Space'], action: 'Start, pause or resume', note: 'or the button in the title bar' },
+  {
+    keys: ['N'],
+    action: 'Skip ahead',
+    note: 'workout: next step. Route: jump to the next climb, above 1 % (nothing is recorded for the gap)',
+  },
+];
+
+/** Key bindings, shown after the onboarding and from the ☰ menu */
+export function KeysInfo({ onClose }: { onClose: () => void }) {
+  return (
+    <div class="overlay" role="dialog" aria-label="Controls">
+      <div class="panel keys-panel">
+        <h2>Controls</h2>
+        <p class="hint">
+          Everything is on screen as a button as well, but with the keyboard you can ride without
+          taking your hands off the bars.
+        </p>
+        <dl class="keys">
+          {KEYS.map((k) => (
+            <div key={k.action} class="keyrow">
+              <dt>
+                {k.keys.map((key) => (
+                  <kbd key={key}>{key}</kbd>
+                ))}
+              </dt>
+              <dd>
+                <strong>{k.action}</strong>
+                {k.note && <span class="hint"> · {k.note}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p class="hint">Find this again under ☰ → Controls.</p>
+        <div class="row">
+          <button class="primary" autofocus onClick={onClose}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

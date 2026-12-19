@@ -106,7 +106,7 @@ export function RouteCard({
   // The last ride stays in the recorder after Stop, so check that one is on
   const status = c.recorder.status;
   const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
-  const d = started ? Math.min(c.state.distance, r.length) : 0;
+  const d = started ? Math.min(c.routePosition, r.length) : 0;
   const at = started ? d : undefined;
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;

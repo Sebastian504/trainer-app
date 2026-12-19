@@ -1036,3 +1036,56 @@ button.link {
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+
+/* Confirmation dialog: above any other dialog it is opened from */
+.overlay.confirm {
+  z-index: 20;
+}
+.confirm-panel {
+  max-width: 420px;
+}
+.confirm-panel .row {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+button.danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Key bindings screen */
+.keys-panel {
+  max-width: 560px;
+}
+.keys {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.keyrow {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.keyrow dt {
+  display: flex;
+  gap: 6px;
+}
+.keyrow dd {
+  margin: 0;
+}
+kbd {
+  min-width: 36px;
+  padding: 6px 10px;
+  border: 1px solid #3a4150;
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: #1c2129;
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+}

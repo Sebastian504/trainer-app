@@ -36,6 +36,24 @@ function makeRoute(): Route {
   return r.value.route;
 }
 
+/** 300 m at +4 %, 300 m at −5 %, 400 m at +6 % */
+function makeRollingRoute(): Route {
+  const slopes = [...Array(12).fill(0.04), ...Array(12).fill(-0.05), ...Array(16).fill(0.06)];
+  const elevation = [1000];
+  for (const g of slopes) elevation.push((elevation.at(-1) as number) + 25 * g);
+  const r = routeFromFile({
+    format: 'trainer-app-route',
+    version: 1,
+    name: 'Rolling',
+    step: 25,
+    elevation: elevation.map((e) => Math.round(e * 10) / 10),
+    lat: elevation.map((_, i) => Math.round((47 + (i * 25) / M_PER_DEG) * 1e5) / 1e5),
+    lon: elevation.map(() => 8),
+  });
+  if (!r.ok) throw new Error(r.error);
+  return r.value.route;
+}
+
 async function rig(
   store = new MemoryStore(),
   trainer = new MockTrainer({ cadence: 90, inclinationRange: { minPct: -10, maxPct: 20 } }),
@@ -242,5 +260,72 @@ describe('a route against the mock trainer', () => {
     expect(messages.sessionMesgs![0]!.totalAscent).toBe(messages.lapMesgs![0]!.totalAscent);
     expect(messages.sessionMesgs![0]!.totalDescent).toBe(0);
     c.dispose();
+  });
+
+  describe('skipping to the next climb', () => {
+    it('jumps the route position over a descent and records no gap', async () => {
+      const { c } = await rig();
+      const route = makeRollingRoute();
+      c.selectRoute(route);
+      c.toggleRecording();
+      await ride(c, 350); // in the descent
+      expect(route.gradient[Math.floor(c.routePosition / 25)]).toBeLessThan(0);
+      expect(c.canSkipRoute).toBe(true);
+      const ridden = c.state.distance;
+      c.skip();
+      expect(c.routePosition).toBe(600);
+      expect(c.state.distance).toBe(ridden); // what was ridden is not changed
+      await run(2);
+      expect(c.state.gradient).toBeCloseTo(0.06, 2); // the climb after the gap
+      // altitude follows the route, the distance has no jump
+      const samples = c.recorder.ride!.samples;
+      const last = samples.at(-1)!;
+      expect(last.altitude).toBeGreaterThan(1000 + 300 * 0.04 - 300 * 0.05);
+      for (let i = 1; i < samples.length; i++) {
+        expect(samples[i]!.distance - samples[i - 1]!.distance).toBeLessThan(30);
+      }
+      c.dispose();
+    });
+
+    it('does nothing on a climb, or when no climb follows', async () => {
+      const { c } = await rig();
+      c.selectRoute(makeRollingRoute());
+      c.toggleRecording();
+      await ride(c, 100);
+      expect(c.canSkipRoute).toBe(false);
+      c.skip();
+      expect(c.routePosition).toBe(c.state.distance);
+      await ride(c, 700); // on the last climb
+      expect(c.canSkipRoute).toBe(false);
+      c.dispose();
+    });
+
+    it('finishes the route by position and survives a reload', async () => {
+      const store = new MemoryStore();
+      const a = await rig(store);
+      const route = makeRollingRoute();
+      a.c.selectRoute(route);
+      a.c.toggleRecording();
+      await ride(a.c, 350);
+      a.c.skip();
+      await run(11);
+      await a.c.recorder.flush();
+      const pos = a.c.routePosition;
+      expect(pos).toBeGreaterThan(600);
+      a.c.dispose();
+      localStorage.clear();
+
+      const b = await rig(store, new MockTrainer({ cadence: 90 }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(b.c.recovered?.route?.skipped).toBeGreaterThan(200);
+      b.c.resumeRecovered();
+      await run(1);
+      expect(b.c.routePosition).toBeGreaterThanOrEqual(600);
+      // the position, not the ridden distance, decides when the route is over
+      for (let i = 0; i < 400 && !b.c.routeComplete; i++) await run(1);
+      expect(b.c.routeComplete).toBe(true);
+      expect(b.c.state.distance).toBeLessThan(route.length - 200);
+      b.c.dispose();
+    });
   });
 });

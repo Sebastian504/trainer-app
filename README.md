@@ -37,13 +37,13 @@ The screen stays on while a ride is running.
 
 ### Controls
 
-| Key   | Action                        |
-| ----- | ----------------------------- |
-| → / ← | Shift harder / easier         |
-| ↑ / ↓ | Gradient +0.5% / −0.5%        |
-| Space | Start, pause or resume        |
-| N     | Skip to the next workout step |
-| D     | Show or hide the debug drawer |
+| Key   | Action                                                         |
+| ----- | -------------------------------------------------------------- |
+| → / ← | Shift harder / easier                                          |
+| ↑ / ↓ | Gradient +0.5% / −0.5%                                         |
+| Space | Start, pause or resume                                         |
+| N     | Skip to the next workout step, or on a route to the next climb |
+| D     | Show or hide the debug drawer                                  |
 
 Stop is a button only and asks for confirmation. The shift and gradient controls do nothing during an ERG step.
 
@@ -128,7 +128,7 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 ## Debug drawer, calibration and mock mode
 
-Press `D` for the debug drawer: real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
+Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 
