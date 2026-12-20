@@ -91,6 +91,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
           seconds: l.to - l.from,
           control: step?.control,
           targetWatts: step?.watts,
+          targetEndWatts: step?.rampTo,
           targetGradientPct: step?.gradient,
           power: statOf(slice, (s) => s.power),
           cadence: statOf(slice, (s) => s.cadence),
@@ -99,10 +100,13 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
       }),
       ftpTests: (ride.ftpResults ?? []).map((f: RideFtpResult) => ({
         step: f.name,
+        kind: f.kind ?? 'ftp',
         seconds: f.seconds,
         plannedSeconds: f.plannedSeconds,
         avgPower: r1(f.avg),
         maxPower: f.max,
+        bestMinutePower: f.best60,
+        storedCpEffortW: f.cpWatts,
         estimatedFtp: f.estimate,
       })),
     };

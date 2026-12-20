@@ -53,22 +53,23 @@ Press **Start** and choose **Structured workout…** (the other choices are **Fr
 
 - **steady** with a power target: in **ERG** control the trainer holds the power (FTMS Set Target Power); in **sim** control the target is only shown and you shift to hit it
 - **free**: no target, you shift; may set a gradient
+- **ramp**: a target that moves in a straight line (`from`, then `to` or `perMinute`); in ERG the trainer follows it second by second
 - **max**: a maximum effort in simulation; shows its running average, and can ask for an FTP estimate
 - **repeat**: a list of the above run a number of times
 
-Built in: an **FTP test 20 min** (10 min warm-up, three short openers, 5 min easy, 20 min maximum effort, cool-down) **Intervals** (warm-up, N × hard and easy, cool-down, with every power derived from your FTP), and three **Critical power test** workouts: 10 min easy warm-up, one all-out effort of 3, 7, or 12 min, and a cool-down. Ride them on separate days to get the data for a critical power and W′ estimate. The defaults are placeholders: confirm them for your own fitness.
+Built in: 17 workouts in eight types (test, recovery, endurance, tempo and sweet spot, threshold, VO2max, sprint, strength and climbing), including an **FTP test 20 min**, a **Ramp test**, one **Critical power test** for the whole CP series, two by-feel workouts that need no FTP, and workouts ridden in simulation with gradient (big-gear strength, climb repeats). Every power is a share of your **power profile** (☰ → Power profile: FTP, critical power, and W′), so one file fits any rider. With no FTP set, every workout starts with an easy 150 W example value and you can ride at once. If you do not know your FTP, the profile dialog offers a rough estimate from a fitness level and your mass, the ramp test, and after a ride with 20 minutes of power it offers 95 % of your best 20 minutes if that is higher than your FTP. The **Critical power test** records each all-out effort, tells you the next length to ride (3, 12, then 7 min), and works out CP and W′ when it has a short and a long effort. Nothing is stored as your FTP or CP until you choose it on the result card.
 
 **Parameters.** A workout can declare up to 8 parameters (warm-up power, your FTP, the number of repeats, a duration in minutes…). When you select it, a dialog asks for them, pre-filled with the values you used last time, with a live preview of the target graph, number of steps and total time. Out-of-range values, values off the step, and combinations that make a workout invalid (for example more than 6 hours) are refused. The values are fixed for the ride and remembered per workout on this device.
 
 **During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and "target N W" under the power value. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `N`) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
 
-**FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. When you stop the ride, the estimate is kept as your tested FTP and written to `profile.json` in the coach folder.
+**FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. A ramp with `ftpEstimate` shows the best minute and 75 % of it. The card asks "Set as my FTP" or "Keep my current value": nothing changes until you choose, and the profile is written to `profile.json` in the coach folder.
 
 **If the trainer cannot do ERG** (it does not advertise target-power support, or rejects the command), you are told before the start, and ERG steps run as free steps with the target shown. A workout is never blocked.
 
 ### Your own workouts
 
-Open **Workout**, then "Add your own workout", and paste JSON or choose a file. A malformed file is rejected with a message naming the problem and where it is (for example `segments[2].watts: must be a whole number from 1 to 2000 (got 0)`) and nothing changes. Imported workouts are stored on this device and can be deleted; built-ins cannot. A workout can be previewed before it is selected.
+The **Workout** picker has search, type chips with counts, duration chips, a "No FTP needed" chip, favorites (★), and a Recent list. Open **Workout**, then "Add your own workout", and paste JSON or choose a file. A malformed file is rejected with a message naming the problem and where it is (for example `segments[2].watts: must be a whole number from 1 to 2000 (got 0)`) and nothing changes. Imported workouts are stored on this device and can be deleted; built-ins cannot. A workout can be previewed before it is selected.
 
 ```json
 {
@@ -132,7 +133,7 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 - **Choose an empty folder of your own**, such as `~/trainer`. The browser refuses your home folder itself, Downloads, and system folders. The app creates `inbox/` and `rides/`, writes `SKILL.md` (the instructions for the agent, also in `skills/trainer-coach-folder/`), and writes the rides it still has from before.
 - **In:** the agent drops workout files (see `docs/workout-format.md`) or GPX routes into `inbox/`. The app looks there when the app starts and when you press **Start**, then asks "2 new items in the coach folder" with **Add to my library** or **Later**. Added files move to `inbox/done/`. A file that is not valid moves to `inbox/rejected/` with a `.error.txt` that says why.
-- **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your latest tested FTP (from the FTP test workout), masses, and gearing.
+- **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your FTP, critical power, W′, the CP test efforts, masses, and gearing. `library.json` lists every workout with its type.
 - **After a restart** the browser may ask once more for permission. Press **Start** or open the Coach folder dialog and choose **Allow access**.
 
 ## Debug drawer, calibration and mock mode
@@ -182,7 +183,9 @@ src/
   gearing.ts        pure gearing model: gear table, k, simulation params, FTMS encoding
   state.ts          latest readings, virtual speed and distance, averages
   workout.ts        workout format: parsing, validation, parameters, steps, position, laps
-  workoutLibrary.ts built-in and imported workouts, last-used parameter values
+  workoutLibrary.ts built-in and imported workouts, derived facts, favorites, recents, last-used values
+  libraryView.ts    filtering, sorting, and recents of the picker
+  powerProfile.ts   FTP, CP, W′, the CP test series, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
   fit.ts            builds the .fit activity file (Garmin FIT SDK)

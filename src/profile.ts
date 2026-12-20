@@ -1,38 +1,35 @@
+import { bandOf, estimateCp, seriesState, type PowerProfile } from './powerProfile';
 import type { Settings } from './types';
 
-const KEY = 'trainer-app.ftp';
-
-export interface TestedFtp {
-  watts: number;
-  /** ISO date of the test ride */
-  testedAt: string;
-}
-
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
-
-export function loadFtp(storage: Store = localStorage): TestedFtp | undefined {
-  try {
-    const v = JSON.parse(storage.getItem(KEY) ?? 'null');
-    return v && Number.isFinite(v.watts) && typeof v.testedAt === 'string' ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveFtp(v: TestedFtp, storage: Store = localStorage): void {
-  storage.setItem(KEY, JSON.stringify(v));
-}
-
 /** The facts about the rider a coach wants, written to the coach folder as profile.json */
-export function buildProfile(settings: Settings, ftp: TestedFtp | undefined, now = new Date()) {
+export function buildProfile(settings: Settings, profile: PowerProfile, now = new Date()) {
+  const { ftp, cp, wprime } = profile;
+  const state = seriesState(profile.efforts);
+  const est = estimateCp(profile.efforts);
   return {
     format: 'trainer-app-profile',
-    version: 1,
+    version: 2,
     updatedAt: now.toISOString(),
     ftp: ftp && {
-      watts: ftp.watts,
-      testedAt: ftp.testedAt,
-      source: 'FTP test workout, 95 % of the 20 min average',
+      watts: ftp.value,
+      source: ftp.source,
+      date: ftp.date,
+      ...(ftp.source === 'tested' ? { testedAt: ftp.date } : {}),
+    },
+    criticalPower: cp && { watts: cp.value, source: cp.source, date: cp.date },
+    wPrimeKj: wprime && { kj: wprime.value, source: wprime.source, date: wprime.date },
+    cpEfforts: profile.efforts.map((e) => ({
+      minutes: Math.round((e.seconds / 60) * 10) / 10,
+      watts: e.watts,
+      at: e.at,
+      source: e.source,
+      band: bandOf(e.seconds),
+      counts: Object.values(state.used).some((u) => u.id === e.id),
+    })),
+    cpSeries: {
+      estimate: est.ok
+        ? { cpWatts: est.cp, wPrimeKj: est.wprime, complete: est.complete }
+        : { problem: est.message },
     },
     riderMassKg: settings.riderMass,
     bikeMassKg: settings.bikeMass,

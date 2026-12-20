@@ -95,13 +95,19 @@ export interface RideRoute {
 
 /** Result of a max-effort step that asked for an FTP estimate (FR-10.13), kept with the ride */
 export interface RideFtpResult {
+  /** Absent in rides from before ramp and CP tests: an FTP effort */
+  kind?: 'ftp' | 'ramp' | 'cp';
   name: string;
   seconds: number;
   plannedSeconds: number;
   avg?: number;
   max?: number;
-  /** 95 % of the average; only when the step ran for its full length */
+  /** Ramp: the best average over 60 s */
+  best60?: number;
+  /** FTP effort: 95 % of the average, only for the full length. Ramp: 75 % of the best minute. */
   estimate?: number;
+  /** CP effort: the average power that was stored in the series */
+  cpWatts?: number;
 }
 
 export interface Ride {

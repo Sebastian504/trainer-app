@@ -11,10 +11,12 @@ import { loadSettings } from './settings';
 import { RouteLibrary } from './routeLibrary';
 import { IdbStore } from './storage';
 import { WorkoutLibrary } from './workoutLibrary';
+import { ProfileStore } from './powerProfile';
 import skill from '../skills/trainer-coach-folder/SKILL.md?raw';
 import { App } from './ui/App';
 import './ui/styles.css';
 
+const workoutLibrary = new WorkoutLibrary();
 const mock = new URLSearchParams(location.search).has('mock');
 let mockTrainer: MockTrainer | undefined;
 
@@ -31,8 +33,11 @@ async function createStrap(): Promise<StrapLink> {
   return new MockStrap({ bpm: 142 });
 }
 
+const profile = new ProfileStore();
 const controller: Controller = new Controller({
   settings: loadSettings(),
+  profile,
+  library: workoutLibrary,
   store: new IdbStore(),
   createTrainer,
   createStrap,
@@ -42,13 +47,15 @@ const controller: Controller = new Controller({
 });
 
 const sync: CoachSync = new CoachSync({
-  workouts: new WorkoutLibrary(),
+  workouts: workoutLibrary,
+  profile,
   routes: new RouteLibrary(),
   getSettings: () => controller.settings,
   getHistory: () => controller.history(),
   skill,
 });
 void sync.init();
+profile.subscribe(() => void sync.onProfileChanged());
 
 // Apply an app update as soon as no ride is on: the page reloads once, so a launch
 // after a deploy ends up on the new version without a second restart.
@@ -71,6 +78,7 @@ render(
     getMock={() => (mock ? mockTrainer : undefined)}
     mock={mock}
     sync={sync}
+    library={workoutLibrary}
   />,
   document.getElementById('app')!,
 );

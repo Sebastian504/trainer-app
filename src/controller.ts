@@ -29,8 +29,20 @@ import {
 } from './route';
 import { loadDifficulty, saveDifficulty } from './routeLibrary';
 import {
+  averagePower,
+  checkEffort,
+  estimateCp,
+  ftpOfferFromRide,
+  isoDate,
+  ProfileStore,
+  rampEstimate,
+  type CpEffort,
+} from './powerProfile';
+import type { WorkoutLibrary } from './workoutLibrary';
+import {
   expandWorkout,
   positionAt,
+  targetAt,
   type ParamValues,
   type Position,
   type ResolvedWorkout,
@@ -54,6 +66,10 @@ export interface ControllerOptions {
   createStrap: () => Promise<StrapLink>;
   /** Hands a finished ride to the rider as a .fit file */
   download?: (ride: Ride, settings: Settings) => void;
+  /** The rider's power profile: FTP, CP, W′, and the CP series (FR-13.8) */
+  profile?: ProfileStore;
+  /** Where the last-ridden time of a workout is kept (FR-13.17) */
+  library?: Pick<WorkoutLibrary, 'markRidden'>;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
   /** Called (after a short delay) when connections or errors change: the text of the session log */
@@ -65,20 +81,27 @@ export type ErrorSlot = Device | 'command' | 'other';
 
 /** A workout chosen for the next ride, or running now (FR-10.3) */
 export interface ActiveWorkout {
+  /** Library id, when picked from the library */
+  id?: string;
   resolved: ResolvedWorkout;
   values: ParamValues;
   steps: Step[];
 }
 
-/** Result card of a max-effort step that asked for an FTP estimate (FR-10.13) */
+/** Result card of a test step: an FTP effort, a ramp, or a CP effort (FR-10.13, FR-13.12) */
 export interface FtpResult {
+  kind: 'ftp' | 'ramp' | 'cp';
   name: string;
   seconds: number;
   plannedSeconds: number;
   avg?: number;
   max?: number;
-  /** 95 % of the average; only when the step ran for its full length */
+  /** Ramp: the best average over 60 s */
+  best60?: number;
+  /** FTP effort: 95 % of the average, only for the full length. Ramp: 75 % of the best minute. */
   estimate?: number;
+  /** CP effort: what was stored, or why not */
+  cp?: { effort?: CpEffort; problem?: string; sameDay: boolean };
 }
 
 /**
@@ -135,6 +158,9 @@ export class Controller {
   /** Shows the "route complete" message */
   routeMessage = false;
   ftpResult?: FtpResult;
+  /** An FTP the last ride suggests, waiting for the rider's answer (FR-13.11) */
+  ftpOffer?: number;
+  readonly profile: ProfileStore;
   /** Shown when ERG steps run as gear-and-gradient steps (FR-10.8) */
   notice?: string;
   readonly commandLog: string[] = [];
@@ -145,6 +171,8 @@ export class Controller {
   private diagTimer?: ReturnType<typeof setTimeout>;
 
   private ergRejected = false;
+  /** The last target sent in ERG, so a ramp sends only when the whole watts change */
+  private lastErgTarget?: number;
   private listeners = new Set<() => void>();
   private dirty = false;
   private inFlight = false;
@@ -159,6 +187,8 @@ export class Controller {
 
   constructor(private opts: ControllerOptions) {
     this.settings = opts.settings;
+    this.profile = opts.profile ?? new ProfileStore(memoryStorage());
+    this.profile.subscribe(() => this.emit());
     this.state = new RideState(this.settings);
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
@@ -389,7 +419,10 @@ export class Controller {
 
   /** Target power of the current step, shown and recorded in ERG and simulation steps alike */
   get currentTarget(): number | undefined {
-    return this.currentStep?.watts;
+    const step = this.currentStep;
+    const pos = this.position;
+    if (!step || !pos) return undefined;
+    return targetAt(step, this.recorder.timerSeconds - (pos.starts[pos.index] ?? 0));
   }
 
   /** Can the trainer hold a target power? False once it has refused or does not support it. */
@@ -404,12 +437,17 @@ export class Controller {
   }
 
   /** Select or clear the workout for the next ride. Not possible during a ride (FR-10.3). */
-  selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}): void {
+  selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.route = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
-    this.workout = resolved && { resolved, values, steps: expandWorkout(resolved) };
+    this.workout = resolved && {
+      ...(id ? { id } : {}),
+      resolved,
+      values,
+      steps: expandWorkout(resolved),
+    };
     this.position = this.workout && positionAt(this.workout.steps, 0, []);
     this.workoutComplete = false;
     this.ftpResult = undefined;
@@ -427,8 +465,33 @@ export class Controller {
     this.emit();
   }
 
+  /** "Keep my current value" or "Close": nothing is stored */
   dismissFtpResult(): void {
     this.ftpResult = undefined;
+    this.emit();
+  }
+
+  /** "Set as my FTP" or "Set as my critical power" (FR-13.12) */
+  acceptFtpResult(): void {
+    const r = this.ftpResult;
+    if (r?.kind === 'cp') {
+      const est = estimateCp(this.profile.profile.efforts);
+      if (est.ok) this.profile.setCp(est.cp, est.wprime, 'tested');
+    } else if (r?.estimate !== undefined) {
+      this.profile.set('ftp', r.estimate, 'tested');
+    }
+    this.ftpResult = undefined;
+    this.emit();
+  }
+
+  acceptFtpOffer(): void {
+    if (this.ftpOffer !== undefined) this.profile.set('ftp', this.ftpOffer, 'estimated');
+    this.ftpOffer = undefined;
+    this.emit();
+  }
+
+  dismissFtpOffer(): void {
+    this.ftpOffer = undefined;
     this.emit();
   }
 
@@ -446,15 +509,32 @@ export class Controller {
     const pos = positionAt(w.steps, this.recorder.timerSeconds, rw.skips);
     this.position = pos;
     const from = prev && !prev.complete ? prev.index : pos.index;
-    if (prev && prev.index === pos.index) return;
+    if (prev && prev.index === pos.index) {
+      // A ramp moves the target: send again when the whole watts changed (FR-13.5)
+      const cur = w.steps[pos.index];
+      if (
+        cur?.rampTo !== undefined &&
+        this.ergActive &&
+        this.currentTarget !== this.lastErgTarget
+      ) {
+        this.requestSend();
+      }
+      return;
+    }
 
     // Steps that ended since the last look: FTP result card (FR-10.13)
     for (let i = from; i < Math.min(pos.index, w.steps.length); i++) {
       const step = w.steps[i] as Step;
-      if (step.ftpEstimate) {
+      if (step.ftpEstimate || step.cpEffort) {
         this.ftpResult = this.measureStep(step, pos.starts[i]!, pos.starts[i + 1]!);
         const ride = this.recorder.ride;
-        if (ride) (ride.ftpResults ??= []).push({ ...this.ftpResult });
+        if (ride) {
+          const { cp, ...stored } = this.ftpResult;
+          (ride.ftpResults ??= []).push({
+            ...stored,
+            ...(cp?.effort ? { cpWatts: cp.effort.watts } : {}),
+          });
+        }
       }
     }
     if (pos.complete) {
@@ -473,16 +553,41 @@ export class Controller {
   }
 
   private measureStep(step: Step, from: number, to: number): FtpResult {
+    const readings = (this.recorder.ride?.samples.slice(from, to) ?? []).map((s) => s.power);
     const power = new Stat();
-    for (const s of this.recorder.ride?.samples.slice(from, to) ?? []) power.add(s.power);
+    readings.forEach((p) => power.add(p));
     const seconds = to - from;
     const full = seconds >= step.seconds;
-    return {
+    const base = {
       name: step.name,
       seconds,
       plannedSeconds: step.seconds,
       avg: power.avg,
       max: power.max,
+    };
+    if (step.cpEffort) {
+      const problem = checkEffort(readings, step.seconds, seconds);
+      const today = isoDate(Date.now());
+      const sameDay = this.profile.profile.efforts.some((e) => isoDate(e.at) === today);
+      const avg = averagePower(readings);
+      let effort: CpEffort | undefined;
+      if (!problem && avg !== undefined) {
+        effort = this.profile.addEffort({
+          seconds: step.seconds,
+          watts: Math.round(avg),
+          at: new Date().toISOString(),
+          source: 'ride',
+        });
+      }
+      return { kind: 'cp', ...base, cp: { effort, problem, sameDay } };
+    }
+    if (step.kind === 'ramp') {
+      const r = rampEstimate(readings, seconds);
+      return { kind: 'ramp', ...base, best60: r.best60, estimate: r.estimate };
+    }
+    return {
+      kind: 'ftp',
+      ...base,
       estimate: full && power.avg !== undefined ? Math.round(power.avg * 0.95) : undefined,
     };
   }
@@ -531,7 +636,9 @@ export class Controller {
       this.notice = undefined;
       this.ftpResult = undefined;
       this.workoutComplete = false;
+      this.ftpOffer = undefined;
       const w = this.workout;
+      if (w?.id) this.opts.library?.markRidden(w.id);
       const rideWorkout: RideWorkout | undefined = w && {
         resolved: w.resolved,
         values: w.values,
@@ -563,11 +670,21 @@ export class Controller {
     this.routeComplete = false;
     this.routeMessage = false;
     if (ride) {
+      this.offerFtp(ride);
       this.exportRide(ride);
       void Promise.resolve(this.opts.onRideSaved?.(ride)).catch(() => undefined);
     }
     this.emit();
     return ride;
+  }
+
+  /** After a ride: 95 % of the best 20 min, when higher than the FTP (FR-13.11) */
+  private offerFtp(ride: Ride): void {
+    if (ride.ftpResults?.some((f) => f.kind !== 'cp')) return;
+    this.ftpOffer = ftpOfferFromRide(
+      ride.samples.map((s) => s.power),
+      this.profile.profile.ftp?.value,
+    );
   }
 
   /** Build the .fit file for a ride and download it (FR-7). */
@@ -752,6 +869,7 @@ export class Controller {
     this.lastSentAt = Date.now();
     const target = this.ergActive ? this.currentTarget : undefined;
     if (target !== undefined && t.setTargetPower) {
+      this.lastErgTarget = target;
       await this.sendTarget(t, target);
       return;
     }
@@ -853,3 +971,9 @@ export class Controller {
 
 const time = () => new Date().toLocaleTimeString();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Stands in for localStorage when the caller brings no profile (tests) */
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+}

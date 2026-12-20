@@ -1,6 +1,6 @@
 import { CoachFolder, type DirH, type InboxItem } from './coachFolder';
 import { logFileName } from './diagnostics';
-import { loadFtp, saveFtp } from './profile';
+import type { ProfileStore } from './powerProfile';
 import type { RouteLibrary } from './routeLibrary';
 import type { Ride, Settings } from './types';
 import type { WorkoutLibrary } from './workoutLibrary';
@@ -44,6 +44,7 @@ async function idbOp<T>(
 export interface CoachDeps {
   workouts: WorkoutLibrary;
   routes: RouteLibrary;
+  profile: ProfileStore;
   getSettings: () => Settings;
   getHistory: () => Promise<Ride[]>;
   /** SKILL.md written into the folder */
@@ -101,8 +102,19 @@ export class CoachSync {
     }
     this.emit();
     if (this.state === 'ready') {
+      await this.refreshFiles();
       await this.check();
       await this.writeLibrary();
+    }
+  }
+
+  /** SKILL.md and profile.json of an existing folder follow the app (a changed skill, a new FTP) */
+  private async refreshFiles(): Promise<void> {
+    try {
+      await this.folder?.writeSkill(this.deps.skill);
+      await this.folder?.writeProfile(this.deps.getSettings(), this.deps.profile.profile);
+    } catch (e) {
+      this.lostAccess(e);
     }
   }
 
@@ -128,10 +140,10 @@ export class CoachSync {
     this.dismissed.clear();
     await this.folder.setup(this.deps.skill);
     const settings = this.deps.getSettings();
-    const ftp = loadFtp();
+    const ftp = this.deps.profile.profile.ftp?.value;
     // Rides from before the folder was chosen go in at once
     const n = await this.folder.writeMissing(await this.deps.getHistory(), settings, ftp);
-    await this.folder.writeProfile(settings, ftp);
+    await this.folder.writeProfile(settings, this.deps.profile.profile);
     await this.writeLibrary();
     this.say(
       n > 0
@@ -228,21 +240,23 @@ export class CoachSync {
     this.emit();
   }
 
-  /** After Stop: the ride, as .fit, .csv, and .json, and a new tested FTP in profile.json */
+  /** After Stop: the ride, as .fit, .csv, and .json, and the current profile.json */
   async onRideSaved(ride: Ride): Promise<void> {
-    const best = [...(ride.ftpResults ?? [])].reverse().find((f) => f.estimate !== undefined);
-    if (best?.estimate) {
-      saveFtp({
-        watts: best.estimate,
-        testedAt: new Date(ride.startedAt).toISOString().slice(0, 10),
-      });
-    }
     if (this.state !== 'ready' || !this.folder) return;
     try {
       const settings = this.deps.getSettings();
-      const ftp = loadFtp();
-      await this.folder.writeRide(ride, settings, ftp);
-      await this.folder.writeProfile(settings, ftp);
+      await this.folder.writeRide(ride, settings, this.deps.profile.profile.ftp?.value);
+      await this.folder.writeProfile(settings, this.deps.profile.profile);
+    } catch (e) {
+      this.lostAccess(e);
+    }
+  }
+
+  /** The power profile changed (FTP, CP, W′, or an effort): keep profile.json current */
+  async onProfileChanged(): Promise<void> {
+    if (this.state !== 'ready' || !this.folder) return;
+    try {
+      await this.folder.writeProfile(this.deps.getSettings(), this.deps.profile.profile);
     } catch (e) {
       this.lostAccess(e);
     }
@@ -265,7 +279,7 @@ export class CoachSync {
       const n = await this.folder.writeMissing(
         await this.deps.getHistory(),
         this.deps.getSettings(),
-        loadFtp(),
+        this.deps.profile.profile.ftp?.value,
       );
       this.say(
         n > 0

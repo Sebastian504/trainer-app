@@ -1,0 +1,83 @@
+{
+  "name": "CP intervals",
+  "category": "vo2max",
+  "description": "Intervals at 108 % of your critical power, with easy rest at 50 %. Needs a critical power: ride the critical power test series first, or enter one in the power profile.",
+  "parameters": [
+    {
+      "id": "cp",
+      "label": "Your critical power",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "cp"
+    },
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "default": 5,
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "id": "minutes",
+      "label": "Hard interval",
+      "unit": "min",
+      "default": 4,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "cp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Hard",
+          "seconds": {
+            "param": "minutes",
+            "factor": 60
+          },
+          "watts": {
+            "param": "cp",
+            "factor": 1.08
+          },
+          "note": "Hard but controlled."
+        },
+        {
+          "type": "steady",
+          "name": "Rest",
+          "seconds": 240,
+          "watts": {
+            "param": "cp",
+            "factor": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

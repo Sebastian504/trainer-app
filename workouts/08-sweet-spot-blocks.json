@@ -1,0 +1,83 @@
+{
+  "name": "Sweet spot blocks",
+  "category": "tempo",
+  "description": "Warm-up, blocks at 90 % of FTP with 5 min at 50 % after each, cool-down.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "blocks",
+      "label": "Blocks",
+      "default": 3,
+      "min": 1,
+      "max": 6,
+      "step": 1
+    },
+    {
+      "id": "minutes",
+      "label": "Block length",
+      "unit": "min",
+      "default": 12,
+      "min": 5,
+      "max": 30,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "blocks"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Sweet spot",
+          "seconds": {
+            "param": "minutes",
+            "factor": 60
+          },
+          "watts": {
+            "param": "ftp",
+            "factor": 0.9
+          },
+          "note": "Hard but steady, just under your threshold."
+        },
+        {
+          "type": "steady",
+          "name": "Recovery",
+          "seconds": 300,
+          "watts": {
+            "param": "ftp",
+            "factor": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

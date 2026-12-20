@@ -1,0 +1,41 @@
+{
+  "name": "Easy spin",
+  "category": "recovery",
+  "description": "Light spinning at 45 % of FTP to loosen the legs and recover.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "minutes",
+      "label": "Length",
+      "unit": "min",
+      "default": 30,
+      "min": 5,
+      "max": 120,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Easy spin",
+      "seconds": {
+        "param": "minutes",
+        "factor": 60
+      },
+      "watts": {
+        "param": "ftp",
+        "factor": 0.45
+      },
+      "note": "Very easy. Cadence about 90."
+    }
+  ]
+}

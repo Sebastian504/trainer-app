@@ -1,0 +1,95 @@
+{
+  "name": "VO2max intervals",
+  "category": "vo2max",
+  "description": "Warm-up, hard intervals at 120 % of FTP with easy rest at 50 %, cool-down. Set 4 repeats of 4 min for the usual 4 × 4.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "default": 5,
+      "min": 1,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "id": "minutes",
+      "label": "Hard interval",
+      "unit": "min",
+      "default": 3,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "id": "rest",
+      "label": "Rest",
+      "unit": "min",
+      "default": 3,
+      "min": 1,
+      "max": 10,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Hard",
+          "seconds": {
+            "param": "minutes",
+            "factor": 60
+          },
+          "watts": {
+            "param": "ftp",
+            "factor": 1.2
+          },
+          "note": "Very hard. Breathing heavily."
+        },
+        {
+          "type": "steady",
+          "name": "Rest",
+          "seconds": {
+            "param": "rest",
+            "factor": 60
+          },
+          "watts": {
+            "param": "ftp",
+            "factor": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

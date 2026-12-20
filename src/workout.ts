@@ -20,6 +20,10 @@ export interface ParamRef {
 /** A whole number, or a reference to a parameter */
 export type NumOrRef = number | ParamRef;
 
+/** Where a parameter's pre-filled value comes from (FR-13.10) */
+export const PARAM_SOURCES = ['ftp', 'cp', 'wprime', 'cpNextEffort'] as const;
+export type ParamSource = (typeof PARAM_SOURCES)[number];
+
 export interface ParamDef {
   id: string;
   label: string;
@@ -28,20 +32,45 @@ export interface ParamDef {
   min: number;
   max: number;
   step: number;
+  source?: ParamSource;
+  /** With source ftp, cp, or wprime: the pre-filled value is the profile value times this */
+  scale?: number;
 }
+
+/** The workout types, in display order (Workout types) */
+export const CATEGORIES = [
+  { id: 'test', label: 'Test' },
+  { id: 'recovery', label: 'Recovery' },
+  { id: 'endurance', label: 'Endurance' },
+  { id: 'tempo', label: 'Tempo and sweet spot' },
+  { id: 'threshold', label: 'Threshold' },
+  { id: 'vo2max', label: 'VO2max' },
+  { id: 'sprint', label: 'Sprint' },
+  { id: 'strength', label: 'Strength and climbing' },
+] as const;
+export type Category = (typeof CATEGORIES)[number]['id'];
+export const isCategory = (v: unknown): v is Category => CATEGORIES.some((c) => c.id === v);
+
+export const MAX_NOTE_CHARS = 120;
+export const CP_EFFORT_MIN_S = 120;
+export const CP_EFFORT_MAX_S = 1200;
 
 export type Control = 'erg' | 'sim';
 
 export interface SteadyDef {
   type: 'steady';
   name?: string;
+  note?: string;
   seconds: NumOrRef;
   watts: NumOrRef;
   control: Control;
+  /** percent, used when control is sim */
+  gradient?: number;
 }
 export interface FreeDef {
   type: 'free';
   name?: string;
+  note?: string;
   seconds: NumOrRef;
   /** percent */
   gradient?: number;
@@ -49,11 +78,25 @@ export interface FreeDef {
 export interface MaxDef {
   type: 'max';
   name?: string;
+  note?: string;
   seconds: NumOrRef;
   gradient?: number;
   ftpEstimate?: boolean;
+  cpEffort?: boolean;
 }
-export type InnerDef = SteadyDef | FreeDef | MaxDef;
+export interface RampDef {
+  type: 'ramp';
+  name?: string;
+  note?: string;
+  seconds: NumOrRef;
+  from: NumOrRef;
+  /** Exactly one of `to` and `perMinute` */
+  to?: NumOrRef;
+  perMinute?: NumOrRef;
+  control: Control;
+  ftpEstimate?: boolean;
+}
+export type InnerDef = SteadyDef | FreeDef | MaxDef | RampDef;
 export interface RepeatDef {
   type: 'repeat';
   count: NumOrRef;
@@ -64,6 +107,8 @@ export type SegmentDef = InnerDef | RepeatDef;
 export interface WorkoutDef {
   name: string;
   description?: string;
+  /** Absent when the file has none or one this app does not know */
+  category?: Category;
   parameters: ParamDef[];
   segments: SegmentDef[];
 }
@@ -71,13 +116,18 @@ export interface WorkoutDef {
 // ---- resolved (no parameters left) ----
 
 export interface ResolvedInner {
-  type: 'steady' | 'free' | 'max';
+  type: 'steady' | 'free' | 'max' | 'ramp';
   name?: string;
+  note?: string;
   seconds: number;
+  /** steady: the target; ramp: the start */
   watts?: number;
+  /** ramp: the end */
+  to?: number;
   control?: Control;
   gradient?: number;
   ftpEstimate?: boolean;
+  cpEffort?: boolean;
 }
 export type ResolvedSegment =
   ResolvedInner | { type: 'repeat'; count: number; segments: ResolvedInner[] };
@@ -85,6 +135,7 @@ export type ResolvedSegment =
 export interface ResolvedWorkout {
   name: string;
   description?: string;
+  category?: Category;
   segments: ResolvedSegment[];
 }
 
@@ -93,13 +144,18 @@ export interface Step {
   /** Planned start within the workout, seconds */
   start: number;
   seconds: number;
-  kind: 'steady' | 'free' | 'max';
+  kind: 'steady' | 'free' | 'max' | 'ramp';
   control: Control;
   name: string;
+  note?: string;
+  /** The target; for a ramp, the start */
   watts?: number;
+  /** Ramp only: the target at the end */
+  rampTo?: number;
   /** percent */
   gradient?: number;
   ftpEstimate?: boolean;
+  cpEffort?: boolean;
   /** Iteration of a repeat, 1-based */
   round?: { n: number; of: number };
 }
@@ -118,6 +174,8 @@ const ID_RE = /^[a-z][a-z0-9_]*$/;
 
 // Parameter ids referenced so far in the current parse
 let usedRefs = new Set<string>();
+// cpEffort steps found so far in the current parse
+let cpEfforts = 0;
 
 class Problem extends Error {}
 const bad = (path: string, msg: string): never => {
@@ -146,6 +204,7 @@ export function parseWorkout(input: unknown): Result<WorkoutDef> {
 
 function parseDef(raw: unknown): WorkoutDef {
   usedRefs = new Set();
+  cpEfforts = 0;
   if (!isObj(raw)) return bad('workout', 'must be an object');
   if (typeof raw.name !== 'string' || !raw.name.trim()) bad('name', 'must be a non-empty text');
   if (raw.description !== undefined && typeof raw.description !== 'string') {
@@ -174,6 +233,7 @@ function parseDef(raw: unknown): WorkoutDef {
   return {
     name: (raw.name as string).trim(),
     ...(typeof raw.description === 'string' ? { description: raw.description } : {}),
+    ...(isCategory(raw.category) ? { category: raw.category } : {}),
     parameters,
     segments,
   };
@@ -197,6 +257,15 @@ function parseParam(p: unknown, i: number): ParamDef {
   const min = p.min as number;
   const max = p.max as number;
   if (!(min <= d && d <= max)) bad(at, 'needs min ≤ default ≤ max');
+  if (p.source !== undefined && !PARAM_SOURCES.includes(p.source as ParamSource)) {
+    bad(`${at}.source`, `must be one of ${PARAM_SOURCES.map((x) => `"${x}"`).join(', ')}`);
+  }
+  if (p.scale !== undefined) {
+    if (p.source === undefined || p.source === 'cpNextEffort') {
+      bad(`${at}.scale`, 'is only allowed with source "ftp", "cp", or "wprime"');
+    }
+    if (!isNum(p.scale) || p.scale <= 0) bad(`${at}.scale`, 'must be a number greater than 0');
+  }
   return {
     id: p.id as string,
     label: (p.label as string).trim(),
@@ -205,6 +274,8 @@ function parseParam(p: unknown, i: number): ParamDef {
     min,
     max,
     step: step as number,
+    ...(p.source !== undefined ? { source: p.source as ParamSource } : {}),
+    ...(p.scale !== undefined ? { scale: p.scale as number } : {}),
   };
 }
 
@@ -227,6 +298,21 @@ function parseSegment(s: unknown, at: string, top: boolean, params: Set<string>)
   const name = s.name;
   if (name !== undefined && typeof name !== 'string') bad(`${at}.name`, 'must be text');
   const nameField = typeof name === 'string' && name.trim() ? { name: name.trim() } : {};
+  if (s.note !== undefined) {
+    if (typeof s.note !== 'string') bad(`${at}.note`, 'must be text');
+    if ((s.note as string).length > MAX_NOTE_CHARS) {
+      bad(`${at}.note`, `must be at most ${MAX_NOTE_CHARS} characters`);
+    }
+  }
+  const noteField =
+    typeof s.note === 'string' && s.note.trim()
+      ? { note: s.note.trim() }
+      : ({} as { note?: string });
+  const control = (): Control => {
+    const c = s.control ?? 'erg';
+    if (c !== 'erg' && c !== 'sim') bad(`${at}.control`, 'must be "erg" or "sim"');
+    return c as Control;
+  };
   const gradient = () => {
     if (s.gradient === undefined) return {};
     if (!isNum(s.gradient) || s.gradient < GRADIENT_PCT_MIN || s.gradient > GRADIENT_PCT_MAX) {
@@ -235,28 +321,52 @@ function parseSegment(s: unknown, at: string, top: boolean, params: Set<string>)
     return { gradient: s.gradient as number };
   };
   switch (s.type) {
-    case 'steady': {
-      const control = s.control ?? 'erg';
-      if (control !== 'erg' && control !== 'sim') bad(`${at}.control`, 'must be "erg" or "sim"');
+    case 'steady':
       return {
         type: 'steady',
         ...nameField,
+        ...noteField,
         seconds: num('seconds'),
         watts: num('watts'),
-        control: control as Control,
+        control: control(),
+        ...gradient(),
       };
-    }
     case 'free':
-      return { type: 'free', ...nameField, seconds: num('seconds'), ...gradient() };
+      return { type: 'free', ...nameField, ...noteField, seconds: num('seconds'), ...gradient() };
     case 'max': {
-      if (s.ftpEstimate !== undefined && typeof s.ftpEstimate !== 'boolean') {
-        bad(`${at}.ftpEstimate`, 'must be true or false');
+      for (const k of ['ftpEstimate', 'cpEffort'] as const) {
+        if (s[k] !== undefined && typeof s[k] !== 'boolean')
+          bad(`${at}.${k}`, 'must be true or false');
+      }
+      if (s.cpEffort) {
+        if (!top) bad(`${at}.cpEffort`, 'is not allowed inside a repeat');
+        if (cpEfforts++) bad(`${at}.cpEffort`, 'at most one step of a workout can be a cpEffort');
       }
       return {
         type: 'max',
         ...nameField,
+        ...noteField,
         seconds: num('seconds'),
         ...gradient(),
+        ...(s.ftpEstimate ? { ftpEstimate: true } : {}),
+        ...(s.cpEffort ? { cpEffort: true } : {}),
+      };
+    }
+    case 'ramp': {
+      if (s.ftpEstimate !== undefined && typeof s.ftpEstimate !== 'boolean') {
+        bad(`${at}.ftpEstimate`, 'must be true or false');
+      }
+      const hasTo = s.to !== undefined;
+      const hasPm = s.perMinute !== undefined;
+      if (hasTo === hasPm) bad(at, 'a ramp needs exactly one of "to" and "perMinute"');
+      return {
+        type: 'ramp',
+        ...nameField,
+        ...noteField,
+        seconds: num('seconds'),
+        from: num('from'),
+        ...(hasTo ? { to: num('to') } : { perMinute: num('perMinute') }),
+        control: control(),
         ...(s.ftpEstimate ? { ftpEstimate: true } : {}),
       };
     }
@@ -274,7 +384,7 @@ function parseSegment(s: unknown, at: string, top: boolean, params: Set<string>)
       };
     }
     default:
-      return bad(`${at}.type`, 'must be "steady", "free", "max" or "repeat"');
+      return bad(`${at}.type`, 'must be "steady", "free", "max", "ramp" or "repeat"');
   }
 }
 
@@ -341,14 +451,37 @@ export function resolveWorkout(def: WorkoutDef, values: ParamValues): Result<Res
     const out: ResolvedInner = {
       type: s.type,
       ...(s.name ? { name: s.name } : {}),
+      ...(s.note ? { note: s.note } : {}),
       seconds: value(s.seconds, `${at}.seconds`, 1, MAX_SEGMENT_S),
     };
     if (s.type === 'steady') {
       out.watts = value(s.watts, `${at}.watts`, 1, MAX_WATTS);
       out.control = s.control;
+      if (s.gradient !== undefined) out.gradient = s.gradient;
+    } else if (s.type === 'ramp') {
+      const from = value(s.from, `${at}.from`, 1, MAX_WATTS);
+      let to: number;
+      if (s.to !== undefined) to = value(s.to, `${at}.to`, 1, MAX_WATTS);
+      else {
+        const pm = value(s.perMinute as NumOrRef, `${at}.perMinute`, 1, MAX_WATTS);
+        to = Math.round(from + (pm * out.seconds) / 60);
+        if (to > MAX_WATTS) bad(`${at}.perMinute`, `ends at ${to} W, at most ${MAX_WATTS}`);
+      }
+      if (to === from)
+        bad(at, 'a ramp must end at a different power than it starts: use a steady step');
+      out.watts = from;
+      out.to = to;
+      out.control = s.control;
+      if (s.ftpEstimate) out.ftpEstimate = true;
     } else {
       if (s.gradient !== undefined) out.gradient = s.gradient;
       if (s.type === 'max' && s.ftpEstimate) out.ftpEstimate = true;
+      if (s.type === 'max' && s.cpEffort) {
+        out.cpEffort = true;
+        if (out.seconds < CP_EFFORT_MIN_S || out.seconds > CP_EFFORT_MAX_S) {
+          bad(`${at}.seconds`, 'a critical power effort must last from 2 to 20 minutes');
+        }
+      }
     }
     return out;
   };
@@ -374,6 +507,7 @@ export function resolveWorkout(def: WorkoutDef, values: ParamValues): Result<Res
       value: {
         name: def.name,
         ...(def.description ? { description: def.description } : {}),
+        ...(def.category ? { category: def.category } : {}),
         segments,
       },
     };
@@ -387,7 +521,12 @@ const formatHours = (s: number) => `${Math.round((s / 3600) * 10) / 10} hours`;
 
 // ---- expansion ----
 
-const DEFAULT_NAME = { steady: 'Steady', free: 'Free ride', max: 'Max effort' } as const;
+const DEFAULT_NAME = {
+  steady: 'Steady',
+  free: 'Free ride',
+  max: 'Max effort',
+  ramp: 'Ramp',
+} as const;
 
 /** Flat list of steps, repeats unrolled, with start times within the workout. */
 export function expandWorkout(w: ResolvedWorkout): Step[] {
@@ -399,10 +538,13 @@ export function expandWorkout(w: ResolvedWorkout): Step[] {
       start,
       seconds: s.seconds,
       kind: s.type,
-      control: s.type === 'steady' ? (s.control ?? 'erg') : 'sim',
+      control: s.type === 'steady' || s.type === 'ramp' ? (s.control ?? 'erg') : 'sim',
       name: s.name ?? DEFAULT_NAME[s.type],
     };
+    if (s.note) step.note = s.note;
     if (s.watts !== undefined) step.watts = s.watts;
+    if (s.to !== undefined) step.rampTo = s.to;
+    if (s.cpEffort) step.cpEffort = true;
     if (s.gradient !== undefined) step.gradient = s.gradient;
     if (s.ftpEstimate) step.ftpEstimate = true;
     if (round) step.round = round;
@@ -419,6 +561,21 @@ export function expandWorkout(w: ResolvedWorkout): Step[] {
   }
   return steps;
 }
+
+/**
+ * The target power `secondsIn` seconds into a step, in whole watts: the step's power, or for a
+ * ramp the point on its straight line (FR-13.5). Undefined for steps without a target.
+ */
+export function targetAt(step: Step, secondsIn: number): number | undefined {
+  if (step.watts === undefined) return undefined;
+  if (step.rampTo === undefined) return step.watts;
+  const f = Math.min(1, Math.max(0, secondsIn / step.seconds));
+  return Math.round(step.watts + (step.rampTo - step.watts) * f);
+}
+
+/** The highest target of a step */
+export const peakWatts = (step: Step): number | undefined =>
+  step.watts === undefined ? undefined : Math.max(step.watts, step.rampTo ?? 0);
 
 export const totalSeconds = (steps: readonly Step[]): number => {
   const last = steps.at(-1);

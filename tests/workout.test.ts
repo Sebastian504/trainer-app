@@ -11,7 +11,8 @@ import {
   totalSeconds,
   type WorkoutDef,
 } from '../src/workout';
-import { BUILT_INS, WorkoutLibrary } from '../src/workoutLibrary';
+import { prefillValues } from '../src/powerProfile';
+import { BUILT_INS, WorkoutLibrary, builtInId } from '../src/workoutLibrary';
 
 const intervals = {
   name: 'Intervals',
@@ -49,32 +50,80 @@ const err = (json: unknown) => {
   if (r.ok) throw new Error('expected an error');
   return r.error;
 };
+const mem = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
+};
 const simple = (segments: unknown[], extra: object = {}) => ({ name: 'x', segments, ...extra });
 
-describe('the critical power tests', () => {
-  it('are one all-out effort of 3, 7, and 12 min between a 10 min warm-up and a cool-down', () => {
-    const efforts = BUILT_INS.filter((b) => b.def.name.startsWith('Critical power test'));
-    expect(efforts).toHaveLength(3);
-    const lengths = efforts.map((e) => {
-      const steps = planWorkout(e.def, defaultValues(e.def));
-      if (!steps.ok) throw new Error(steps.error);
-      expect(steps.value.map((s) => s.kind)).toEqual(['steady', 'max', 'free']);
-      expect(steps.value[0]).toMatchObject({ seconds: 600, control: 'erg', watts: 100 });
-      return steps.value[1]!.seconds / 60;
-    });
-    expect(lengths).toEqual([3, 7, 12]);
+describe('the built-in set (FR-13.14)', () => {
+  it('has a type and a description for every workout, and eight types', () => {
+    expect(BUILT_INS).toHaveLength(17);
+    for (const b of BUILT_INS) {
+      expect(b.def.category, b.def.name).toBeDefined();
+      expect(b.def.description, b.def.name).toBeTruthy();
+      expect(b.attention, b.def.name).toBe(false);
+    }
+    expect(new Set(BUILT_INS.map((b) => b.category)).size).toBe(8);
+  });
+
+  it('gives every built-in a stable id from its file name', () => {
+    expect(BUILT_INS.map((b) => b.id)).toContain('builtin:sweet-spot-blocks');
+    expect(BUILT_INS.map((b) => b.id)).toContain('builtin:30-30-intervals');
+    expect(new Set(BUILT_INS.map((b) => b.id)).size).toBe(17);
+    expect(builtInId('../workouts/03-critical-power-test.json')).toBe(
+      'builtin:critical-power-test',
+    );
+  });
+
+  it('gives FTP and CP parameters a source and a 150 W default', () => {
+    for (const b of BUILT_INS) {
+      for (const p of b.def.parameters.filter((x) => x.source === 'ftp' && !x.scale)) {
+        expect(p.default, `${b.def.name} ${p.id}`).toBe(150);
+      }
+    }
+    const noNumbers = BUILT_INS.filter((b) => !b.needsNumbers).map((b) => b.id);
+    expect(noNumbers.sort()).toEqual(['builtin:endurance-by-feel', 'builtin:intervals-by-feel']);
+  });
+
+  it('has one critical power test with a cpEffort of 3 min and a next-effort parameter', () => {
+    const cp = BUILT_INS.find((b) => b.id === 'builtin:critical-power-test')!;
+    const steps = planWorkout(cp.def, defaultValues(cp.def));
+    if (!steps.ok) throw new Error(steps.error);
+    expect(steps.value.map((s) => s.kind)).toEqual(['steady', 'max', 'free']);
+    expect(steps.value[1]).toMatchObject({ seconds: 180, cpEffort: true });
+    expect(cp.def.parameters.find((p) => p.id === 'effort')?.source).toBe('cpNextEffort');
+  });
+
+  it('starts the ramp test at 40 % of FTP and rises 8 % per minute', () => {
+    const rt = BUILT_INS.find((b) => b.id === 'builtin:ramp-test')!;
+    const start = rt.def.parameters.find((p) => p.id === 'start')!;
+    expect(
+      prefillValues(rt.def.parameters, {
+        profile: { efforts: [], ftp: { value: 250, source: 'entered', date: '2026-12-01' } },
+      }),
+    ).toMatchObject({ start: 100, rate: 20 });
+    expect(start.default).toBe(100);
+    expect(rt.seconds).toBe(300 + 25 * 60 + 300);
+  });
+
+  it('derives control mode and duration once', () => {
+    const by = (id: string) => BUILT_INS.find((b) => b.id === id)!;
+    expect(by('builtin:tempo-ride').control).toBe('mixed'); // free cool-down
+    expect(by('builtin:endurance-by-feel').control).toBe('sim');
+    expect(by('builtin:easy-spin').control).toBe('erg');
+    expect(by('builtin:easy-spin').seconds).toBe(1800);
+    const lib = new WorkoutLibrary(mem());
+    expect(lib.list()).toBe(lib.list());
   });
 });
 
 describe('parsing and validation', () => {
   it('accepts the built-ins and the PRD examples', () => {
-    expect(BUILT_INS.map((b) => b.def.name)).toEqual([
-      'FTP test 20 min',
-      'Intervals',
-      'Critical power test 1 (3 min)',
-      'Critical power test 2 (7 min)',
-      'Critical power test 3 (12 min)',
-    ]);
+    expect(BUILT_INS[0]!.def.name).toBe('FTP test 20 min');
     expect(parseWorkout(JSON.stringify(intervals)).ok).toBe(true);
   });
 
@@ -85,7 +134,7 @@ describe('parsing and validation', () => {
     expect(err({ name: 'x', segments: [] })).toBe(
       'segments: must be a list with at least one segment',
     );
-    expect(err(simple([{ type: 'ramp' }]))).toMatch(/^segments\[0\]\.type: must be/);
+    expect(err(simple([{ type: 'sprint' }]))).toMatch(/^segments\[0\]\.type: must be/);
   });
 
   it('checks ranges, naming the field', () => {
@@ -305,46 +354,31 @@ describe('position', () => {
 });
 
 describe('library', () => {
-  const mem = () => {
-    const m = new Map<string, string>();
-    return {
-      getItem: (k: string) => m.get(k) ?? null,
-      setItem: (k: string, v: string) => void m.set(k, v),
-    };
-  };
-
   it('adds, lists, survives a reload and deletes imported workouts, never built-ins', () => {
     const s = mem();
     const lib = new WorkoutLibrary(s);
-    expect(lib.list()).toHaveLength(5);
+    expect(lib.list()).toHaveLength(17);
     const r = lib.add(JSON.stringify(simple([{ type: 'free', seconds: 30 }])));
     expect(r.ok).toBe(true);
-    expect(new WorkoutLibrary(s).list().map((e) => e.def.name)).toEqual([
-      'FTP test 20 min',
-      'Intervals',
-      'Critical power test 1 (3 min)',
-      'Critical power test 2 (7 min)',
-      'Critical power test 3 (12 min)',
-      'x',
-    ]);
-    lib.remove('builtin:1');
-    expect(lib.list()).toHaveLength(6);
+    expect(new WorkoutLibrary(s).list().at(-1)!.def.name).toBe('x');
+    lib.remove('builtin:ftp-test');
+    expect(lib.list()).toHaveLength(18);
     lib.remove((r as { ok: true; value: { id: string } }).value.id);
-    expect(lib.list()).toHaveLength(5);
+    expect(lib.list()).toHaveLength(17);
   });
 
   it('changes nothing for a malformed workout', () => {
     const lib = new WorkoutLibrary(mem());
     const r = lib.add('{"name":"x","segments":[{"type":"steady","seconds":5}]}');
     expect(r.ok).toBe(false);
-    expect(lib.list()).toHaveLength(5);
+    expect(lib.list()).toHaveLength(17);
   });
 
   it('remembers the last values per workout and forgets them on delete', () => {
     const lib = new WorkoutLibrary(mem());
-    const e = lib.list()[1]!;
-    expect(lib.valuesFor(e)).toEqual({ ftp: 200, reps: 5, hard: 3 });
-    lib.saveValues(e.id, { ftp: 250, reps: 4, hard: 2 });
+    const e = lib.list().find((x) => x.id === 'builtin:vo2max-intervals')!;
+    expect(lib.valuesFor(e)).toEqual({ ftp: 150, repeats: 5, minutes: 3, rest: 3 });
+    lib.saveValues(e.id, { ftp: 250, repeats: 4, minutes: 2, rest: 3 });
     expect(lib.valuesFor(e).ftp).toBe(250);
     const mine = lib.add(JSON.stringify(intervals));
     const id = (mine as { ok: true; value: { id: string } }).value.id;

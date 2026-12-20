@@ -1,9 +1,10 @@
 import { buildFit } from './fit';
-import { buildProfile, type TestedFtp } from './profile';
+import { buildProfile } from './profile';
+import type { PowerProfile } from './powerProfile';
 import { fileBase, samplesCsv, summarizeRide } from './rideSummary';
 import { parseRouteText } from './route';
 import type { Ride, Settings } from './types';
-import { defaultValues, parseWorkout, planWorkout, totalSeconds, type Result } from './workout';
+import { CATEGORIES, parseWorkout, type Result } from './workout';
 import type { RouteLibrary } from './routeLibrary';
 import type { WorkoutLibrary } from './workoutLibrary';
 
@@ -169,13 +170,13 @@ export class CoachFolder {
     }
   }
 
-  async writeRide(ride: Ride, settings: Settings, ftp?: TestedFtp): Promise<string> {
+  async writeRide(ride: Ride, settings: Settings, ftp?: number): Promise<string> {
     const { rides } = await this.layout();
     const { base } = await this.slot(rides, ride);
     const summary = summarizeRide(ride, settings, {
       fitFile: `${base}.fit`,
       csvFile: `${base}.csv`,
-      ftp: ftp?.watts,
+      ftp,
     });
     await write(rides, `${base}.fit`, buildFit(ride, settings));
     await write(rides, `${base}.csv`, samplesCsv(ride));
@@ -185,7 +186,7 @@ export class CoachFolder {
   }
 
   /** Rides not in the folder yet (by file name), oldest first. Returns how many were written. */
-  async writeMissing(list: Ride[], settings: Settings, ftp?: TestedFtp): Promise<number> {
+  async writeMissing(list: Ride[], settings: Settings, ftp?: number): Promise<number> {
     const { rides } = await this.layout();
     let n = 0;
     for (const ride of [...list].reverse()) {
@@ -229,12 +230,17 @@ export class CoachFolder {
       await logs.removeEntry(old).catch(() => undefined);
   }
 
-  async writeProfile(settings: Settings, ftp?: TestedFtp): Promise<void> {
-    await write(
-      this.root,
-      'profile.json',
-      `${JSON.stringify(buildProfile(settings, ftp), null, 2)}\n`,
-    );
+  async writeProfile(settings: Settings, profile: PowerProfile): Promise<void> {
+    const body = `${JSON.stringify(buildProfile(settings, profile), null, 2)}\n`;
+    const prev = await this.read('profile.json');
+    if (prev !== undefined && stripStamp(prev) === stripStamp(body)) return;
+    await write(this.root, 'profile.json', body);
+  }
+
+  /** SKILL.md, rewritten when the app's copy has changed */
+  async writeSkill(skill: string): Promise<void> {
+    if ((await this.read('SKILL.md')) === skill) return;
+    await write(this.root, 'SKILL.md', skill);
   }
 }
 
@@ -270,12 +276,13 @@ export function classify(
   }
   const w = parseWorkout(text);
   if (!w.ok) return { ok: false, error: `Workout: ${w.error}` };
+  const type = CATEGORIES.find((c) => c.id === w.value.category)?.label ?? 'Other';
   return {
     ok: true,
     value: {
       kind: 'workout',
       title: w.value.name,
-      detail: w.value.description ?? 'Structured workout',
+      detail: `${type}: ${w.value.description ?? 'Structured workout'}`,
       key: w.value.name,
     },
   };
@@ -290,24 +297,27 @@ export async function buildLibrary(
   routes: RouteLibrary,
   now = new Date(),
 ) {
-  const w = workouts.list().map((e) => {
-    const steps = planWorkout(e.def, defaultValues(e.def));
-    return {
-      name: e.def.name,
-      description: e.def.description,
-      builtIn: e.builtIn,
-      /** Length with the default parameter values */
-      minutes: steps.ok ? Math.round(totalSeconds(steps.value) / 60) : undefined,
-      parameters: e.def.parameters.map((p) => ({
-        id: p.id,
-        label: p.label,
-        unit: p.unit,
-        default: p.default,
-        min: p.min,
-        max: p.max,
-      })),
-    };
-  });
+  const w = workouts.list().map((e) => ({
+    id: e.id,
+    name: e.def.name,
+    description: e.def.description,
+    type: e.category,
+    builtIn: e.builtIn,
+    /** Length with the default parameter values */
+    minutes: e.seconds === undefined ? undefined : Math.round(e.seconds / 60),
+    control: e.control,
+    /** Uses the rider's FTP, CP, or W′ from the power profile */
+    needsRidersNumbers: e.needsNumbers,
+    parameters: e.def.parameters.map((p) => ({
+      id: p.id,
+      label: p.label,
+      unit: p.unit,
+      default: p.default,
+      min: p.min,
+      max: p.max,
+      source: p.source,
+    })),
+  }));
   const built = (await routes.builtIns()).map((b) => ({
     name: b.name,
     builtIn: true,
@@ -324,7 +334,7 @@ export async function buildLibrary(
   }));
   return {
     format: 'trainer-app-library',
-    version: 1,
+    version: 2,
     updatedAt: now.toISOString(),
     workouts: w,
     routes: [...built, ...mine],

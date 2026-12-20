@@ -1,0 +1,71 @@
+{
+  "name": "Over-unders",
+  "category": "threshold",
+  "description": "Warm-up, then 2 min just under FTP (92 %) and 1 min just over (105 %), repeated, then cool-down.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "default": 8,
+      "min": 2,
+      "max": 20,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Under",
+          "seconds": 120,
+          "watts": {
+            "param": "ftp",
+            "factor": 0.92
+          }
+        },
+        {
+          "type": "steady",
+          "name": "Over",
+          "seconds": 60,
+          "watts": {
+            "param": "ftp",
+            "factor": 1.05
+          },
+          "note": "Push a little harder."
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

@@ -25,7 +25,9 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
 import { markOnboarded, needsOnboarding } from '../settings';
 import { RouteLibrary } from '../routeLibrary';
-import { WorkoutLibrary } from '../workoutLibrary';
+import type { WorkoutLibrary } from '../workoutLibrary';
+import { PowerProfileDialog } from './PowerProfileDialog';
+import { ResultCard } from './ResultCard';
 import { totalSeconds } from '../workout';
 
 /** Power above this for this long, with no ride on, opens the Start dialog */
@@ -38,6 +40,7 @@ interface Props {
   mock: boolean;
   getMock: () => MockTrainer | undefined;
   sync: CoachSync;
+  library: WorkoutLibrary;
 }
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
@@ -59,7 +62,7 @@ function useRefresh(c: Controller) {
   }, [c]);
 }
 
-export function App({ controller: c, mock, getMock, sync }: Props) {
+export function App({ controller: c, mock, getMock, sync, library }: Props) {
   useRefresh(c);
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
@@ -68,6 +71,9 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const [showKeys, setShowKeys] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  /** Start the picker at this workout's parameters */
+  const [pickId, setPickId] = useState<string>();
   const coachMessage = sync.message;
   useEffect(() => {
     if (!coachMessage) return;
@@ -84,7 +90,6 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
       localStorage.setItem(FOCUS_KEY, v ? 'ride' : 'climb');
       return !v;
     });
-  const library = useMemo(() => new WorkoutLibrary(), []);
   const routeLibrary = useMemo(() => new RouteLibrary(), []);
 
   /** Pause and resume as before; with no ride on, ask what to ride first */
@@ -311,6 +316,12 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
             { label: 'History', onSelect: () => setShowHistory(true) },
             { label: 'Controls', onSelect: () => setShowKeys(true) },
             {
+              label: c.profile.profile.ftp
+                ? `Power profile · FTP ${c.profile.profile.ftp.value} W`
+                : 'Power profile · set your FTP',
+              onSelect: () => setShowProfile(true),
+            },
+            {
               label:
                 sync.state === 'needs-permission'
                   ? 'Coach folder… (needs access)'
@@ -474,48 +485,42 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         </div>
       )}
 
-      {c.ftpResult && (
-        <div class="overlay" role="dialog" aria-label="FTP test result">
+      {c.ftpResult && <ResultCard c={c} />}
+
+      {c.ftpOffer !== undefined && !c.ftpResult && (
+        <div class="overlay" role="dialog" aria-label="FTP suggestion">
           <div class="panel">
-            <h2>{c.ftpResult.name}</h2>
-            <table class="cal">
-              <tbody>
-                <tr>
-                  <th>Duration</th>
-                  <td>{clock(c.ftpResult.seconds)}</td>
-                </tr>
-                <tr>
-                  <th>Average power</th>
-                  <td>
-                    {c.ftpResult.avg === undefined ? dash : `${c.ftpResult.avg.toFixed(0)} W`}
-                  </td>
-                </tr>
-                <tr>
-                  <th>Maximum power</th>
-                  <td>
-                    {c.ftpResult.max === undefined ? dash : `${c.ftpResult.max.toFixed(0)} W`}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            {c.ftpResult.estimate === undefined ? (
-              <p class="warn">
-                Not completed: the effort did not run its full {clock(c.ftpResult.plannedSeconds)},
-                so there is no FTP estimate.
-              </p>
-            ) : (
-              <p class="ftp">
-                Estimated FTP <strong>{c.ftpResult.estimate} W</strong>
-                <span class="hint"> (95 % of the average; not saved)</span>
-              </p>
-            )}
+            <h2>A new FTP?</h2>
+            <p>
+              Your best 20 minutes in this ride suggest an FTP of <strong>{c.ftpOffer} W</strong>
+              {c.profile.profile.ftp ? `, higher than your ${c.profile.profile.ftp.value} W` : ''}.
+              It is a rough estimate (95 % of the best 20 minute power).
+            </p>
             <div class="row">
-              <button class="primary" onClick={() => c.dismissFtpResult()}>
-                Continue
+              <button onClick={() => c.dismissFtpOffer()}>Not now</button>
+              <button class="primary" onClick={() => c.acceptFtpOffer()}>
+                Set as my FTP
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {showProfile && (
+        <PowerProfileDialog
+          c={c}
+          onClose={() => setShowProfile(false)}
+          onRideNext={() => {
+            const cpTest = library
+              .list()
+              .find((e) => e.def.parameters.some((p) => p.source === 'cpNextEffort'));
+            setShowProfile(false);
+            if (cpTest) {
+              setPickId(cpTest.id);
+              setStartStep('workout');
+            }
+          }}
+        />
       )}
 
       {c.workoutComplete && !c.ftpResult && (
@@ -561,8 +566,15 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         <WorkoutPanel
           controller={c}
           library={library}
-          onClose={() => setStartStep('choose')}
-          onSelected={startRide}
+          openId={pickId}
+          onClose={() => {
+            setPickId(undefined);
+            setStartStep('choose');
+          }}
+          onSelected={() => {
+            setPickId(undefined);
+            startRide();
+          }}
         />
       )}
 

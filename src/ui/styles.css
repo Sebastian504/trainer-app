@@ -1113,3 +1113,292 @@ kbd {
 .error-text {
   color: #f87171;
 }
+
+/* ---- workout library picker (FR-13.15, FR-13.16) ---- */
+.picker {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.picker h3,
+.pp h3 {
+  margin: 4px 0;
+  font-size: 15px;
+  color: var(--dim);
+}
+.ftp-line {
+  margin: 0;
+}
+.picker .search {
+  width: 100%;
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 16px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+}
+.chips .chip {
+  flex: 1 1 auto;
+  min-width: max-content;
+  padding: 4px 8px;
+}
+.chips select.chip {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .chips {
+    gap: 4px;
+  }
+  .chips .chip {
+    font-size: 14px;
+    padding: 4px 6px;
+  }
+  .chips button.chip {
+    flex: none;
+  }
+  .chips select.chip {
+    padding-right: 18px;
+    background-position:
+      calc(100% - 10px) 55%,
+      calc(100% - 5px) 55%;
+  }
+}
+.picker.panel.wide {
+  width: min(1100px, 100%);
+}
+select.chip,
+.chips select.chip {
+  appearance: none;
+  border-radius: 20px;
+  padding-right: 22px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 13px) 55%,
+    calc(100% - 8px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+select.chip.on {
+  background-color: var(--accent);
+  color: #04130a;
+  border-color: var(--accent);
+}
+.chip {
+  flex: none;
+  min-height: 40px;
+  border-radius: 20px;
+  padding: 4px 14px;
+  white-space: nowrap;
+}
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: #04130a;
+  border-color: var(--accent);
+}
+.chip .count {
+  opacity: 0.7;
+  font-size: 13px;
+  margin-left: 2px;
+}
+.row.between {
+  justify-content: space-between;
+}
+.wo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wo-row {
+  border-bottom: 1px solid var(--line);
+}
+.wo-head {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.wo-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  color: var(--fg);
+}
+.wo-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.wo-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wo-meta {
+  color: var(--dim);
+  font-size: 14px;
+}
+.wgraph.thumb {
+  width: 72px;
+  height: 36px;
+  flex: none;
+}
+.thumb.attention {
+  width: 72px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--warn);
+  background: var(--bg);
+  border-radius: 8px;
+}
+.badge {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.badge.erg {
+  color: var(--accent);
+}
+.badge.sim {
+  color: #60a5fa;
+}
+.star {
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  font-size: 22px;
+  color: var(--dim);
+}
+.star.on {
+  color: #facc15;
+}
+.wo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 4px 12px;
+}
+.wo-body .act {
+  min-height: 44px;
+  min-width: 96px;
+}
+.empty {
+  text-align: center;
+  color: var(--dim);
+}
+
+/* ---- power profile dialog (FR-13.9) ---- */
+.pp {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.pp section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.pp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.pp-row button,
+.pp button,
+.pp input {
+  min-height: 44px;
+}
+.pp button.link {
+  min-height: 44px;
+}
+.pp-value {
+  font-size: 18px;
+}
+.pp-guess {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+.pp-guess label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--dim);
+}
+.pp-guess label.check {
+  flex-direction: row;
+  align-items: center;
+  color: var(--fg);
+  min-height: 44px;
+}
+.pp-guess input[type='number'],
+.pp-guess input[type='date'],
+.pp-row input[type='number'] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--fg);
+}
+.pp-series {
+  margin: 0;
+}
+.pp-efforts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pp-efforts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wnote {
+  color: var(--dim);
+  font-size: 15px;
+}
+.picker > *,
+.pp > * {
+  flex-shrink: 0;
+}

@@ -1,13 +1,19 @@
 import type { Controller } from '../controller';
 import type { Step } from '../workout';
-import { totalSeconds } from '../workout';
+import { targetAt, totalSeconds } from '../workout';
 import { clock, dash, num } from './format';
 import { WorkoutGraph } from './WorkoutGraph';
 
 export const CUE_S = 10;
 
-const describe = (s: Step): string => {
+const describe = (s: Step, now?: number): string => {
   const who = s.control === 'erg' ? 'ERG' : 'Free';
+  if (s.rampTo !== undefined && s.watts !== undefined) {
+    // Running: the target now and where the ramp ends. Preview: from and to.
+    return now === undefined
+      ? `${s.watts} to ${s.rampTo} W · ${who}`
+      : `${targetAt(s, now)} W, ramp to ${s.rampTo} W · ${who}`;
+  }
   if (s.watts !== undefined) return `${s.watts} W · ${who}`;
   if (s.kind === 'max') return 'Maximum effort';
   return 'No target';
@@ -43,8 +49,9 @@ export function WorkoutCard({ c }: { c: Controller }) {
             <span class={`wmode ${c.ergActive ? 'erg' : 'free'}`}>
               {c.ergActive ? 'ERG' : 'Free'}
             </span>
-            <span class="hint">{describe(step)}</span>
+            <span class="hint">{describe(step, running ? step.seconds - left : undefined)}</span>
           </div>
+          {step.note && <div class="wnote">{step.note}</div>}
           <div class={`wcount${cue ? ' cue' : ''}`} aria-label="Time left in step">
             {clock(left)}
           </div>
@@ -57,6 +64,7 @@ export function WorkoutCard({ c }: { c: Controller }) {
             {next ? (
               <>
                 Next: {title(next)} · {clock(next.seconds)} · {describe(next)}
+                {next.note ? ` · ${next.note}` : ''}
               </>
             ) : (
               <>Next: end of workout</>

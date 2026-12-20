@@ -1,0 +1,60 @@
+{
+  "name": "Intervals by feel",
+  "category": "vo2max",
+  "description": "Hard and easy repeats with no power numbers, by effort: no FTP needed.",
+  "parameters": [
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "default": 5,
+      "min": 1,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "id": "minutes",
+      "label": "Hard interval",
+      "unit": "min",
+      "default": 3,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "free",
+      "name": "Warm-up",
+      "seconds": 600,
+      "note": "Easy spinning, build gently."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "free",
+          "name": "Hard",
+          "seconds": {
+            "param": "minutes",
+            "factor": 60
+          },
+          "note": "Hard, about 8 out of 10: you can say a few words."
+        },
+        {
+          "type": "free",
+          "name": "Easy",
+          "seconds": 180,
+          "note": "Easy, 3 out of 10."
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300
+    }
+  ]
+}

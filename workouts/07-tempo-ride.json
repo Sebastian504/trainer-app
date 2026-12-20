@@ -1,0 +1,58 @@
+{
+  "name": "Tempo ride",
+  "category": "tempo",
+  "description": "Warm-up, one block at 80 % of FTP, cool-down.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "minutes",
+      "label": "Tempo block",
+      "unit": "min",
+      "default": 30,
+      "min": 10,
+      "max": 120,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "steady",
+      "name": "Tempo",
+      "seconds": {
+        "param": "minutes",
+        "factor": 60
+      },
+      "watts": {
+        "param": "ftp",
+        "factor": 0.8
+      },
+      "note": "Comfortably hard. You can say short sentences."
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Endurance by feel",
+  "category": "endurance",
+  "description": "Free riding at a conversational effort, with no power numbers: no FTP needed.",
+  "parameters": [
+    {
+      "id": "minutes",
+      "label": "Length",
+      "unit": "min",
+      "default": 60,
+      "min": 10,
+      "max": 240,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "free",
+      "name": "Endurance",
+      "seconds": {
+        "param": "minutes",
+        "factor": 60
+      },
+      "note": "You can talk in full sentences."
+    }
+  ]
+}

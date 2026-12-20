@@ -53,6 +53,8 @@ Out of scope:
 
 A workout is a JSON object. Times are whole seconds, power is whole watts. Wherever a segment takes a whole number (`seconds`, `watts`, `count`), it can instead take a parameter reference, so the same file works for different riders (see Parameters below).
 
+The [workout library PRD](Workout%20library%20PRD.md#format-changes) adds to this format: `category`, a per-segment `note`, `ramp` segments, `gradient` on `steady`, `cpEffort` on `max`, and parameter `source` and `scale`. They are described there and in `docs/workout-format.md`, not repeated here.
+
 ```json
 {
   "name": "FTP test",
