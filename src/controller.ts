@@ -61,7 +61,7 @@ export interface ControllerOptions {
 }
 
 type Device = 'trainer' | 'strap';
-type ErrorSlot = Device | 'command' | 'other';
+export type ErrorSlot = Device | 'command' | 'other';
 
 /** A workout chosen for the next ride, or running now (FR-10.3) */
 export interface ActiveWorkout {
@@ -103,6 +103,17 @@ export class Controller {
   errors: Partial<Record<ErrorSlot, string>> = {};
   get errorList(): string[] {
     return Object.values(this.errors).filter((m): m is string => !!m);
+  }
+  /** Errors with their source, so the UI can dismiss one */
+  get errorEntries(): [ErrorSlot, string][] {
+    return (Object.entries(this.errors) as [ErrorSlot, string | undefined][]).filter(
+      (e): e is [ErrorSlot, string] => !!e[1],
+    );
+  }
+  /** The rider has seen it; it comes back only if the problem happens again */
+  dismissError(slot: ErrorSlot): void {
+    this.errors[slot] = undefined;
+    this.emit();
   }
   get error(): string | undefined {
     return this.errorList[0];

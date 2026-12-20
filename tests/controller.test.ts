@@ -124,6 +124,8 @@ describe('Controller', () => {
     expect(c.errorList).toHaveLength(2);
     expect(c.errors.trainer).toMatch(/trainer boom/);
     expect(c.errors.strap).toMatch(/strap boom/);
+    c.dismissError('strap');
+    expect(c.errorEntries.map(([k]) => k)).toEqual(['trainer']);
     await c.connect('strap'); // retrying the strap leaves the trainer error alone
     expect(c.errors.trainer).toMatch(/trainer boom/);
 

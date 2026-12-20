@@ -330,10 +330,14 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         />
       </header>
 
-      {c.errorList.map((m) => (
-        <p class="error" role="alert" key={m}>
-          {m}
-        </p>
+      {c.errorEntries.map(([slot, m]) => (
+        <div class="error-row" role="alert" key={slot}>
+          <span class="error">{m}</span>
+          <span class="row">
+            {!showDebug && <button onClick={() => setShowDebug(true)}>Show details</button>}
+            <button onClick={() => c.dismissError(slot)}>Dismiss</button>
+          </span>
+        </div>
       ))}
 
       {c.routeMessage && (
@@ -694,6 +698,8 @@ function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: ()
       </div>
       <h4>Commands</h4>
       <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
+      <h4>Session log (also saved to the coach folder)</h4>
+      <pre class="session-log">{c.sessionLog.slice(-30).join('\n') || dash}</pre>
       <h4>Reconnects</h4>
       <pre>{c.reconnectLog.slice(-8).join('\n') || dash}</pre>
     </aside>
