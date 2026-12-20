@@ -29,6 +29,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { clock } from './format';
 import { PowerProfileDialog, SeriesProgress } from './PowerProfileDialog';
 import { WorkoutGraph } from './WorkoutGraph';
+import { backdrop } from './backdrop';
 
 interface Props {
   controller: Controller;
@@ -240,7 +241,12 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
 
   return (
     <>
-      <div class="overlay" role="dialog" aria-label="Workouts">
+      <div
+        class="overlay"
+        role="dialog"
+        aria-label="Workouts"
+        {...backdrop(onClose, () => !text.trim())}
+      >
         <div class="panel wide picker">
           <h2>Workout</h2>
           <p class="hint ftp-line">
@@ -423,6 +429,7 @@ function ParamsDialog(props: {
   const [raw, setRaw] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(props.initial).map(([k, v]) => [k, String(v)])),
   );
+  const initialRaw = useMemo(() => JSON.stringify(raw), []);
   const values = useMemo(
     () =>
       Object.fromEntries(
@@ -443,7 +450,12 @@ function ParamsDialog(props: {
       : undefined;
 
   return (
-    <div class="overlay" role="dialog" aria-label="Workout parameters">
+    <div
+      class="overlay"
+      role="dialog"
+      aria-label="Workout parameters"
+      {...backdrop(props.onBack, () => JSON.stringify(raw) === initialRaw)}
+    >
       <div class="panel wide">
         <h2>{def.name}</h2>
         {cpParam && (

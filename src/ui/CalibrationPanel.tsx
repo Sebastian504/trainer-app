@@ -11,6 +11,7 @@ import {
 } from '../calibration';
 import { downloadText } from '../download';
 import { clock, dash, num } from './format';
+import { backdrop } from './backdrop';
 
 export function CalibrationPanel(props: { controller: Controller; onClose: () => void }) {
   const c = props.controller;
@@ -26,7 +27,12 @@ export function CalibrationPanel(props: { controller: Controller; onClose: () =>
   const name = `calibration-mode${c.settings.gearingMode}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.csv`;
 
   return (
-    <div class="overlay" role="dialog" aria-label="Calibration ride">
+    <div
+      class="overlay"
+      role="dialog"
+      aria-label="Calibration ride"
+      {...backdrop(props.onClose, () => !running)}
+    >
       <div class="panel wide">
         <h2>Calibration ride</h2>
         {!running && (

@@ -1,3 +1,5 @@
+import { backdrop } from './backdrop';
+
 /** What kind of ride to start: the first step of Start (free ride, workout or route) */
 export function StartDialog(props: {
   /** The route chosen for the next ride and its estimate, as "≈ 1 h 12 min at 225 W" (FR-15.11) */
@@ -8,7 +10,7 @@ export function StartDialog(props: {
   onCancel: () => void;
 }) {
   return (
-    <div class="overlay" role="dialog" aria-label="Start a ride">
+    <div class="overlay" role="dialog" aria-label="Start a ride" {...backdrop(props.onCancel)}>
       <div class="panel start-choices">
         <h2>Start a ride</h2>
         <div class="choices">

@@ -17,6 +17,7 @@ import {
   type ProfileValue,
 } from '../powerProfile';
 import { ConfirmDialog } from './ConfirmDialog';
+import { backdrop, noFieldsOpen } from './backdrop';
 
 const shortDate = (iso: string) => {
   const d = new Date(iso);
@@ -321,7 +322,12 @@ export function PowerProfileDialog(props: {
   const st = seriesState(p.efforts);
 
   return (
-    <div class="overlay" role="dialog" aria-label="Power profile">
+    <div
+      class="overlay"
+      role="dialog"
+      aria-label="Power profile"
+      {...backdrop(onClose, noFieldsOpen)}
+    >
       <div class="panel wide pp">
         <h2>Power profile</h2>
         {readOnly && <p class="hint">Read-only during a ride.</p>}

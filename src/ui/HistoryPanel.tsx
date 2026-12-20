@@ -3,6 +3,7 @@ import type { Controller } from '../controller';
 import { totals } from '../fit';
 import type { Ride } from '../types';
 import { clock, km } from './format';
+import { backdrop } from './backdrop';
 
 export function HistoryPanel(props: { controller: Controller; onClose: () => void }) {
   const [rides, setRides] = useState<Ride[] | undefined>();
@@ -11,7 +12,7 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
   }, [props.controller]);
 
   return (
-    <div class="overlay" role="dialog" aria-label="History">
+    <div class="overlay" role="dialog" aria-label="History" {...backdrop(props.onClose)}>
       <div class="panel">
         <h2>History</h2>
         {rides === undefined && <p>Loading…</p>}

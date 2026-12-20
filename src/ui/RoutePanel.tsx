@@ -44,6 +44,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { RouteMap, RouteProfile, RouteThumb } from './RouteViews';
+import { backdrop } from './backdrop';
 
 interface Props {
   controller: Controller;
@@ -323,7 +324,12 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
 
   return (
     <>
-      <div class="overlay" role="dialog" aria-label="Routes">
+      <div
+        class="overlay"
+        role="dialog"
+        aria-label="Routes"
+        {...backdrop(onClose, () => !text.trim())}
+      >
         <div class="panel wide picker">
           <h2>Route</h2>
           <p class="hint ftp-line">

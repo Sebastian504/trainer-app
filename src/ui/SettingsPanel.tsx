@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { GEAR_PRESETS, presetRange, type GearPreset } from '../gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from '../types';
+import { backdrop } from './backdrop';
 
 type NumKey = {
   [K in keyof Settings]: Settings[K] extends number ? K : never;
@@ -105,7 +106,12 @@ export function SettingsPanel(props: {
   );
 
   return (
-    <div class="overlay" role="dialog" aria-label="Settings">
+    <div
+      class="overlay"
+      role="dialog"
+      aria-label="Settings"
+      {...backdrop(props.onClose, () => JSON.stringify(s) === JSON.stringify(props.settings))}
+    >
       <form
         class="panel settings"
         onSubmit={(e) => {

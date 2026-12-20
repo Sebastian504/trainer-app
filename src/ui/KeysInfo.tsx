@@ -1,3 +1,5 @@
+import { backdrop } from './backdrop';
+
 const KEYS: { keys: string[]; action: string; note?: string }[] = [
   {
     keys: ['→', '←'],
@@ -20,7 +22,7 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
 /** Key bindings, shown after the onboarding and from the ☰ menu */
 export function KeysInfo({ onClose }: { onClose: () => void }) {
   return (
-    <div class="overlay" role="dialog" aria-label="Controls">
+    <div class="overlay" role="dialog" aria-label="Controls" {...backdrop(onClose)}>
       <div class="panel keys-panel">
         <h2>Controls</h2>
         <p class="hint">
