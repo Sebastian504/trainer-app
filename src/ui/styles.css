@@ -875,7 +875,8 @@ button.link {
   margin: 0;
   padding: 6px;
   list-style: none;
-  min-width: 220px;
+  min-width: 352px;
+  max-width: calc(100vw - 16px);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
