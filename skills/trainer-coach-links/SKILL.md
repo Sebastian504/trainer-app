@@ -63,11 +63,14 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | id | name |
 | --- | --- |
 | `builtin:albispass-from-z-rich` | Albispass from Zürich |
+| `builtin:camino-de-st-jaques-from-st-jean` | Camino de St Jaques (from St Jean) |
+| `builtin:col-de-la-madone` | Col de la Madone |
 | `builtin:col-des-borderes` | Col des Borderes |
 | `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
 | `builtin:gotthard-tremola` | Gotthard (Tremola) |
 | `builtin:mt-ventoux` | Mt Ventoux |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |
+| `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
 | `builtin:sample-climb` | Sample climb (synthetic) |
 
 <!-- built-ins:end -->
