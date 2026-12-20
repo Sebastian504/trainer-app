@@ -4,7 +4,7 @@ Dec 19, 2026 · @You
 
 Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-12, after FR-11 in the [Climbs PRD](Climbs%20PRD.md)).
 
-**Status: prototype written, untested on hardware.** The code is on the git branch `handlebar-shifter` (not merged to `main`). It type-checks and has unit tests against fake ports, but no real board or buttons have been connected yet.
+**Status: prototype written, untested on hardware.** The code is on the git branch `handlebar-shifter` (not merged to `main`). It type-checks and has unit tests against fake ports, but no real board or buttons have been connected yet. The branch was cut before the coach folder, the start dialog, and route skip, so it is behind `main` and changes `controller.ts`, which `main` has also changed: expect a merge conflict to resolve before it can land. Skip now also exists for routes ([FR-11.13](Climbs%20PRD.md)), so "other button functions" would add real value for the rider.
 
 ## Overview
 

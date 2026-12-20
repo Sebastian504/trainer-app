@@ -72,7 +72,7 @@ Out of scope:
 
 ## Relationship to workouts
 
-A later feature will add preset rides with power targets over time. It will need the power graph to show the plan ahead of the current moment. That is why FR-9.10 asks for a configurable "now" position and why the graph component is kept separate from the tiles and from the history buffer. This PRD does not specify the workout view. The target graph planned for the bottom-left of the ride view would be a separate component.
+A later feature will add preset rides with power targets over time. It will need the power graph to show the plan ahead of the current moment. That is why FR-9.10 asks for a configurable "now" position and why the graph component is kept separate from the tiles and from the history buffer. This PRD does not specify the workout view. As built, the workout's target graph is a separate component in the free area below the gear tile ([FR-10.9](Structured%20workouts%20PRD.md)), and nothing yet draws a target ahead of "now" on the power graph, so FR-9.10 is still unused.
 
 ## Non-functional requirements
 
@@ -112,7 +112,7 @@ Open questions:
 
 - [ ] Tap or click on a graph to cycle the window (1, 3, 5, 10 minutes) as a shortcut, in addition to the setting? It would save opening Settings mid-ride.
 - [ ] Colours per metric: one accent colour per tile, or a single neutral colour for all graphs? To be decided when building, with the readability check in FR-9.7.
-- [ ] Are the scale floors in FR-9.6 right for this rider? Heart rate and power floors might better come from the rider's own maximum heart rate and FTP, if those become settings.
+- [ ] Are the scale floors in FR-9.6 right for this rider? Heart rate and power floors might better come from the rider's own maximum heart rate and FTP. The FTP now exists as part of the power profile in the [workout library PRD](Workout%20library%20PRD.md) (FR-13.8), so the power floor could use it. There is still no maximum heart rate.
 - [ ] Should the raw power line be dropped if it looks too busy next to the 3 s average?
 
 Future work, after this feature:

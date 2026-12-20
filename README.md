@@ -62,7 +62,7 @@ Built in: an **FTP test 20 min** (10 min warm-up, three short openers, 5 min eas
 
 **During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and "target N W" under the power value. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `N`) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
 
-**FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. The estimate is not saved.
+**FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. When you stop the ride, the estimate is kept as your tested FTP and written to `profile.json` in the coach folder.
 
 **If the trainer cannot do ERG** (it does not advertise target-power support, or rejects the command), you are told before the start, and ERG steps run as free steps with the target shown. A workout is never blocked.
 

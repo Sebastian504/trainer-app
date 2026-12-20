@@ -34,7 +34,7 @@ In scope:
 
 Out of scope:
 
-- Riding part of a route, or scaling its length. The rider always rides the whole file; for half a climb, import half a GPX.
+- Riding part of a route by choice at the start, or scaling its length. A ride always starts at the first point of the whole file; for half a climb, import half a GPX. (Skip, FR-11.13, jumps ahead during the ride.)
 - Combining a route with workout steps, targets, parameters or ERG
 - Map tiles, satellite images or any network access for maps
 - Editing a route in the app
@@ -94,8 +94,8 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
    1. **FR-11.1 Route module.** A pure module parses a GPX document, processes it as above, validates and parses route files, and gives for a route: its length, total ascent and descent, the elevation and gradient at a distance, the ascent remaining after a distance, and the coordinates at a distance. It has no I/O.
    2. **FR-11.2 Import.** In the route chooser the rider adds a route by choosing a file or by pasting text (GPX or route file). A successful import shows the name, length and total ascent, adds the route to the library and selects it for preview. A failed import shows the message (see Limits and rejection) and changes nothing.
    3. **FR-11.3 Library.** The app ships with built-in routes (FR-11.12). Imported routes are stored on the device (FR-8.2 style: survive reloads) and can be deleted. Built-ins cannot be deleted. Every route can be exported as a route file download, named after the route. A route can be previewed before it is selected: name, length, ascent, elevation profile and map.
-   4. **FR-11.4 Selecting and starting.** The rider picks a route while no ride is running. Free ride, a workout and a route are one choice: picking a route clears a workout and the other way round, and picking none is a free ride, which stays the default (FR-10.3). Selecting or clearing a route during a ride is not possible. Start begins recording and the route together. Skip (FR-10.5) is not offered.
-   5. **FR-11.5 Position and completion.** The position on the route is the ride's virtual distance (FR-5.1), counted from the start of the ride. There is no separate clock or counter, so pauses and auto-pauses stop the marker (FR-6.3), and recovery needs nothing special (FR-11.11). When the distance reaches the length of the route, the route is complete: the base gradient becomes 0 %, the gradient keys work as in a free ride again, recording continues, and a message offers to keep riding or Stop.
+   4. **FR-11.4 Selecting and starting.** The rider picks a route while no ride is running. Free ride, a workout and a route are one choice: picking a route clears a workout and the other way round, and picking none is a free ride, which stays the default (FR-10.3). Selecting or clearing a route during a ride is not possible. Start begins recording and the route together. Skip (FR-10.5) does something else on a route: it jumps to the next climb (FR-11.13).
+   5. **FR-11.5 Position and completion.** The position on the route is the ride's virtual distance (FR-5.1), counted from the start of the ride, plus the distance the rider skipped (FR-11.13). There is no separate clock, so pauses and auto-pauses stop the marker (FR-6.3). The only extra stored number is the skipped distance (FR-11.9, FR-11.11). When the distance reaches the length of the route, the route is complete: the base gradient becomes 0 %, the gradient keys work as in a free ride again, recording continues, and a message offers to keep riding or Stop.
    6. **FR-11.6 Gradient control.** Every second while a route is active, the base gradient becomes the profile gradient at the current distance times the difficulty (FR-11.7). It goes through the existing path (FR-2.3 to FR-2.5), so it is scaled for the virtual gear as in any ride, limited to the trainer's range (the "Resistance limited" indicator shows when that cuts the gradient), sent at most 4 times a second, and repeated every 5 s. The app's usual limit of −5 % to +15 % for the gradient keys does not apply to the profile; only the trainer's range does. The gear is as the rider left it: shifting works as always, ERG is never used.
    7. **FR-11.7 Difficulty.** A percentage from 10 to 100 in steps of 5, default 100, which multiplies every gradient of the route (so 50 % turns a 10 % ramp into 5 %, and a descent into a gentler descent). While a route is active, the gradient keys and buttons (↑ ↓, FR-4) change the difficulty instead of the gradient. The value is shown and can be changed during the ride, and a change applies at the next second. The last value is stored on the device (FR-8.2 style) and used for the next route; it is also stored with the ride (FR-11.9).
    8. **FR-11.8 Display.** The ride view gains, while a route is active, in the free area below the gear tile (as in FR-10.9):
@@ -104,10 +104,12 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
       - the numbers: distance ridden and remaining, ascent remaining, current elevation, the current gradient (profile times difficulty, as sent) and the difficulty
 
       Free ride and workouts look as before. The gradient strip shows "Difficulty" in place of "Gradient" during a route.
-   9. **FR-11.9 Recording.** Each sample carries the altitude and the position (latitude, longitude) at the ride's distance, and the base gradient as before (FR-6.2). The ride stores the route (the stored form, FR-11.1) and the difficulty in force, so the ride can be recovered and exported without the library. After completion, altitude and position stay at the end of the route.
+   9. **FR-11.9 Recording.** Each sample carries the altitude and the position (latitude, longitude) at the route position (FR-11.5), and the base gradient as before (FR-6.2). The recorded distance stays continuous across a skip. The ride stores the route (the stored form, FR-11.1), the difficulty in force, and the distance skipped so far, so the ride can be recovered and exported without the library. After completion, altitude and position stay at the end of the route.
    10. **FR-11.10 FIT export.** For a ride with a route, each record gets altitude and position (latitude and longitude in semicircles), and the lap and the session get total ascent and descent. There is one lap for the whole ride, as in FR-7. The rider's setting for the sport type (FR-8) stays as it is. Strava places the ride on the real road, as it does for virtual rides elsewhere; this is expected.
-   11. **FR-11.11 Recovery.** After a reload, resuming a ride that had a route restores the route and the difficulty from the saved ride; the position follows from the restored distance. The time away counts as a pause (FR-6.4). The base gradient for the current position is sent on resume.
+   11. **FR-11.11 Recovery.** After a reload, resuming a ride that had a route restores the route, the difficulty, and the skipped distance from the saved ride; the position follows from the restored distance plus the skipped distance. The time away counts as a pause (FR-6.4). The base gradient for the current position is sent on resume.
    12. **FR-11.12 Built-in routes.** Route files in the repository's `routes/` folder (GPX or route files) are processed at build time into route files and served with the page. The page lists them from a small index and loads a route when it is previewed or selected, so the main bundle does not grow with each route. They are available offline like the rest of the page. The processing is the same code as the import (FR-11.1), so a route looks the same whether it was imported or shipped.
+   13. **FR-11.13 Skip to the next climb.** While a route is running, the Skip control (button, and `N`) jumps the route position to the start of the next stretch that climbs, that is, the next step of the profile steeper than 1 %. It is offered only while the rider is not already on such a stretch, a climb lies ahead, and the route is not complete, and is disabled otherwise. The skipped distance is added to the route position, and nothing is added to the ride's distance, so the recorded distance has no jump. The gradient for the new position is sent at once. The skipped total is stored with the ride (FR-11.9) and shown in the ride summary of the [coach folder](Coach%20folder%20PRD.md) as `skippedM`.
+   14. **FR-11.14 Climb view.** The route card has a toggle, "Climb view" and "Ride view" (button, and `V`), whose last choice is stored on the device. The ride view is as in FR-11.8. The climb view makes the route card the main item: the elevation profile with the current gradient and the difficulty control over it, and the map filling the rest of the card, with the distance ridden and remaining, the ascent remaining, and the current elevation in the map's free corners. The tiles for power, cadence, and the others shrink to make room.
 
 ## Behaviour details
 
@@ -115,7 +117,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
 - **Gear and speed.** The virtual speed is the real speed times the gear factor (gearing model, MVP PRD). Shifting to an easier gear lowers the factor, so progress along the route for the same cadence is slower, and the gradient is scaled for the gear as in a free ride (FR-2.3). Riding a steep ramp in a hard gear is as hard as it sounds.
 - **Smoothness.** The profile is smoothed (100 m) so the trainer does not jump between values. Changing the difficulty shifts the gradient at once, which the trainer sees as one step.
 - **After the summit.** The gradient is 0 %, the difficulty keys become gradient keys again, and the rest of the ride is a free ride.
-- **Starting a route mid-way.** Not possible: a route always starts at its first point.
+- **Starting a route mid-way.** Not possible: a route always starts at its first point. The rider can jump ahead afterwards with Skip (FR-11.13).
 - **Disconnect.** A trainer drop does not move the marker (the distance only advances with readings), and after the reconnect the current gradient is sent again (FR-1.5).
 - **Imports on several devices.** Each device has its own library. Built-in routes are the way to have a route on every device.
 
@@ -143,6 +145,9 @@ Done when every item below passes on the real trainer, in Chrome on Linux and on
 - [ ] A gradient beyond the trainer's range is limited to the range and the "Resistance limited" indicator shows.
 - [ ] Pausing and auto-pausing stop the marker.
 - [ ] The route completes at the summit with a message, then the gradient is 0 % and the gradient keys work as before.
+- [ ] On a flat or descending stretch, Skip jumps to the start of the next climb, the recorded distance has no jump, and the gradient changes at once. On a climb, or with no climb ahead, Skip is disabled.
+- [ ] After a skip and a reload, the position, the skipped distance, and the gradient come back. The exported .fit has continuous distance and altitude that follows the route position.
+- [ ] V and the toggle switch between the ride view and the climb view, and the choice survives a reload.
 - [ ] A reload in the middle of the climb brings back the route, the position and the difficulty, and the gradient is sent again.
 - [ ] The exported .fit has altitude and position in its records, total ascent and descent, one lap, decodes without errors, and Strava shows the ride with its elevation (and a map).
 - [ ] A free ride and a workout look and behave as before.
@@ -151,13 +156,13 @@ Done when every item below passes on the real trainer, in Chrome on Linux and on
 Test plan:
 
 1. Unit tests: GPX parsing (track, route, several segments, missing elevation, bad coordinates, not XML), processing (haversine distance, resampling, spike removal, smoothing keeps the ascent within tolerance, gradient limits), route file round trip and its errors, gradient and elevation at a distance (inside, before the start, after the end, interpolation), ascent remaining, coordinates at a distance, difficulty scaling and its range and step.
-2. Controller tests against the mock trainer: a whole route with the gradient following the distance, the difficulty keys, the limit to the trainer's range, completion, a dropped connection and a reload.
+2. Controller tests against the mock trainer: a whole route with the gradient following the distance, the difficulty keys, the limit to the trainer's range, skipping to the next climb (and not on a climb), completion, a dropped connection and a reload.
 3. FIT: encode and decode with altitude and position, the semicircle conversion, total ascent and descent, one lap.
 4. A real climb on the trainer, followed by a Strava upload to check the elevation and the map.
 
 ## Relationship to other features
 
-- **Structured workouts (FR-10).** A separate ride mode; the selection is shared (FR-11.4), so a route and a workout are never both active. Everything else (steps, ERG, parameters, Skip, the result card) is unchanged.
+- **Structured workouts (FR-10).** A separate ride mode; the selection is shared (FR-11.4), so a route and a workout are never both active. Everything else (steps, ERG, parameters, the result card) is unchanged. The Skip control and the `N` key are shared: they skip a workout step with a workout and jump to the next climb with a route.
 - **Virtual gearing (FR-2 to FR-5).** The core of a climb. The profile feeds the base gradient; the gear factor and the trainer limits apply as in any ride.
 - **Ride history graphs (FR-9).** Unchanged. The tile graphs run as usual.
 - **FIT export (FR-7).** Extended with altitude, position, ascent and descent (FR-11.10).
