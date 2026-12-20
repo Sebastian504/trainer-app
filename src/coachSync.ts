@@ -49,6 +49,8 @@ export interface CoachDeps {
   getHistory: () => Promise<Ride[]>;
   /** SKILL.md written into the folder */
   skill: string;
+  /** coach-links/SKILL.md written into the folder */
+  linksSkill?: string;
   /** The address the app is served from, written to profile.json for coach links */
   appUrl?: string;
 }
@@ -113,7 +115,7 @@ export class CoachSync {
   /** SKILL.md and profile.json of an existing folder follow the app (a changed skill, a new FTP) */
   private async refreshFiles(): Promise<void> {
     try {
-      await this.folder?.writeSkill(this.deps.skill);
+      await this.folder?.writeSkill(this.deps.skill, this.deps.linksSkill);
       await this.folder?.writeProfile(
         this.deps.getSettings(),
         this.deps.profile.profile,
@@ -144,7 +146,7 @@ export class CoachSync {
     this.folder = new CoachFolder(h);
     this.state = 'ready';
     this.dismissed.clear();
-    await this.folder.setup(this.deps.skill);
+    await this.folder.setup(this.deps.skill, this.deps.linksSkill);
     const settings = this.deps.getSettings();
     const ftp = this.deps.profile.profile.ftp?.value;
     // Rides from before the folder was chosen go in at once

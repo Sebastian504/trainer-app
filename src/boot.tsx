@@ -13,6 +13,7 @@ import { IdbStore } from './storage';
 import { WorkoutLibrary } from './workoutLibrary';
 import { ProfileStore } from './powerProfile';
 import skill from '../skills/trainer-coach-folder/SKILL.md?raw';
+import linksSkill from '../skills/trainer-coach-links/SKILL.md?raw';
 import { acceptHandOvers, CoachLinks, type TabChannel } from './coachLink';
 import { App } from './ui/App';
 import './ui/styles.css';
@@ -62,6 +63,7 @@ export function boot(
     getSettings: () => controller.settings,
     getHistory: () => controller.history(),
     skill,
+    linksSkill,
     appUrl: `${location.origin}${import.meta.env.BASE_URL}`,
   });
   void sync.init();

@@ -122,6 +122,13 @@ beforeEach(() => {
 });
 
 describe('coach folder: inbox', () => {
+  it('writes the coach links skill next to it, and rewrites it only when it changed', async () => {
+    await folder.setup('# skill', '# links');
+    expect(await text(sub(root, 'coach-links'), 'SKILL.md')).toBe('# links');
+    await folder.writeSkill('# skill', '# links 2');
+    expect(await text(sub(root, 'coach-links'), 'SKILL.md')).toBe('# links 2');
+  });
+
   it('sets up the folders and SKILL.md', async () => {
     await folder.setup('# skill');
     expect(root.names()).toEqual(['SKILL.md', 'inbox', 'rides']);

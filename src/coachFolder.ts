@@ -84,9 +84,9 @@ export class CoachFolder {
   }
 
   /** Create the folders and put the instructions for the harness next to them */
-  async setup(skill: string): Promise<void> {
+  async setup(skill: string, linksSkill?: string): Promise<void> {
     await this.layout();
-    await write(this.root, 'SKILL.md', skill);
+    await this.writeSkill(skill, linksSkill);
   }
 
   // ---- inbox: workouts and routes dropped by a coach or agent ----
@@ -237,10 +237,18 @@ export class CoachFolder {
     await write(this.root, 'profile.json', body);
   }
 
-  /** SKILL.md, rewritten when the app's copy has changed */
-  async writeSkill(skill: string): Promise<void> {
-    if ((await this.read('SKILL.md')) === skill) return;
-    await write(this.root, 'SKILL.md', skill);
+  /** SKILL.md and coach-links/SKILL.md, rewritten when the app's copy has changed */
+  async writeSkill(skill: string, linksSkill?: string): Promise<void> {
+    if ((await this.read('SKILL.md')) !== skill) await write(this.root, 'SKILL.md', skill);
+    if (linksSkill === undefined) return;
+    const dir = await this.root.getDirectoryHandle('coach-links', { create: true });
+    let prev: string | undefined;
+    try {
+      prev = await (await (await dir.getFileHandle('SKILL.md')).getFile()).text();
+    } catch {
+      prev = undefined;
+    }
+    if (prev !== linksSkill) await write(dir, 'SKILL.md', linksSkill);
   }
 }
 

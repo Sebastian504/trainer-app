@@ -29,8 +29,8 @@ ${marked.parse(md)}</main></body></html>
   console.log(`docs/${file} → public/${file.replace(/\.md$/, '.html')}`);
 }
 
-// The tables of built-in workouts and routes in the coach skill follow the files (FR-16.11)
-const skillPath = 'skills/trainer-coach-folder/SKILL.md';
+// The tables of built-in workouts and routes in the coach links skill follow the files (FR-16.11)
+const skillPath = 'skills/trainer-coach-links/SKILL.md';
 const skill = readFileSync(skillPath, 'utf8');
 const updated = injectTables(skill, builtInTables());
 if (updated !== skill) writeFileSync(skillPath, updated);

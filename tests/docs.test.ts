@@ -12,7 +12,11 @@ const examples = (file: string) =>
     .filter((t) => /"segments"/.test(t) && /"name"/.test(t) && !/"format"/.test(t));
 
 describe('documentation examples', () => {
-  for (const file of ['skills/trainer-coach-folder/SKILL.md', 'docs/workout-format.md']) {
+  for (const file of [
+    'skills/trainer-coach-folder/SKILL.md',
+    'skills/trainer-coach-links/SKILL.md',
+    'docs/workout-format.md',
+  ]) {
     it(`${file} examples are valid workouts`, () => {
       const list = examples(file);
       expect(list.length).toBeGreaterThan(0);
@@ -32,8 +36,17 @@ describe('documentation examples', () => {
     expect(skill).toContain('CP + W′ ÷ t');
   });
 
-  describe('the coach links part of the skill', () => {
-    const skill = readFileSync('skills/trainer-coach-folder/SKILL.md', 'utf8');
+  describe('the coach links skill', () => {
+    const skill = readFileSync('skills/trainer-coach-links/SKILL.md', 'utf8');
+    const folder = readFileSync('skills/trainer-coach-folder/SKILL.md', 'utf8');
+
+    it('is separate: the folder skill only points to it', () => {
+      expect(folder).toContain('trainer-coach-links');
+      expect(folder).not.toContain('built-ins:start');
+      expect(folder).not.toContain('#customz=');
+      expect(skill).toContain('name: trainer-coach-links');
+      expect(skill.length).toBeLessThan(folder.length);
+    });
 
     it('has a table of built-ins that matches the built-in files', () => {
       expect(injectTables(skill, builtInTables())).toBe(skill);
@@ -58,28 +71,18 @@ describe('documentation examples', () => {
       );
     });
 
-    it('describes the link format, the origin, and the error codes', () => {
-      for (const word of [
-        '#workout=',
-        '#route=',
-        '#custom=',
-        '#customz=',
-        'p.<id>',
-        'appUrl',
-        'origin',
-      ]) {
+    it('describes the link format and needs nothing from the coach folder', () => {
+      for (const word of ['#workout=', '#route=', '#custom=', '#customz=', 'p.<id>']) {
         expect(skill).toContain(word);
       }
-      for (const code of [
-        'unknown-workout',
-        'unknown-route',
-        'custom-invalid',
-        'custom-unreadable',
-        'custom-too-large',
-        'params-invalid',
-        'empty',
+      for (const word of [
+        'profile.json',
+        'library.json',
+        'inbox',
+        'trainer-coach-folder',
+        'logs/',
       ]) {
-        expect(skill).toContain(`link.${code}`);
+        expect(skill).not.toContain(word);
       }
     });
   });
