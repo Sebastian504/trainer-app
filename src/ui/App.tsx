@@ -29,6 +29,8 @@ import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts
 import type { WorkoutLibrary } from '../workoutLibrary';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { ResultCard } from './ResultCard';
+import type { CoachLinks } from '../coachLink';
+import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
 
 /** Power above this for this long, with no ride on, opens the Start dialog */
@@ -43,6 +45,7 @@ interface Props {
   sync: CoachSync;
   library: WorkoutLibrary;
   routes: RouteLibrary;
+  links: CoachLinks;
 }
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
@@ -64,8 +67,20 @@ function useRefresh(c: Controller) {
   }, [c]);
 }
 
-export function App({ controller: c, mock, getMock, sync, library, routes: routeLibrary }: Props) {
+export function App({
+  controller: c,
+  mock,
+  getMock,
+  sync,
+  library,
+  routes: routeLibrary,
+  links,
+}: Props) {
   useRefresh(c);
+  const [, setLinkRev] = useState(0);
+  useEffect(() => links.subscribe(() => setLinkRev((n) => n + 1)), [links]);
+  // Waiting coach links are applied once no dialog is open (FR-16.7)
+  useEffect(() => void links.flush());
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -97,6 +112,8 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
   const play = () => {
     if (startOpen.current) return;
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
+    else if (links.selected)
+      startRide(); // a coach link chose what to ride: Start rides it
     else openStart();
   };
   /** Ask what to ride, and meanwhile look in the coach folder's inbox (when one is set up) */
@@ -136,6 +153,7 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
     };
   })();
   const startRide = () => {
+    links.dismiss();
     setStartStep(undefined);
     c.toggleRecording();
   };
@@ -219,6 +237,7 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
     return () => window.removeEventListener('keydown', onKey);
   }, [c]);
 
+  const linkNotice = links.notice;
   const live = c.state.snapshot();
   const rec = c.recorder;
   const active = rec.status === 'running' || rec.status === 'paused';
@@ -259,6 +278,10 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
           enable chrome://flags/#enable-experimental-web-platform-features. To try the app without
           hardware, open it with <code>?mock</code>.
         </p>
+      )}
+
+      {linkNotice && linkNotice.kind !== 'error' && (
+        <LinkBanner notice={linkNotice} onDismiss={() => links.dismiss()} />
       )}
 
       <header class={`topbar${labels ? '' : ' nolabels'}`} ref={bar}>
@@ -600,6 +623,10 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
             startRide();
           }}
         />
+      )}
+
+      {linkNotice?.kind === 'error' && (
+        <LinkDialog notice={linkNotice} onClose={() => links.dismiss()} />
       )}
 
       {showCoach && <CoachFolderPanel sync={sync} onClose={() => setShowCoach(false)} />}

@@ -230,8 +230,8 @@ export class CoachFolder {
       await logs.removeEntry(old).catch(() => undefined);
   }
 
-  async writeProfile(settings: Settings, profile: PowerProfile): Promise<void> {
-    const body = `${JSON.stringify(buildProfile(settings, profile), null, 2)}\n`;
+  async writeProfile(settings: Settings, profile: PowerProfile, appUrl?: string): Promise<void> {
+    const body = `${JSON.stringify(buildProfile(settings, profile, new Date(), appUrl), null, 2)}\n`;
     const prev = await this.read('profile.json');
     if (prev !== undefined && stripStamp(prev) === stripStamp(body)) return;
     await write(this.root, 'profile.json', body);
@@ -319,13 +319,15 @@ export async function buildLibrary(
     })),
   }));
   const built = (await routes.builtIns()).map((b) => ({
+    id: b.id,
     name: b.name,
     builtIn: true,
     lengthKm: r1(b.length / 1000),
     ascentM: Math.round(b.ascent),
     averageGradientPct: r1((b.ascent / b.length) * 100),
   }));
-  const mine = routes.list().map(({ route: x }) => ({
+  const mine = routes.list().map(({ id, route: x }) => ({
+    id,
     name: x.name,
     builtIn: false,
     lengthKm: r1(x.length / 1000),

@@ -4,7 +4,14 @@ Dec 20, 2026 · @You
 
 Extends the [coach folder PRD](Coach%20folder%20PRD.md). Requirement IDs continue the numbering (FR-16, after FR-15 in the [route library PRD](Route%20library%20PRD.md)).
 
-**Status: draft.** Nothing here is built.
+**Status: built.** Decisions taken while building:
+
+- The banner is enough: the parameter dialog does not open by itself after a link with `p.` values. The values are in the banner's Details when they were changed, and the rider can open the workout in the picker to check them.
+- The published address for a coach without `profile.json` is `https://sebastian504.github.io/trainer-app/`, as in the skill.
+- The wait for another tab stays 400 ms. The ride history shows no mark for link rides: `origin` is in the files.
+- A `p.` value between two steps of the parameter is moved to the nearest step, and listed in the details, because the parameter dialog would refuse it.
+- The hash is read and removed from the address bar when the link is received, not when it is applied, so a link that waits behind a dialog is not lost to a second hashchange or applied twice after a reload.
+- A link waits for the question about an interrupted ride too, and Start with a link's banner showing rides what it selected, without the "Start a ride" dialog.
 
 ## Overview
 
@@ -213,10 +220,8 @@ Test plan: unit tests in `tests/coachLink.test.ts` for parsing (order, repeats, 
 
 ## Open questions and future work
 
-- [ ] Should the parameter dialog open by itself after a link with `p.` values, so the rider confirms the values, or should the banner be enough?
-- [ ] What is the published address that the skill uses when there is no `profile.json`?
-- [ ] Is 400 ms the right wait for the other tab to answer? Too short makes two tabs, too long delays the link.
-- [ ] Should the ride history show a small mark for rides that came from a link?
+- [ ] Is 400 ms the right wait for the other tab to answer? Too short makes two tabs, too long delays the link. (Kept at 400 ms until a real run says otherwise.)
+- [ ] Should the ride history show a small mark for rides that came from a link? (Not yet.)
 
 Future work, after this feature:
 

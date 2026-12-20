@@ -80,6 +80,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     const laps = lapsFor(steps, ride.samples.length, ride.workout.skips);
     workout = {
       name: ride.workout.resolved.name,
+      ...(ride.workout.origin ? { origin: ride.workout.origin } : {}),
       values: ride.workout.values,
       skippedSteps: ride.workout.skips.length,
       steps: laps.map((l) => {

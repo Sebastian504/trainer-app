@@ -88,6 +88,8 @@ export interface ActiveWorkout {
   resolved: ResolvedWorkout;
   values: ParamValues;
   steps: Step[];
+  /** A custom workout from a coach link, not in the library (FR-16.6) */
+  origin?: 'link';
 }
 
 /** Result card of a test step: an FTP effort, a ramp, or a CP effort (FR-10.13, FR-13.12) */
@@ -160,6 +162,8 @@ export class Controller {
   lastSim?: EncodedSim;
   /** A ride interrupted by a reload, waiting for the rider's decision */
   recovered?: Ride;
+  /** The store has been asked for an interrupted ride, so `recovered` is final */
+  recoveryChecked = false;
   /** Workout for the next ride, or the one being ridden */
   workout?: ActiveWorkout;
   /** Where the workout is; undefined without a workout (FR-10.4) */
@@ -232,12 +236,16 @@ export class Controller {
       if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
     }, 1000);
     this.historyTimer = setInterval(() => this.sampleHistory(), 1000);
-    void opts.store.loadInProgress().then((r) => {
-      if (r && r.status !== 'stopped') {
-        this.recovered = r;
+    void opts.store
+      .loadInProgress()
+      .then((r) => {
+        if (r && r.status !== 'stopped') this.recovered = r;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.recoveryChecked = true;
         this.emit();
-      }
-    });
+      });
   }
 
   dispose(): void {
@@ -528,7 +536,12 @@ export class Controller {
   }
 
   /** Select or clear the workout for the next ride. Not possible during a ride (FR-10.3). */
-  selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}, id?: string): void {
+  selectWorkout(
+    resolved?: ResolvedWorkout,
+    values: ParamValues = {},
+    id?: string,
+    origin?: 'link',
+  ): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.route = undefined;
     this.routeId = undefined;
@@ -536,6 +549,7 @@ export class Controller {
     this.routeMessage = false;
     this.workout = resolved && {
       ...(id ? { id } : {}),
+      ...(origin ? { origin } : {}),
       resolved,
       values,
       steps: expandWorkout(resolved),
@@ -734,6 +748,7 @@ export class Controller {
         resolved: w.resolved,
         values: w.values,
         skips: [],
+        ...(w.origin ? { origin: w.origin } : {}),
       };
       this.position = undefined;
       this.routeComplete = false;
@@ -801,6 +816,7 @@ export class Controller {
         resolved: rw.resolved,
         values: rw.values,
         steps: expandWorkout(rw.resolved),
+        ...(rw.origin ? { origin: rw.origin } : {}),
       };
       this.position = undefined;
     }
@@ -1023,6 +1039,11 @@ export class Controller {
 
   private reconnect(line: string): void {
     this.reconnectLog.push(`${time()} ${line}`);
+    this.record(line);
+  }
+
+  /** Something notable that is not an error, for the session log in the coach folder */
+  logEvent(line: string): void {
     this.record(line);
   }
 

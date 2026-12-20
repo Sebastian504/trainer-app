@@ -247,6 +247,17 @@ describe('coach folder: rides and profile', () => {
     expect(await folder.writeMissing([ride(30, { status: 'running' })], DEFAULT_SETTINGS)).toBe(0);
   });
 
+  it('writes the app address to profile.json, for coach links', async () => {
+    await folder.writeProfile(
+      DEFAULT_SETTINGS,
+      { efforts: [] },
+      'https://example.org/trainer-app/',
+    );
+    expect(JSON.parse(await text(root, 'profile.json')).appUrl).toBe(
+      'https://example.org/trainer-app/',
+    );
+  });
+
   it('writes profile.json with the tested FTP', async () => {
     await folder.writeProfile(
       { ...DEFAULT_SETTINGS, riderMass: 78 },
@@ -286,7 +297,7 @@ describe('coach folder: library', () => {
     expect(ss.parameters[0]).toMatchObject({ id: 'ftp', default: 200, min: 100, max: 400 });
     expect(lib.workouts.some((w: { builtIn: boolean }) => w.builtIn)).toBe(true);
     expect(lib.routes).toEqual([
-      expect.objectContaining({ name: 'Test hill', builtIn: false, lengthKm: 1.3 }),
+      expect.objectContaining({ id: 'user:1', name: 'Test hill', builtIn: false, lengthKm: 1.3 }),
     ]);
     expect(await folder.writeLibrary(workouts, routes)).toBe(false);
     workouts.add(JSON.stringify({ ...WORKOUT, name: 'Other' }));

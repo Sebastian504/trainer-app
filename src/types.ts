@@ -79,6 +79,8 @@ export interface RideWorkout {
   values: ParamValues;
   /** Timer seconds at which the rider skipped a step */
   skips: number[];
+  /** `link`: a custom workout that came in a coach link and is not in the library (FR-16.6) */
+  origin?: 'link';
 }
 
 /** A route ridden, kept with the ride so it can be recovered and exported alone (FR-11.9) */

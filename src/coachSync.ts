@@ -49,6 +49,8 @@ export interface CoachDeps {
   getHistory: () => Promise<Ride[]>;
   /** SKILL.md written into the folder */
   skill: string;
+  /** The address the app is served from, written to profile.json for coach links */
+  appUrl?: string;
 }
 
 /**
@@ -112,7 +114,11 @@ export class CoachSync {
   private async refreshFiles(): Promise<void> {
     try {
       await this.folder?.writeSkill(this.deps.skill);
-      await this.folder?.writeProfile(this.deps.getSettings(), this.deps.profile.profile);
+      await this.folder?.writeProfile(
+        this.deps.getSettings(),
+        this.deps.profile.profile,
+        this.deps.appUrl,
+      );
     } catch (e) {
       this.lostAccess(e);
     }
@@ -143,7 +149,7 @@ export class CoachSync {
     const ftp = this.deps.profile.profile.ftp?.value;
     // Rides from before the folder was chosen go in at once
     const n = await this.folder.writeMissing(await this.deps.getHistory(), settings, ftp);
-    await this.folder.writeProfile(settings, this.deps.profile.profile);
+    await this.folder.writeProfile(settings, this.deps.profile.profile, this.deps.appUrl);
     await this.writeLibrary();
     this.say(
       n > 0
@@ -246,7 +252,7 @@ export class CoachSync {
     try {
       const settings = this.deps.getSettings();
       await this.folder.writeRide(ride, settings, this.deps.profile.profile.ftp?.value);
-      await this.folder.writeProfile(settings, this.deps.profile.profile);
+      await this.folder.writeProfile(settings, this.deps.profile.profile, this.deps.appUrl);
     } catch (e) {
       this.lostAccess(e);
     }
@@ -256,7 +262,11 @@ export class CoachSync {
   async onProfileChanged(): Promise<void> {
     if (this.state !== 'ready' || !this.folder) return;
     try {
-      await this.folder.writeProfile(this.deps.getSettings(), this.deps.profile.profile);
+      await this.folder.writeProfile(
+        this.deps.getSettings(),
+        this.deps.profile.profile,
+        this.deps.appUrl,
+      );
     } catch (e) {
       this.lostAccess(e);
     }

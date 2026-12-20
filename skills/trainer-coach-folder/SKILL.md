@@ -10,7 +10,7 @@ The rider uses a web app (the Trainer app) with a smart trainer. They chose a fo
 - **You write** workouts and routes into `inbox/`. The app offers them to the rider, who adds them to the app's library.
 - **The app writes** every finished ride, and the rider's power profile (FTP, critical power, W′, and test efforts), into the folder. You read them.
 
-Nothing else is needed. Do not look for a server, a port, or an API. The folder is the whole interface.
+Nothing else is needed. Do not look for a server, a port, or an API. The folder is the whole interface. The one addition is the **coach link** (see "Coach links" below): a link in the chat that selects something for the rider to ride now. It needs no folder.
 
 The folder is wherever `SKILL.md` (this file) lives, unless the user names another. Everything below is relative to it.
 
@@ -184,6 +184,7 @@ Read `library.json` before you plan or add a workout, and use what is there. The
   ],
   "routes": [
     {
+      "id": "builtin:mt-ventoux",
       "name": "Mt Ventoux",
       "builtIn": true,
       "lengthKm": 20.3,
@@ -195,9 +196,108 @@ Read `library.json` before you plan or add a workout, and use what is there. The
 ```
 
 - `type` is the `category` (`other` when the file has none). `minutes` is the length with the default parameter values. `control` is `erg`, `sim` (free riding or gear-and-gradient), or `mixed`. `needsRidersNumbers` is true when the workout has a parameter with a `source`. `parameters` are what the rider confirms before the ride. The app pre-fills the ones with a `source` from the power profile, so tell the rider only the other values, for example "VO2max intervals with 6 repeats".
-- Routes carry length, ascent, and average gradient. Pick a route for its character: a long steady climb, a rolling ride, or a short steep one.
+- Routes carry an `id` (for coach links), length, ascent, and average gradient. Pick a route for its character: a long steady climb, a rolling ride, or a short steep one.
 - The app rewrites the file when it starts, when the rider presses Start, and after they add something from the inbox. A workout you just dropped in `inbox/` appears in it only after the rider adds it.
 - Do not drop a copy of something that is already listed. An identical workout is filed away unseen.
+
+## Coach links: "ride this now"
+
+The folder keeps things. A **coach link** says "ride this now": you give the rider a link in the chat, they click it, and the app opens with one thing already selected. The rider still presses Start. A link never starts a ride, never changes the library, and never changes anything the rider has stored. It needs no folder and no account, so it also works for a coach in a chat window.
+
+**When to use which.**
+
+- A workout or route that is already in the library, to ride now: a **link**.
+- A one-off workout the rider should ride now and not keep: a **link** with `custom`.
+- A workout or route the rider should keep: the **folder** (`inbox/`). A link to something you just dropped there works only after the rider has added it, and then by its new id (read it in `library.json`).
+- Anything long: the **folder**. Keep a link under 2000 characters, because chat programs shorten or break long ones.
+
+**The format.** The base address is `appUrl` in `profile.json`. Without the folder, use `https://sebastian504.github.io/trainer-app/` unless the rider says they use another copy. After the base comes `#` and `key=value` pairs joined by `&`:
+
+```
+<appUrl>#workout=builtin:sweet-spot-blocks&p.ftp=250&p.blocks=4
+<appUrl>#route=builtin:mt-ventoux
+<appUrl>#custom=<the workout JSON, percent-encoded>
+<appUrl>#customz=<the workout JSON, raw-deflated, base64url without padding>
+```
+
+| key       | value                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `workout` | A workout id: `builtin:…` (table below) or `user:<n>` (read `library.json`).                                                    |
+| `route`   | A route id: `builtin:…` (table below) or `user:<n>` (read `library.json`).                                                      |
+| `custom`  | A workout file, as in "Adding a workout", as JSON, percent-encoded (`encodeURIComponent`, `urllib.parse.quote(text, safe="")`). |
+| `customz` | The same JSON, compressed with raw deflate (RFC 1951) and encoded as base64url without padding. Shorter, but needs code.        |
+| `p.<id>`  | The value of the workout's parameter `<id>`, a number. Used with `workout`, `custom`, and `customz`.                            |
+
+**Rules.**
+
+- **A link holds one thing.** The first of `workout`, `route`, `custom`, and `customz` wins, and the rest are ignored. A `p.` value may come before or after it, and is ignored with a route. Do not put a workout and a route in one link: send two.
+- A `p.<id>` value replaces the starting value of that parameter, **including one the app would fill from the rider's FTP**. Set `p.ftp` only when you know a better number than `profile.json` has. A value outside `min` and `max` is moved to the nearest limit, and one between two steps to the nearest step. An unknown id or a value that is not a number is ignored. A combination that makes the workout invalid, such as over 6 hours, selects nothing.
+- The values are not stored. They are gone when the rider reloads or selects something else.
+- A `custom` workout goes through the same checks as a file in `inbox/`. It is **not saved**: it is not in the library, and a reload loses it. The ride is recorded as usual, with `"origin": "link"` under `workout` in the ride summary, so you can tell it from a library workout.
+- If a ride is on, the app ignores the link and says so. If the rider has the app open in another tab, the link goes to that tab, and the new tab says so and can be closed.
+- A link that fails shows the rider a message and a block of text to paste back to you: the problem code (`link.unknown-workout`, `link.unknown-route`, `link.custom-invalid`, `link.custom-unreadable`, `link.custom-too-large`, `link.params-invalid`, `link.empty`), what the app found, and the parser's messages. The code is also written to the newest file in `logs/`.
+
+**Making `custom`.** Write the workout JSON as for the folder, then percent-encode all of it:
+
+```js
+const link = `${appUrl}#custom=${encodeURIComponent(JSON.stringify(workout))}`;
+```
+
+**Making `customz`**, when you can run code (the result is about half as long):
+
+```python
+import base64, json, zlib
+
+body = json.dumps(workout, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+raw = zlib.compressobj(9, zlib.DEFLATED, -15)  # -15: raw deflate, no zlib header
+z = base64.urlsafe_b64encode(raw.compress(body) + raw.flush()).rstrip(b"=").decode()
+link = f"{app_url}#customz={z}"
+```
+
+```js
+import { deflateRawSync } from 'node:zlib';
+
+const z = deflateRawSync(Buffer.from(JSON.stringify(workout)), { level: 9 }).toString('base64url');
+const link = `${appUrl}#customz=${z}`;
+```
+
+**The built-in workouts and routes.** This is a snapshot of the app when this skill was written. Parameters are written `id (unit, min to max, default)`. A parameter with a `source`, such as `ftp`, is pre-filled from the rider's profile, so leave `p.ftp` out unless you know better. Items the rider added are in `library.json`, with their ids.
+
+<!-- prettier-ignore-start -->
+<!-- built-ins:start (written by scripts/build-docs.mjs) -->
+
+| id | name | what it is | parameters: `id (unit, min to max, default)` |
+| --- | --- | --- | --- |
+| `builtin:ftp-test` | FTP test 20 min | 10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. | `ftp (W, 40 to 600, 150)` |
+| `builtin:ramp-test` | Ramp test | The lowest-effort FTP test, about 15 to 20 minutes. | `start (W, 30 to 400, 100)`, `rate (W per min, 5 to 60, 20)`, `minutes (min, 5 to 40, 25)` |
+| `builtin:critical-power-test` | Critical power test | One all-out effort between a warm-up and a cool-down. | `ftp (W, 40 to 600, 150)`, `effort (min, 2 to 20, 3)` |
+| `builtin:easy-spin` | Easy spin | Light spinning at 45 % of FTP to loosen the legs and recover. | `ftp (W, 40 to 600, 150)`, `minutes (min, 5 to 120, 30)` |
+| `builtin:endurance-ride` | Endurance ride | A ramped warm-up, then one steady block at 65 % of FTP, then a cool-down. | `ftp (W, 40 to 600, 150)`, `minutes (min, 10 to 240, 60)` |
+| `builtin:endurance-by-feel` | Endurance by feel | Free riding at a conversational effort, with no power numbers: no FTP needed. | `minutes (min, 10 to 240, 60)` |
+| `builtin:tempo-ride` | Tempo ride | Warm-up, one block at 80 % of FTP, cool-down. | `ftp (W, 40 to 600, 150)`, `minutes (min, 10 to 120, 30)` |
+| `builtin:sweet-spot-blocks` | Sweet spot blocks | Warm-up, blocks at 90 % of FTP with 5 min at 50 % after each, cool-down. | `ftp (W, 40 to 600, 150)`, `blocks (1 to 6, 3)`, `minutes (min, 5 to 30, 12)` |
+| `builtin:threshold-blocks` | Threshold blocks | Warm-up, blocks at 98 % of FTP with 5 min of recovery after each, cool-down. | `ftp (W, 40 to 600, 150)`, `blocks (1 to 5, 2)`, `minutes (min, 5 to 40, 20)` |
+| `builtin:over-unders` | Over-unders | Warm-up, then 2 min just under FTP (92 %) and 1 min just over (105 %), repeated, then cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 20, 8)` |
+| `builtin:vo2max-intervals` | VO2max intervals | Warm-up, hard intervals at 120 % of FTP with easy rest at 50 %, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (1 to 12, 5)`, `minutes (min, 1 to 8, 3)`, `rest (min, 1 to 10, 3)` |
+| `builtin:30-30-intervals` | 30/30 intervals | Warm-up, then 30 s at 130 % of FTP and 30 s at 50 %, repeated, then cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (4 to 40, 15)` |
+| `builtin:cp-intervals` | CP intervals | Intervals at 108 % of your critical power, with easy rest at 50 %. | `cp (W, 40 to 600, 150)`, `repeats (1 to 10, 5)`, `minutes (min, 1 to 8, 4)` |
+| `builtin:intervals-by-feel` | Intervals by feel | Hard and easy repeats with no power numbers, by effort: no FTP needed. | `repeats (1 to 12, 5)`, `minutes (min, 1 to 8, 3)` |
+| `builtin:sprints` | Sprints | Warm-up, then 10 s all-out sprints with 4 min easy between, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 15, 8)` |
+| `builtin:big-gear-strength` | Big-gear strength | Warm-up, then 5 min blocks in simulation at a 4 % gradient, in a hard gear at 50 to 60 rpm, with the target of 85 % of FTP shown. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 8, 5)` |
+| `builtin:climb-repeats` | Climb repeats | Warm-up, then climbs at a 6 % gradient with the target of 88 % of FTP shown, easy descent at 0 % between, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 8, 4)`, `minutes (min, 3 to 20, 8)` |
+
+| id | name |
+| --- | --- |
+| `builtin:albispass-from-z-rich` | Albispass from Zürich |
+| `builtin:col-des-borderes` | Col des Borderes |
+| `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
+| `builtin:gotthard-tremola` | Gotthard (Tremola) |
+| `builtin:mt-ventoux` | Mt Ventoux |
+| `builtin:nufenen-pass-north` | Nufenen Pass (North) |
+| `builtin:sample-climb` | Sample climb (synthetic) |
+
+<!-- built-ins:end -->
+<!-- prettier-ignore-end -->
 
 ## Critical power and the CP test series
 
@@ -267,7 +367,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 }
 ```
 
-- `kind` is `"free"`, `"workout"`, or `"route"`. `workout` and `route` are only present for that kind.
+- `kind` is `"free"`, `"workout"`, or `"route"`. `workout` and `route` are only present for that kind. `workout.origin` is `"link"` when the workout came in a coach link and is not in the library.
 - Times and distances are in seconds, metres, and km/h as named. Powers are in watts. Gradients in the CSV are percent.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
@@ -287,6 +387,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
   "format": "trainer-app-profile",
   "version": 2,
   "updatedAt": "2026-12-19T16:32:00.000Z",
+  "appUrl": "https://sebastian504.github.io/trainer-app/",
   "ftp": { "watts": 232, "source": "tested", "date": "2026-12-12", "testedAt": "2026-12-12" },
   "criticalPower": { "watts": 262, "source": "tested", "date": "2026-12-15" },
   "wPrimeKj": { "kj": 18.4, "source": "tested", "date": "2026-12-15" },
@@ -309,6 +410,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 }
 ```
 
+- `appUrl` is the address the rider's app is served from: the base of coach links.
 - `ftp`, `criticalPower`, and `wPrimeKj` are missing until the rider has a value. `source` says where it came from: `tested` (an FTP, ramp, or CP test in the app), `entered` (typed by the rider, for example from a test elsewhere), or `estimated` (a rough guess from a fitness level or from a ride: treat it as approximate, and say so). `date` is when it was set.
 - `cpEfforts` are the efforts of the critical power series: `minutes`, average `watts`, when (`at`), `source` (`ride` or `entered`), the `band`, and whether it currently `counts` (the newest of its band, not expired). `cpSeries.estimate` is what the app would work out from them now, either `{ cpWatts, wPrimeKj, complete }` (`complete` is false with only a short and a long effort) or `{ problem }` with the reason there is none. A stored `criticalPower` stays when efforts expire or are deleted, so it can be older than the efforts.
 - The rider's FTP is often a rough estimate. If it is, or if `ftp` is missing, prefer by-feel workouts or the ramp test over precise power prescriptions.

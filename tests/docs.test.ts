@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { buildRoutes } from '../build/routesPlugin';
+import { builtInRows, builtInTables, injectTables } from '../scripts/skillTable.mjs';
 import { parseWorkout } from '../src/workout';
+import { BUILT_INS } from '../src/workoutLibrary';
 
 /** The JSON examples in the coach skill and the format documentation must be valid workouts. */
 const examples = (file: string) =>
@@ -27,5 +30,57 @@ describe('documentation examples', () => {
     }
     expect(skill).not.toContain('Critical power test 1 (3 min)');
     expect(skill).toContain('CP + W′ ÷ t');
+  });
+
+  describe('the coach links part of the skill', () => {
+    const skill = readFileSync('skills/trainer-coach-folder/SKILL.md', 'utf8');
+
+    it('has a table of built-ins that matches the built-in files', () => {
+      expect(injectTables(skill, builtInTables())).toBe(skill);
+    });
+
+    it('lists every built-in workout and route with the id and parameters the app has', () => {
+      const rows = builtInRows();
+      expect(rows.workouts.map((w) => w.id)).toEqual(BUILT_INS.map((e) => e.id));
+      for (const e of BUILT_INS) {
+        const row = rows.workouts.find((w) => w.id === e.id)!;
+        expect(row.name).toBe(e.def.name);
+        expect(row.parameters).toHaveLength(e.def.parameters.length);
+        e.def.parameters.forEach((p, i) => {
+          expect(row.parameters[i]).toContain(`${p.id} (`);
+          expect(row.parameters[i]).toContain(`${p.min} to ${p.max}`);
+        });
+        expect(skill).toContain(`\`${e.id}\``);
+      }
+      const routes = buildRoutes('routes');
+      expect(rows.routes).toEqual(
+        routes.map((r) => ({ id: `builtin:${r.id}`, name: r.route.name })),
+      );
+    });
+
+    it('describes the link format, the origin, and the error codes', () => {
+      for (const word of [
+        '#workout=',
+        '#route=',
+        '#custom=',
+        '#customz=',
+        'p.<id>',
+        'appUrl',
+        'origin',
+      ]) {
+        expect(skill).toContain(word);
+      }
+      for (const code of [
+        'unknown-workout',
+        'unknown-route',
+        'custom-invalid',
+        'custom-unreadable',
+        'custom-too-large',
+        'params-invalid',
+        'empty',
+      ]) {
+        expect(skill).toContain(`link.${code}`);
+      }
+    });
   });
 });

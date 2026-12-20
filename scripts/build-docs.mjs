@@ -1,6 +1,7 @@
 // Turns docs/*.md into self-contained HTML pages in public/, which the app links to.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { marked } from 'marked';
+import { builtInTables, injectTables } from './skillTable.mjs';
 
 const CSS = `
 :root{color-scheme:dark;--bg:#0b0d10;--panel:#161a20;--line:#2a303a;--fg:#e8eaed;--dim:#8b94a3;--accent:#4ade80}
@@ -27,3 +28,10 @@ ${marked.parse(md)}</main></body></html>
   writeFileSync(`public/${file.replace(/\.md$/, '.html')}`, html);
   console.log(`docs/${file} → public/${file.replace(/\.md$/, '.html')}`);
 }
+
+// The tables of built-in workouts and routes in the coach skill follow the files (FR-16.11)
+const skillPath = 'skills/trainer-coach-folder/SKILL.md';
+const skill = readFileSync(skillPath, 'utf8');
+const updated = injectTables(skill, builtInTables());
+if (updated !== skill) writeFileSync(skillPath, updated);
+console.log(`${skillPath} → built-in tables ${updated !== skill ? 'updated' : 'unchanged'}`);

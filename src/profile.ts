@@ -2,7 +2,13 @@ import { bandOf, estimateCp, seriesState, type PowerProfile } from './powerProfi
 import type { Settings } from './types';
 
 /** The facts about the rider a coach wants, written to the coach folder as profile.json */
-export function buildProfile(settings: Settings, profile: PowerProfile, now = new Date()) {
+export function buildProfile(
+  settings: Settings,
+  profile: PowerProfile,
+  now = new Date(),
+  /** The address the app is served from, the base of coach links (FR-16.10) */
+  appUrl?: string,
+) {
   const { ftp, cp, wprime } = profile;
   const state = seriesState(profile.efforts);
   const est = estimateCp(profile.efforts);
@@ -10,6 +16,7 @@ export function buildProfile(settings: Settings, profile: PowerProfile, now = ne
     format: 'trainer-app-profile',
     version: 2,
     updatedAt: now.toISOString(),
+    ...(appUrl ? { appUrl } : {}),
     ftp: ftp && {
       watts: ftp.value,
       source: ftp.source,
