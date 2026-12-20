@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
@@ -24,7 +24,8 @@ import { InboxDialog } from './InboxDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
 import { markOnboarded, needsOnboarding } from '../settings';
-import { RouteLibrary } from '../routeLibrary';
+import { loadEffort, type RouteLibrary } from '../routeLibrary';
+import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts';
 import type { WorkoutLibrary } from '../workoutLibrary';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { ResultCard } from './ResultCard';
@@ -41,6 +42,7 @@ interface Props {
   getMock: () => MockTrainer | undefined;
   sync: CoachSync;
   library: WorkoutLibrary;
+  routes: RouteLibrary;
 }
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
@@ -62,7 +64,7 @@ function useRefresh(c: Controller) {
   }, [c]);
 }
 
-export function App({ controller: c, mock, getMock, sync, library }: Props) {
+export function App({ controller: c, mock, getMock, sync, library, routes: routeLibrary }: Props) {
   useRefresh(c);
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
@@ -90,7 +92,6 @@ export function App({ controller: c, mock, getMock, sync, library }: Props) {
       localStorage.setItem(FOCUS_KEY, v ? 'ride' : 'climb');
       return !v;
     });
-  const routeLibrary = useMemo(() => new RouteLibrary(), []);
 
   /** Pause and resume as before; with no ride on, ask what to ride first */
   const play = () => {
@@ -124,6 +125,16 @@ export function App({ controller: c, mock, getMock, sync, library }: Props) {
     }, 500);
     return () => window.clearInterval(id);
   }, [c]);
+  /** The chosen route and its time, shown in the start dialog (FR-15.11) */
+  const startRoute = (() => {
+    if (!c.route) return undefined;
+    const p = timeParams(c.settings, c.profile.profile.ftp?.value, loadEffort(), c.difficulty);
+    const e = p && makeEstimator(p)(routeFacts(c.route).bands);
+    return {
+      name: c.route.name,
+      estimate: p && e ? `${formatTime(e.seconds)} at ${p.power} W` : undefined,
+    };
+  })();
   const startRide = () => {
     setStartStep(undefined);
     c.toggleRecording();
@@ -543,6 +554,7 @@ export function App({ controller: c, mock, getMock, sync, library }: Props) {
 
       {startStep === 'choose' && (
         <StartDialog
+          route={startRoute}
           onFree={() => {
             c.selectWorkout(undefined);
             startRide();

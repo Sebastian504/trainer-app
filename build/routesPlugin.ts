@@ -3,15 +3,16 @@ import { basename, extname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import type { Plugin } from 'vite';
 import { parseRouteText, serializeRoute, type Route } from '../src/route';
+import { routeFacts } from '../src/routeFacts';
 
-interface Built {
+export interface Built {
   id: string;
   route: Route;
   json: string;
 }
 
 /** Processes routes/*.gpx and routes/*.json with the same code as the import (FR-11.12). */
-function buildRoutes(dir: string): Built[] {
+export function buildRoutes(dir: string): Built[] {
   const parser = new new JSDOM('').window.DOMParser();
   const out: Built[] = [];
   let files: string[];
@@ -32,20 +33,21 @@ function buildRoutes(dir: string): Built[] {
   return out;
 }
 
+/** One entry per built-in route: its name, file, and facts (FR-15.1), computed by the app's code */
+export function routeIndex(built: Built[]) {
+  return built.map(({ id, route: r }) => ({
+    id: `builtin:${id}`,
+    name: r.name,
+    file: `${id}.json`,
+    ...routeFacts(r),
+  }));
+}
+
 /** Served as <base>routes/index.json and <base>routes/<id>.json, in dev and in the build */
 export function routesPlugin(dir = 'routes'): Plugin {
   let base = '/';
   const files = (built: Built[]): Record<string, string> => ({
-    'index.json': JSON.stringify(
-      built.map(({ id, route: r }) => ({
-        id: `builtin:${id}`,
-        name: r.name,
-        length: r.length,
-        ascent: r.ascent,
-        descent: r.descent,
-        file: `${id}.json`,
-      })),
-    ),
+    'index.json': JSON.stringify(routeIndex(built)),
     ...Object.fromEntries(built.map((b) => [`${b.id}.json`, b.json])),
   });
   return {

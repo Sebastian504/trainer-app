@@ -27,7 +27,7 @@ import {
   toRouteFile,
   type Route,
 } from './route';
-import { loadDifficulty, saveDifficulty } from './routeLibrary';
+import { loadDifficulty, saveDifficulty, type RouteLibrary } from './routeLibrary';
 import {
   averagePower,
   checkEffort,
@@ -70,6 +70,8 @@ export interface ControllerOptions {
   profile?: ProfileStore;
   /** Where the last-ridden time of a workout is kept (FR-13.17) */
   library?: Pick<WorkoutLibrary, 'markRidden'>;
+  /** Remembers when a route was last ridden (FR-15.10) */
+  routes?: Pick<RouteLibrary, 'markRidden'>;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
   /** Called (after a short delay) when connections or errors change: the text of the session log */
@@ -151,6 +153,8 @@ export class Controller {
   workoutComplete = false;
   /** Route for the next ride, or the one being ridden (FR-11.4) */
   route?: Route;
+  /** Library id of the route, when picked from the library */
+  routeId?: string;
   /** Percent, 10 to 100 (FR-11.7) */
   difficulty = loadDifficulty();
   /** The summit is reached: the ride goes on as a free ride (FR-11.5) */
@@ -325,13 +329,14 @@ export class Controller {
   }
 
   /** Select or clear the route for the next ride. Not possible during a ride (FR-11.4). */
-  selectRoute(route?: Route): void {
+  selectRoute(route?: Route, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     if (this.workout) {
       this.clearWorkout();
       this.requestSend();
     }
     this.route = route;
+    this.routeId = route ? id : undefined;
     this.routeComplete = false;
     this.routeMessage = false;
     this.emit();
@@ -440,6 +445,7 @@ export class Controller {
   selectWorkout(resolved?: ResolvedWorkout, values: ParamValues = {}, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.route = undefined;
+    this.routeId = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
     this.workout = resolved && {
@@ -639,6 +645,7 @@ export class Controller {
       this.ftpOffer = undefined;
       const w = this.workout;
       if (w?.id) this.opts.library?.markRidden(w.id);
+      if (this.route && this.routeId) this.opts.routes?.markRidden(this.routeId);
       const rideWorkout: RideWorkout | undefined = w && {
         resolved: w.resolved,
         values: w.values,
@@ -719,6 +726,7 @@ export class Controller {
       const parsed = routeFromFile(rr.file);
       if (parsed.ok) {
         this.route = parsed.value.route;
+        this.routeId = undefined;
         this.difficulty = clampDifficulty(rr.difficulty);
         saveDifficulty(this.difficulty);
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);

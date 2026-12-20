@@ -1402,3 +1402,47 @@ select.chip.on {
 .pp > * {
   flex-shrink: 0;
 }
+
+/* ---- route library picker (FR-15.9) ---- */
+.route-thumb {
+  width: 72px;
+  height: 36px;
+  flex: none;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.route-thumb .rt-area {
+  fill: var(--accent);
+  opacity: 0.25;
+}
+.route-thumb .rt-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.picker .wo-body .route-preview {
+  width: 100%;
+}
+.picker label.sort {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.sort select {
+  min-height: 40px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font: inherit;
+}
+select.chip:disabled {
+  opacity: 0.5;
+}
+.choice .chosen-route {
+  color: var(--accent);
+  font-size: 13px;
+}

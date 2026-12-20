@@ -17,6 +17,7 @@ import { App } from './ui/App';
 import './ui/styles.css';
 
 const workoutLibrary = new WorkoutLibrary();
+const routeLibrary = new RouteLibrary();
 const mock = new URLSearchParams(location.search).has('mock');
 let mockTrainer: MockTrainer | undefined;
 
@@ -38,6 +39,7 @@ const controller: Controller = new Controller({
   settings: loadSettings(),
   profile,
   library: workoutLibrary,
+  routes: routeLibrary,
   store: new IdbStore(),
   createTrainer,
   createStrap,
@@ -49,7 +51,7 @@ const controller: Controller = new Controller({
 const sync: CoachSync = new CoachSync({
   workouts: workoutLibrary,
   profile,
-  routes: new RouteLibrary(),
+  routes: routeLibrary,
   getSettings: () => controller.settings,
   getHistory: () => controller.history(),
   skill,
@@ -79,6 +81,7 @@ render(
     mock={mock}
     sync={sync}
     library={workoutLibrary}
+    routes={routeLibrary}
   />,
   document.getElementById('app')!,
 );

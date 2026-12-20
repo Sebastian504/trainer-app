@@ -1,5 +1,7 @@
 /** What kind of ride to start: the first step of Start (free ride, workout or route) */
 export function StartDialog(props: {
+  /** The route chosen for the next ride and its estimate, as "≈ 1 h 12 min at 225 W" (FR-15.11) */
+  route?: { name: string; estimate?: string };
   onFree: () => void;
   onWorkout: () => void;
   onRoute: () => void;
@@ -21,6 +23,12 @@ export function StartDialog(props: {
           <button class="choice route" onClick={props.onRoute}>
             <strong>Route</strong>
             <span>Ride a real road from a GPX file</span>
+            {props.route && (
+              <span class="chosen-route">
+                Chosen: {props.route.name}
+                {props.route.estimate && ` · ${props.route.estimate}`}
+              </span>
+            )}
           </button>
         </div>
         <div class="row">

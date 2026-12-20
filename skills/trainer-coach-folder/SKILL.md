@@ -139,6 +139,15 @@ Write a `.gpx` file into `inbox/`. Requirements:
 
 The app resamples to 25 m, smooths the elevation, and limits gradients to −20 to +30 %. It rides the route by distance: the app sets the trainer's gradient from the profile, so a 8 % ramp feels like 8 % (scaled by the rider's difficulty setting, 10 to 100 %).
 
+### How long a route takes
+
+The app's route list shows an estimated ride time for every route when the rider has an FTP. Use it to judge whether a route fits the time the rider has. `library.json` does not carry the time yet, so compute a rough check yourself from `profile.json` and a route's length and ascent, and tell the rider it is a planning aid.
+
+- **What it is.** The time for one steady power held on the whole route, as moving time. Pauses and skipped distance are not counted. The power is the rider's FTP times an effort: Easy 60 %, Steady 75 % (the default), Hard 90 %. The app solves `P = v · (m · g · (s · d + crr) + ½ · 1.2 · CdA · v²)` for the speed `v` on every 25 m of the route, with `m` the rider's plus the bike's mass, `s` the gradient, `d` the difficulty (10 to 100 %), and the rider's `crr` and `CdA`. Speed is limited to 45 km/h on descents and is never below 3 km/h. The gear does not change the result.
+- **The facts it uses.** For each route the app keeps the length, ascent, descent, the average gradient (ascent divided by length), and the route's length at each gradient in bands of 0.5 %.
+- **By hand, as a rough check.** With only length and ascent, take the average gradient `s = ascent ÷ length`, solve the equation above for `v` at the steady power, and divide the length by `v`. At 225 W and 85 kg of rider and bike, a flat road gives about 36 km/h, 3 % about 23 km/h, 5 % about 16 km/h, 7 % about 13 km/h, and 10 % about 9 km/h. This is rough: a route that climbs and then descends takes longer than its average gradient says, because the descent cannot make up the time.
+- **Judge it.** A rider whose real sustainable power is below the FTP in `profile.json` will take longer. A Hard effort is hard to hold for more than an hour, and a long route at Hard will take longer than estimated.
+
 Ask the user for the GPX or fetch it from a source they name. Do not invent routes: coordinates and elevations must be real.
 
 ## What the rider can already ride: library.json

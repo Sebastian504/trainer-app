@@ -150,3 +150,35 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
     </svg>
   );
 }
+
+const THUMB_W = 60;
+const THUMB_H = 28;
+const thumbPaths = new WeakMap<number[], { scale: number; line: string; area: string }>();
+
+/**
+ * Elevation thumbnail of a route row (FR-15.9). Decorative; drawn once per route and scale, and
+ * reused. `scale` is the relief in metres that fills the height, the same for every row.
+ */
+export function RouteThumb({ points, scale }: { points: number[]; scale: number }) {
+  if (points.length < 2) return <span class="thumb route-thumb" aria-hidden="true" />;
+  let paths = thumbPaths.get(points);
+  if (paths?.scale !== scale) {
+    const x = (i: number) => ((i / (points.length - 1)) * THUMB_W).toFixed(1);
+    const y = (v: number) => (THUMB_H - 2 - Math.min(1, v / scale) * (THUMB_H - 5)).toFixed(1);
+    const line = points.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
+    paths = { scale, line, area: `${line}L${THUMB_W},${THUMB_H}L0,${THUMB_H}Z` };
+    thumbPaths.set(points, paths);
+  }
+  return (
+    <svg
+      class="thumb route-thumb"
+      viewBox={`0 0 ${THUMB_W} ${THUMB_H}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={paths.area} class="rt-area" />
+      <path d={paths.line} class="rt-line" />
+    </svg>
+  );
+}

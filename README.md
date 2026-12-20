@@ -105,6 +105,20 @@ The **Workout** picker has search, type chips with counts, duration chips, a "No
 
 Times are whole seconds and power whole watts. Anywhere a whole number is expected you can write `{ "param": "id", "factor": 60 }` instead: the parameter value times the factor, rounded (60 turns minutes into seconds, 1.05 gives 105 % of an FTP). Limits: segment 1 to 21 600 s, whole workout at most 6 h, watts 1 to 2000, repeat count 1 to 99, repeats do not nest, every declared parameter must be used. Each parameter alone is also checked at its `min` and `max`. The full format is in [docs/workout-format.md](docs/workout-format.md), which is also built into the app as a web page (linked from the add-workout box). The [PRD](specs/Structured%20workouts%20PRD.md#workout-format) has the requirements behind it.
 
+## Routes
+
+Press **Start** and choose **Route…** to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Three routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
+
+**The route list.** Search by name, filter with the **Length**, **Climb**, and **Time** dropdowns and the **★ Star** pill (the dropdowns show how many routes each value would give), and sort by name, length, ascent, steepness (average gradient, steepest first), or time. Favorites are listed first, and the three routes you rode last are listed under **Recent**. Each row shows an elevation thumbnail, the length, the ascent, the average gradient (ascent divided by length), and the estimated time. Tap a row to see the profile, the map, the numbers behind the time, and **Select**, **Export**, and (for your own routes) **Delete**. The built-in routes are listed, filtered, and timed without loading their files; a route loads when you open or select it.
+
+**The time estimate.** The time is for a steady power held on the whole route, so it needs an FTP (☰ → Power profile). Choose the effort with **Change** on the line at the top: **Easy** is 60 % of your FTP, **Steady** (the default) 75 %, **Hard** 90 %. The app solves the power equation of the virtual gearing model for every part of the route:
+
+```
+P = v · ( m · g · (s · d + crr) + ½ · 1.2 · CdA · v² )
+```
+
+with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, and your `crr` and `CdA` from the settings. The gear does not matter, because it scales both sides of the equation. The speed is limited to 45 km/h on descents and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
+
 ## Recording, export and history
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear, gradient and, in a workout, the target power.
@@ -184,7 +198,11 @@ src/
   state.ts          latest readings, virtual speed and distance, averages
   workout.ts        workout format: parsing, validation, parameters, steps, position, laps
   workoutLibrary.ts built-in and imported workouts, derived facts, favorites, recents, last-used values
-  libraryView.ts    filtering, sorting, and recents of the picker
+  libraryView.ts    filtering, sorting, and recents of the workout picker
+  route.ts          GPX and route files: parsing, 25 m resampling, gradient lookups
+  routeFacts.ts     route facts, gradient summary, thumbnail points, and the ride time model
+  routeView.ts      filtering, sorting, and recents of the route picker
+  routeLibrary.ts   built-in and imported routes, favorites, last-ridden, effort
   powerProfile.ts   FTP, CP, W′, the CP test series, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
@@ -213,7 +231,7 @@ Next:
 - Run the acceptance list of the [structured workouts PRD](specs/Structured%20workouts%20PRD.md) on the real trainer: ERG accuracy at 70, 90 and 100 rpm, mode changes between ERG and simulation, the trainer's supported power range
 - PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
 
-Out of scope so far: Zwift Click/Play controllers, Strava API upload, routes and GPX, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, power nudging, audio cues, FIT workout messages.
+Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, power nudging, audio cues, FIT workout messages.
 
 ## Documentation
 

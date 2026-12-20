@@ -1,0 +1,233 @@
+import { cwOf, G } from './gearing';
+import { GRADIENT_LIMIT_PCT, type Route } from './route';
+import type { Settings } from './types';
+
+/**
+ * Route facts and the ride time estimate (FR-15.1 to FR-15.6). Pure: no I/O.
+ * The facts are known without the full route, so the library lists, filters, and times a
+ * built-in route without fetching it.
+ */
+
+// ---- facts ----
+
+export const BAND_PCT = 0.5;
+/** Bands of 0.5 % from -20 % to +30 % (FR-15.2) */
+export const BAND_COUNT = Math.round((GRADIENT_LIMIT_PCT.max - GRADIENT_LIMIT_PCT.min) / BAND_PCT);
+export const THUMB_POINTS = 60;
+/** The thumbnail scale is never finer than this many metres, so a flat route stays flat */
+export const THUMB_MIN_SPAN_M = 20;
+
+export interface RouteFacts {
+  /** Metres */
+  length: number;
+  ascent: number;
+  descent: number;
+  /** Ascent divided by length, percent (FR-15 "average gradient") */
+  gradient: number;
+  /** About 60 points along the route: whole metres above its lowest point, so routes compare */
+  thumb: number[];
+  /** Metres of the route in each 0.5 % gradient band from -20 % to +30 % */
+  bands: number[];
+}
+
+const round = (v: number, digits: number) => {
+  const f = 10 ** digits;
+  return Math.round(v * f) / f;
+};
+
+export const bandIndex = (gradientPct: number): number =>
+  Math.min(
+    BAND_COUNT - 1,
+    Math.max(0, Math.floor((gradientPct - GRADIENT_LIMIT_PCT.min) / BAND_PCT)),
+  );
+
+/** The gradient a band stands for: its middle */
+export const bandGradient = (i: number): number => GRADIENT_LIMIT_PCT.min + (i + 0.5) * BAND_PCT;
+
+/** Length of the route in each gradient band, metres */
+export function gradientSummary(route: Pick<Route, 'gradient' | 'step'>): number[] {
+  const bands = new Array<number>(BAND_COUNT).fill(0);
+  for (const g of route.gradient) bands[bandIndex(g)]! += route.step;
+  return bands;
+}
+
+/** Elevation sampled at `n` evenly spaced points, in whole metres above the lowest one */
+export function thumbnailPoints(elevation: readonly number[], n = THUMB_POINTS): number[] {
+  const last = elevation.length - 1;
+  const at = (x: number) => {
+    const i = Math.min(Math.floor(x), last - 1);
+    const f = x - i;
+    return (elevation[i] as number) + ((elevation[i + 1] as number) - (elevation[i] as number)) * f;
+  };
+  const ys = Array.from({ length: n }, (_, k) => at((k / (n - 1)) * last));
+  const lo = Math.min(...ys);
+  return ys.map((y) => Math.round(y - lo));
+}
+
+/** The height every thumbnail in a list is drawn against: the biggest relief among them */
+export const thumbScale = (thumbs: readonly (readonly number[])[]): number =>
+  Math.max(THUMB_MIN_SPAN_M, ...thumbs.map((t) => Math.max(0, ...t)));
+
+export function routeFacts(r: Route): RouteFacts {
+  return {
+    length: r.length,
+    ascent: r.ascent,
+    descent: r.descent,
+    gradient: r.length > 0 ? round((r.ascent / r.length) * 100, 1) : 0,
+    thumb: thumbnailPoints(r.elevation),
+    bands: gradientSummary(r),
+  };
+}
+
+// ---- effort ----
+
+export const EFFORTS = [
+  { id: 'easy', label: 'Easy', share: 0.6, note: 'A long ride with room to spare' },
+  {
+    id: 'steady',
+    label: 'Steady',
+    share: 0.75,
+    note: 'A ride of an hour or more at a pace that can be held',
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    share: 0.9,
+    note: 'A climb ridden near the limit, up to about an hour',
+  },
+] as const;
+export type EffortId = (typeof EFFORTS)[number]['id'];
+export const DEFAULT_EFFORT: EffortId = 'steady';
+
+export const isEffort = (v: unknown): v is EffortId => EFFORTS.some((e) => e.id === v);
+export const effortOf = (id: EffortId) => EFFORTS.find((e) => e.id === id)!;
+
+/** FTP times the share of the effort, in whole watts (FR-15.4) */
+export const effortPower = (ftp: number, id: EffortId): number =>
+  Math.round(ftp * effortOf(id).share);
+
+// ---- time model ----
+
+/** On a descent the rider would stop pedalling hard: no faster than this */
+export const MAX_SPEED_MPS = 45 / 3.6;
+/** A bad file or a very steep step cannot make the estimate explode */
+export const MIN_SPEED_MPS = 3 / 3.6;
+
+export interface TimeParams {
+  /** Rider and bike, kg */
+  massKg: number;
+  cda: number;
+  crr: number;
+  /** Watts held on the whole route */
+  power: number;
+  /** Percent (FR-11.7) */
+  difficulty: number;
+}
+
+export interface TimeEstimate {
+  seconds: number;
+  /** Metres per second over the whole route */
+  avgSpeed: number;
+}
+
+/**
+ * Speed in m/s at a steady power on a gradient (percent): the positive root of
+ * P = v (m g (s d + crr) + cw v²), limited to 3 km/h and 45 km/h. The gear drops out, because
+ * the virtual gearing scales both sides of the equation by the same factor.
+ */
+export function speedAt(gradientPct: number, p: TimeParams): number {
+  const a = p.massKg * G * ((gradientPct / 100) * (p.difficulty / 100) + p.crr);
+  const cw = cwOf(p.cda);
+  // f is convex for v > 0 with f(0) = -P, so it has one positive root
+  const f = (v: number) => v * (a + cw * v * v) - p.power;
+  if (f(MIN_SPEED_MPS) >= 0) return MIN_SPEED_MPS;
+  if (f(MAX_SPEED_MPS) <= 0) return MAX_SPEED_MPS;
+  let lo = MIN_SPEED_MPS;
+  let hi = MAX_SPEED_MPS;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) < 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** The numbers of the estimate from the rider's settings, FTP, effort, and difficulty (FR-15.4) */
+export function timeParams(
+  settings: Pick<Settings, 'riderMass' | 'bikeMass' | 'cda' | 'crr'>,
+  ftp: number | undefined,
+  effort: EffortId,
+  difficulty: number,
+): TimeParams | undefined {
+  if (ftp === undefined) return undefined;
+  return {
+    massKg: settings.riderMass + settings.bikeMass,
+    cda: settings.cda,
+    crr: settings.crr,
+    power: effortPower(ftp, effort),
+    difficulty,
+  };
+}
+
+/** The speed of every band for these numbers; the same table serves every route */
+export function speedTable(p: TimeParams): number[] {
+  return Array.from({ length: BAND_COUNT }, (_, i) => speedAt(bandGradient(i), p));
+}
+
+/** Time from a gradient summary and a table from `speedTable` (FR-15.3) */
+export function estimateFromBands(
+  bands: readonly number[],
+  table: readonly number[],
+): TimeEstimate {
+  let seconds = 0;
+  let length = 0;
+  bands.forEach((m, i) => {
+    seconds += m / (table[i] as number);
+    length += m;
+  });
+  return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
+}
+
+/** Time from the 25 m steps of the full route, the reference for the summary */
+export function estimateFromRoute(
+  route: Pick<Route, 'gradient' | 'step'>,
+  p: TimeParams,
+): TimeEstimate {
+  let seconds = 0;
+  for (const g of route.gradient) seconds += route.step / speedAt(g, p);
+  const length = route.gradient.length * route.step;
+  return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
+}
+
+/** An estimator for one set of numbers, computing the speed table once */
+export function makeEstimator(p: TimeParams): (bands: readonly number[]) => TimeEstimate {
+  const table = speedTable(p);
+  return (bands) => estimateFromBands(bands, table);
+}
+
+// ---- display ----
+
+/** Whole minutes, to the nearest 5 over 3 hours (FR-15.6) */
+export function displayMinutes(seconds: number): number {
+  const m = Math.round(seconds / 60);
+  return m > 180 ? Math.round(m / 5) * 5 : m;
+}
+
+/** "45 min", "1 h 12 min", "10 h" */
+export function formatDuration(seconds: number): string {
+  const m = displayMinutes(seconds);
+  if (m >= 600) return `${Math.round(m / 60)} h`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (h === 0) return `${r} min`;
+  return r === 0 ? `${h} h` : `${h} h ${r} min`;
+}
+
+/** "≈ 1 h 12 min" */
+export const formatTime = (seconds: number): string => `≈ ${formatDuration(seconds)}`;
+
+/** Thousands with a thin space, as in "1 600" */
+export const spaced = (n: number): string =>
+  Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
