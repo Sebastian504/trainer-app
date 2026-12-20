@@ -110,6 +110,20 @@ export interface FtpResult {
  * Glue between the UI, the gearing model, the trainer and the recorder.
  * The only module that sends commands to the trainer.
  */
+/**
+ * Soft start of ERG. A trainer in ERG sets the resistance that makes the target power at the
+ * current cadence, so at 0 rpm it is very hard to get going. Until the rider pedals at
+ * SOFT_MIN_RPM, the power sent is held at SOFT_START_W. Then it rises by SOFT_RAMP_W_PER_S up to
+ * the target. It starts again after SOFT_HOLD_S below that cadence, and after a pause.
+ */
+export const SOFT_START_W = 40;
+export const SOFT_MIN_RPM = 35;
+export const SOFT_HOLD_S = 2;
+export const SOFT_RAMP_W_PER_S = 10;
+/** Harder and Easier change the target of an ERG step by this much, for that step only */
+export const NUDGE_W = 5;
+export const MIN_TARGET_W = 20;
+
 export class Controller {
   readonly state: RideState;
   readonly recorder: Recorder;
@@ -175,6 +189,13 @@ export class Controller {
   private diagTimer?: ReturnType<typeof setTimeout>;
 
   private ergRejected = false;
+  /** Ease ERG in from a standstill (tests of other things switch it off) */
+  softStart = true;
+  private softCeiling = SOFT_START_W;
+  private slowSeconds = Infinity;
+  private softAt = 0;
+  /** The rider's change of the target, for one step of the workout */
+  private nudge = { index: -1, watts: 0 };
   /** The last target sent in ERG, so a ramp sends only when the whole watts change */
   private lastErgTarget?: number;
   private listeners = new Set<() => void>();
@@ -235,7 +256,8 @@ export class Controller {
 
   /** +1 harder, -1 easier */
   shift(delta: 1 | -1): void {
-    if (this.calibration?.running || this.ergActive) return;
+    if (this.calibration?.running) return;
+    if (this.ergActive) return this.nudgeTarget(delta);
     const gear = clampGear(this.state.gear + delta);
     if (gear === this.state.gear) return;
     this.state.gear = gear;
@@ -422,12 +444,76 @@ export class Controller {
     return this.workoutRunning && pos && !pos.complete ? this.workout?.steps[pos.index] : undefined;
   }
 
-  /** Target power of the current step, shown and recorded in ERG and simulation steps alike */
-  get currentTarget(): number | undefined {
+  /** The target power of the current step as the workout plans it */
+  private get plannedTarget(): number | undefined {
     const step = this.currentStep;
     const pos = this.position;
     if (!step || !pos) return undefined;
     return targetAt(step, this.recorder.timerSeconds - (pos.starts[pos.index] ?? 0));
+  }
+
+  /** The rider may change the target of this ERG step. Tests and efforts are ridden as planned. */
+  get canNudge(): boolean {
+    const s = this.currentStep;
+    return this.ergActive && !!s && !s.ftpEstimate && !s.cpEffort;
+  }
+
+  /** The rider's change of the current step's target, watts */
+  get nudgeWatts(): number {
+    return this.canNudge && this.nudge.index === this.position?.index ? this.nudge.watts : 0;
+  }
+
+  /** Target power of the current step, with the rider's change; shown and recorded (FR-10.10) */
+  get currentTarget(): number | undefined {
+    const t = this.plannedTarget;
+    return t === undefined || !this.nudgeWatts ? t : Math.max(MIN_TARGET_W, t + this.nudgeWatts);
+  }
+
+  /** What the trainer is asked to hold: the target, eased in from a standstill */
+  get ergTarget(): number | undefined {
+    const t = this.currentTarget;
+    if (t === undefined) return undefined;
+    return Math.round(this.softStart ? Math.min(t, this.softCeiling) : t);
+  }
+
+  /** The soft start is still holding the power below the target */
+  get softStarting(): boolean {
+    const t = this.currentTarget;
+    return this.ergActive && t !== undefined && this.softCeiling < t;
+  }
+
+  /** Follow the rider's cadence for the soft start of ERG */
+  private updateSoft(): void {
+    const now = Date.now();
+    const gap = (now - this.softAt) / 1000;
+    this.softAt = now;
+    if (gap > 3) {
+      // a pause, or the first look: start again
+      this.softCeiling = SOFT_START_W;
+      this.slowSeconds = Infinity;
+    }
+    const dt = Math.min(2, gap);
+    const cadence = this.state.snapshot(now).cadence;
+    if (cadence !== undefined && cadence >= SOFT_MIN_RPM) {
+      this.slowSeconds = 0;
+      this.softCeiling += SOFT_RAMP_W_PER_S * dt;
+    } else {
+      this.slowSeconds += dt;
+      if (this.slowSeconds >= SOFT_HOLD_S) this.softCeiling = SOFT_START_W;
+    }
+  }
+
+  /** Harder (+1) or easier (-1) target power in an ERG step */
+  nudgeTarget(delta: 1 | -1): void {
+    const pos = this.position;
+    if (!this.canNudge || !pos) return;
+    const planned = this.plannedTarget ?? 0;
+    const was = this.nudgeWatts;
+    const next = Math.max(MIN_TARGET_W - planned, was + delta * NUDGE_W);
+    if (next === was) return;
+    this.nudge = { index: pos.index, watts: next };
+    this.requestSend();
+    this.emit();
   }
 
   /** Can the trainer hold a target power? False once it has refused or does not support it. */
@@ -512,19 +598,13 @@ export class Controller {
     const rw = this.recorder.ride?.workout;
     if (!w || !rw || !this.workoutRunning) return;
     const prev = this.position;
+    this.updateSoft();
     const pos = positionAt(w.steps, this.recorder.timerSeconds, rw.skips);
     this.position = pos;
     const from = prev && !prev.complete ? prev.index : pos.index;
     if (prev && prev.index === pos.index) {
-      // A ramp moves the target: send again when the whole watts changed (FR-13.5)
-      const cur = w.steps[pos.index];
-      if (
-        cur?.rampTo !== undefined &&
-        this.ergActive &&
-        this.currentTarget !== this.lastErgTarget
-      ) {
-        this.requestSend();
-      }
+      // A ramp or the soft start moves the target: send again when the whole watts changed (FR-13.5)
+      if (this.ergActive && this.ergTarget !== this.lastErgTarget) this.requestSend();
       return;
     }
 
@@ -637,6 +717,10 @@ export class Controller {
     else if (r.status === 'paused') r.resume();
     else {
       this.state.reset();
+      this.softCeiling = SOFT_START_W;
+      this.slowSeconds = Infinity;
+      this.softAt = Date.now();
+      this.nudge = { index: -1, watts: 0 };
       this.recovered = undefined;
       this.ergRejected = false;
       this.notice = undefined;
@@ -875,7 +959,7 @@ export class Controller {
     this.dirty = false;
     this.inFlight = true;
     this.lastSentAt = Date.now();
-    const target = this.ergActive ? this.currentTarget : undefined;
+    const target = this.ergActive ? this.ergTarget : undefined;
     if (target !== undefined && t.setTargetPower) {
       this.lastErgTarget = target;
       await this.sendTarget(t, target);

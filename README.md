@@ -63,6 +63,8 @@ Built in: 17 workouts in eight types (test, recovery, endurance, tempo and sweet
 
 **During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and "target N W" under the power value. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `N`) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
 
+**Soft start and adjusting ERG.** A trainer in ERG sets the resistance that gives the target power at your current cadence, so from a standstill it is very hard to get going. The app therefore holds the trainer at 40 W until you pedal at 35 rpm or more, then raises the power by 10 W per second up to the target ("target 150 W (easing in)"). It does the same after a pause, or if you stop pedalling for 2 seconds. In an ERG step, **Harder** and **Easier** (or → and ←) raise and lower the target by 5 W for that step only; the gear tile shows the change, and the next step starts as planned. Test steps (the FTP effort, the ramp, and the CP efforts) cannot be changed, so their results stay comparable.
+
 **FTP estimate.** A max step with `ftpEstimate` shows a result card when it ends: duration, average and maximum power, and an estimate of 95 % of the average. If the step did not run its full length the card says so instead. A ramp with `ftpEstimate` shows the best minute and 75 % of it. The card asks "Set as my FTP" or "Keep my current value": nothing changes until you choose, and the profile is written to `profile.json` in the coach folder.
 
 **If the trainer cannot do ERG** (it does not advertise target-power support, or rejects the command), you are told before the start, and ERG steps run as free steps with the target shown. A workout is never blocked.
@@ -231,7 +233,7 @@ Next:
 - Run the acceptance list of the [structured workouts PRD](specs/Structured%20workouts%20PRD.md) on the real trainer: ERG accuracy at 70, 90 and 100 rpm, mode changes between ERG and simulation, the trainer's supported power range
 - PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
 
-Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, power nudging, audio cues, FIT workout messages.
+Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, audio cues, FIT workout messages.
 
 ## Documentation
 

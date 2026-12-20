@@ -45,6 +45,7 @@ async function rig(
       throw new Error('no strap');
     },
   });
+  c.softStart = false;
   await c.connect('trainer');
   await vi.advanceTimersByTimeAsync(300);
   return { c, trainer, profile };

@@ -400,7 +400,7 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
             value={num(live.power)}
             sub={
               active
-                ? `${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W · `}${stats(c.state.power)}`
+                ? `${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W${c.softStarting ? ' (easing in)' : ''} · `}${stats(c.state.power)}`
                 : undefined
             }
             graph={graph(powerLayers, SCALE_RULES.power)}
@@ -456,7 +456,12 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
       )}
 
       <footer class="bottombar">
-        <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1 || c.ergActive}>
+        <button
+          class="shift"
+          onClick={() => c.shift(-1)}
+          disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
+          title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
+        >
           ◀ Easier
         </button>
         <div class="gear">
@@ -464,12 +469,19 @@ export function App({ controller: c, mock, getMock, sync, library, routes: route
           <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
             {c.ergActive ? 'ERG' : live.gear}
           </div>
-          <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
+          <div class="ratio">
+            {c.ergActive
+              ? c.canNudge && c.nudgeWatts
+                ? `${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)} W`
+                : dash
+              : live.ratio.toFixed(2)}
+          </div>
         </div>
         <button
           class="shift"
           onClick={() => c.shift(1)}
-          disabled={!c.canShiftHarder || c.ergActive}
+          disabled={c.ergActive ? !c.canNudge : !c.canShiftHarder}
+          title={c.canNudge ? 'Raise the target power by 5 W for this step' : undefined}
         >
           Harder ▶
         </button>
