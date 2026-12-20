@@ -12,6 +12,7 @@ import {
   makeEstimator,
   routeFacts,
   spaced,
+  thumbLow,
   thumbScale,
   timeParams,
   type EffortId,
@@ -119,6 +120,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
 
   /** One height for every thumbnail, so routes compare at a glance */
   const scale = useMemo(() => thumbScale(items.map((i) => i.thumb)), [items]);
+  const low = useMemo(() => thumbLow(items.map((i) => i.thumb)), [items]);
   const active = routeFiltersActive(filters);
   const effectiveSort: RouteSort = sort === 'time' && !estimate ? 'name' : sort;
   const shown = useMemo(
@@ -237,7 +239,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
             aria-controls={`ro-body-${section}-${item.id}`}
             onClick={() => void toggleRow(key, item)}
           >
-            <RouteThumb points={item.thumb} scale={scale} />
+            <RouteThumb points={item.thumb} scale={scale} low={low} />
             <span class="wo-main">
               <strong>{item.name}</strong>
               {!item.builtIn && <span class="hint"> (yours)</span>}

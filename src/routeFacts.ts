@@ -68,6 +68,10 @@ export function thumbnailPoints(elevation: readonly number[], n = THUMB_POINTS):
 export const thumbScale = (thumbs: readonly (readonly number[])[]): number =>
   Math.max(THUMB_MIN_SPAN_M, ...thumbs.map((t) => Math.max(0, ...t)));
 
+/** The smallest relief among the thumbnails (at least one metre), which fills half the height */
+export const thumbLow = (thumbs: readonly (readonly number[])[]): number =>
+  Math.min(Infinity, ...thumbs.filter((t) => t.length > 1).map((t) => Math.max(1, ...t)));
+
 export function routeFacts(r: Route): RouteFacts {
   return {
     length: r.length,

@@ -19,6 +19,7 @@ import {
   routeFacts,
   speedAt,
   speedTable,
+  thumbLow,
   thumbScale,
   thumbnailPoints,
   timeParams,
@@ -159,6 +160,7 @@ describe('route facts', () => {
     expect(Math.max(...big)).toBe(1000);
     expect(thumbScale([small, big])).toBe(1000);
     expect(thumbScale([])).toBe(20);
+    expect(thumbLow([small, big])).toBe(100);
   });
 
   it('keeps a flat route flat in the thumbnail', () => {
