@@ -39,7 +39,7 @@ const GEARINGS: { value: Gearing; label: string; text: string }[] = [
 ];
 
 /**
- * First run: how the rider shifts, then the numbers only the rider knows (FR-8.3, FR-13.1).
+ * First run: how the rider shifts, then the numbers only the rider knows (FR-8.3, FR-17.1).
  * Everything else stays at its default. The gearing has no default on a first run.
  */
 export function Onboarding(props: {

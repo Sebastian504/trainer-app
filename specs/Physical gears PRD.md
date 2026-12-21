@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-13, after FR-12 in the [Handlebar shifter PRD](Handlebar%20shifter%20PRD.md)).
+Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-17, after FR-16 in the [Coach links PRD](Coach%20links%20PRD.md)).
 
 **Status: implemented, tested with unit tests and the mock trainer only, not yet ridden on a real trainer.**
 
@@ -33,7 +33,7 @@ Out of scope:
 
 - Detecting the rider's real gear, or reading it from the bike (no Di2 or cadence-and-speed inference)
 - Computing speed from power and the road model. The trainer's reported speed is used.
-- Changing how coach links work (the setting is personal, see FR-13.12)
+- Changing how coach links work (the setting is personal, see FR-17.12)
 - Any change to the [Handlebar shifter](Handlebar%20shifter%20PRD.md) prototype
 - Switching mode in the middle of a ride
 
@@ -41,7 +41,7 @@ Out of scope:
 
 ### Gearing mode
 
-A new setting `gearing: 'virtual' | 'physical'`. Saved settings without it read as `virtual`, so nothing changes for existing riders. New riders must choose in onboarding (FR-13.1).
+A new setting `gearing: 'virtual' | 'physical'`. Saved settings without it read as `virtual`, so nothing changes for existing riders. New riders must choose in onboarding (FR-17.1).
 
 ### Simulation in physical mode
 
@@ -72,20 +72,20 @@ In physical mode:
 
 ## Functional requirements
 
-1. **FR-13.1** Onboarding asks which gearing the rider uses: **Virtual gears** (the app shifts 24 gears, the bike stays in one gear) or **Physical gears** (you shift your bike, the app only simulates the road). There is no default selection, and the rider cannot finish onboarding without choosing. Each option has one plain sentence explaining it.
-2. **FR-13.2** In virtual mode, onboarding continues as today (chainring, cog, masses). In physical mode, it skips the chainring and cog steps and the "pick one gear and leave it there" text, and asks only for what physical mode needs (rider and bike mass).
-3. **FR-13.3** Settings has a **Gearing** selector (Virtual gears, Physical gears) at the top of the gearing section. Saved settings without the field read as virtual.
-4. **FR-13.4** In physical mode, the simulation sent to the trainer uses `k = 1` as described in "Simulation in physical mode". The mass correction, modes A and B, and the clamping are unchanged.
-5. **FR-13.5** In physical mode, no gear tile is present, and the Easier and Harder buttons and the arrow keys do not shift. They remain only during an ERG step, where they nudge the target power (FR-10). The Handlebar shifter's Shifter button is hidden if that feature is present.
-6. **FR-13.6** In physical mode, Settings and the menu do not offer the gear table, chainring teeth, cog teeth, or the calibration ride. Their stored values are kept, so switching back restores them.
-7. **FR-13.7** Speed and distance in physical mode come from the trainer's reported speed.
-8. **FR-13.8** In ERG, the title bar shows an **ERG** badge in both modes. In physical mode the badge is the only ERG indicator, since there is no gear tile.
-9. **FR-13.9** The fallback for trainers that refuse a target power ("ERG steps run as gear-and-gradient steps") still applies. In physical mode its message says to shift on the bike to reach the target power shown, not to use the app's buttons.
-10. **FR-13.10** The **Gearing** setting is locked during a ride: it is shown as disabled with a short reason, and can be changed once the ride has ended or before it has started.
-11. **FR-13.11** In physical mode, the ride CSV has no `gear` column (the FIT file has no gear data in either mode). The ride summary's `setup` has `gearing` and leaves out the chainring, cog, and gear table.
-12. **FR-13.12** The profile export includes `gearing`, so a restored profile gets the same mode. Coach links neither read nor set it.
-13. **FR-13.13** The README, the in-app help, and the generated `docs/` page describe both modes and when to pick each.
-14. **FR-13.14** The mock trainer and tests cover physical mode (see the test plan).
+1. **FR-17.1** Onboarding asks which gearing the rider uses: **Virtual gears** (the app shifts 24 gears, the bike stays in one gear) or **Physical gears** (you shift your bike, the app only simulates the road). There is no default selection, and the rider cannot finish onboarding without choosing. Each option has one plain sentence explaining it.
+2. **FR-17.2** In virtual mode, onboarding continues as today (chainring, cog, masses). In physical mode, it skips the chainring and cog steps and the "pick one gear and leave it there" text, and asks only for what physical mode needs (rider and bike mass).
+3. **FR-17.3** Settings has a **Gearing** selector (Virtual gears, Physical gears) at the top of the gearing section. Saved settings without the field read as virtual.
+4. **FR-17.4** In physical mode, the simulation sent to the trainer uses `k = 1` as described in "Simulation in physical mode". The mass correction, modes A and B, and the clamping are unchanged.
+5. **FR-17.5** In physical mode, no gear tile is present, and the Easier and Harder buttons and the arrow keys do not shift. They remain only during an ERG step, where they nudge the target power (FR-10). The Handlebar shifter's Shifter button is hidden if that feature is present.
+6. **FR-17.6** In physical mode, Settings and the menu do not offer the gear table, chainring teeth, cog teeth, or the calibration ride. Their stored values are kept, so switching back restores them.
+7. **FR-17.7** Speed and distance in physical mode come from the trainer's reported speed.
+8. **FR-17.8** In ERG, the title bar shows an **ERG** badge in both modes. In physical mode the badge is the only ERG indicator, since there is no gear tile.
+9. **FR-17.9** The fallback for trainers that refuse a target power ("ERG steps run as gear-and-gradient steps") still applies. In physical mode its message says to shift on the bike to reach the target power shown, not to use the app's buttons.
+10. **FR-17.10** The **Gearing** setting is locked during a ride: it is shown as disabled with a short reason, and can be changed once the ride has ended or before it has started.
+11. **FR-17.11** In physical mode, the ride CSV has no `gear` column (the FIT file has no gear data in either mode). The ride summary's `setup` has `gearing` and leaves out the chainring, cog, and gear table.
+12. **FR-17.12** The profile export includes `gearing`, so a restored profile gets the same mode. Coach links neither read nor set it.
+13. **FR-17.13** The README, the in-app help, and the generated `docs/` page describe both modes and when to pick each.
+14. **FR-17.14** The mock trainer and tests cover physical mode (see the test plan).
 
 ## Non-functional requirements
 
