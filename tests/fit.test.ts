@@ -157,8 +157,8 @@ describe('FIT export', () => {
     expect(decode(buildFit(ride, { fitSubSport: 'indoor_cycling' })).errors).toEqual([]);
   });
 
-  it('names the file YYYY-MM-DD-HHmm-indoor-ride.fit in local time', () => {
+  it('names the file YYYY-MM-DD-HHmm-ride.fit in local time for a free ride', () => {
     const ride = makeRide();
-    expect(fitFilename(ride)).toMatch(/^2026-12-(19|20)-\d{4}-indoor-ride\.fit$/);
+    expect(fitFilename(ride)).toMatch(/^2026-12-(19|20)-\d{4}-ride\.fit$/);
   });
 });

@@ -1,4 +1,6 @@
-import { totals } from './fit';
+import { fileBase, totals } from './fit';
+
+export { fileBase };
 import { Stat } from './state';
 import type { Ride, RideFtpResult, Sample, Settings } from './types';
 import { expandWorkout, lapsFor } from './workout';
@@ -47,21 +49,6 @@ function statOf(samples: readonly Sample[], pick: (s: Sample) => number | undefi
   const s = new Stat();
   for (const x of samples) s.add(pick(x));
   return stat(s);
-}
-
-export function fileBase(ride: Ride): string {
-  const d = new Date(ride.startedAt);
-  const p = (n: number) => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
-  const name = ride.route?.file.name ?? ride.workout?.resolved.name;
-  const slug = (name ?? 'ride')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  return `${stamp}-${slug || 'ride'}`;
 }
 
 export interface SummaryOptions {

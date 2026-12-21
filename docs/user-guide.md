@@ -1,0 +1,121 @@
+# Trainer App: user guide
+
+The Trainer App turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing to a server. It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
+
+This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
+
+## Quick start
+
+**What you need**
+
+- A smart trainer that speaks Bluetooth FTMS (made for a Van Rysel D100, D500, or RCR with a Zwift Cog, but others work).
+- Chrome or Chromium on Linux or Android. Web Bluetooth does not exist on iOS, Safari, or Firefox.
+- Optional: a Bluetooth heart-rate strap.
+
+**Your first ride**
+
+1. Open the app. To try it first without a trainer, add `?mock` to the address: a fake trainer and strap stand in.
+2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
+3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
+4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**.
+5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
+6. Press **Stop** and confirm. A dialog offers **Download .fit**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
+7. Upload the `.fit` at strava.com/upload. Attach the picture to the activity by hand if you like.
+
+The screen stays on while a ride is running. If the page closes mid-ride, the app offers to resume, export, or discard the ride when you open it again.
+
+**Installing it.** In Chrome, use **Install app** (or **Add to Home screen** on Android) for a full-screen app that also works offline. The app checks for a new version by itself and tells you in a snack bar ("Version 0.10.60 is available"). It installs with one reload when no ride is on. Your version is in **☰ → Settings → About**.
+
+## The ride view
+
+| Part     | What it shows                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| Tiles    | Power, 3 s power, cadence, heart rate, speed, distance, and ride time, with average and maximum.               |
+| Graphs   | Behind most tiles, the last 1, 3, 5, or 10 minutes (set in the settings). A missing reading is a gap, never 0. |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it reads "ERG". Not shown with physical gears.        |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                         |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                           |
+
+| Key   | Action                                                         |
+| ----- | -------------------------------------------------------------- |
+| → / ← | Harder / easier gear (in an ERG step: target power ±5 W)       |
+| ↑ / ↓ | Gradient +0.5 % / −0.5 %                                       |
+| Space | Start, pause, or resume                                        |
+| N     | Skip to the next workout step, or on a route to the next climb |
+| D     | Show or hide the debug drawer                                  |
+
+With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
+
+## Main features
+
+### Virtual and physical gears
+
+With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road (gradient, rolling and wind resistance) unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
+
+### Structured workouts
+
+A workout is a list of timed steps: **steady** at a power target, **free** (you shift), **ramp**, **max** effort, and **repeat**. A steady step runs in **ERG** (the trainer holds the power) or in **simulation** (you shift to reach the target shown).
+
+- 17 workouts are built in, in eight types: tests, recovery, endurance, tempo and sweet spot, threshold, VO2max, sprint, strength and climbing.
+- Powers are shares of your **power profile** (**☰ → Power profile**: FTP, critical power, and W′), so one workout fits any rider. With no FTP set, an easy example value is used and you can ride at once.
+- During a workout the view shows the whole plan with a "now" marker, a countdown, and the next step. **Skip** ends a step at once.
+- ERG eases in from a standstill, so you can get going from rest. **Harder** and **Easier** change the target by 5 W for the step. Test steps cannot be changed, so results stay comparable.
+- **Tests:** the FTP test, the ramp test, and the critical power test end with a result card. Nothing is stored as your FTP or critical power until you press **Set as my FTP** (or critical power).
+- You can add your own workouts: **Workout → Add your own workout**, then paste the text or choose a file. The format is in the [workout format](workout-format.html) page.
+
+### Routes
+
+Choose **Route…** to ride a real road from a GPX file. The app sets the gradient from the road's profile, scaled by the **difficulty** (10 to 100 %, so a steep climb can be made gentler).
+
+- The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
+- With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
+- Several routes are built in. Add your own with **Add a route**.
+- **Skip** (N) jumps to the next climb. When you reach the summit, the ride goes on as a free ride.
+
+### Recording, `.fit` file, and ride picture
+
+- One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
+- **Stop** saves the ride to the history (the last 10 are kept on this device) and opens the ride dialog. **☰ → History** opens the same dialog for past rides.
+- **Download .fit** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
+- **Download PNG** gives a 1080 × 1350 px picture. A **route card** shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. A **workout card** shows the planned steps (steps you did not reach are dimmed) and the result of a test. Figures with no value are left out, and the card shows no FTP or personal detail.
+- Nothing downloads without a click.
+
+### Settings and other tools
+
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, and **About** with the version.
+- **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
+- **☰ → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
+- **☰ → Debug drawer** (or D): raw readings and the last commands, for when something does not connect.
+
+## Working with a coach or an AI agent
+
+The app has no server and no account. A coach, human or AI, can still work with it in two ways. Both leave you in control: nothing is added to your library or started without your click.
+
+### The coach folder (for an agent on your computer)
+
+**☰ → Coach folder…** shares one folder on your computer with the app. It needs Chrome, Edge, or Chromium on a computer.
+
+- **In:** the agent writes workout files or GPX routes into the folder's `inbox/`. When you start the app or press **Start**, it asks "2 new items in the coach folder" with **Add to my library** or **Later**. A file that is not valid moves to `inbox/rejected/` with a note that says why.
+- **Out:** when you press **Stop**, the app writes the ride to `rides/` as `.fit`, `.csv` (one row per second), and `.json` (a summary with power, normalized power, heart rate, per-step results, route, and difficulty). It also keeps `profile.json` (FTP, critical power, W′, test efforts), `library.json` (everything you can ride), and session logs up to date.
+- The app writes a `SKILL.md` into the folder that tells an agent how all of this works, so you can point an agent such as Claude Code at the folder and ask it to look at your last ride or build you a training week.
+- After a restart the browser may ask once more for permission. Open the Coach folder dialog and choose **Allow access**.
+
+### Coach links (for a coach in a chat window)
+
+A coach that cannot see your folder can give you a link. Clicking it opens the app with one workout or route selected, and you press **Start** as usual.
+
+- A link can name a built-in workout or route, set a workout's parameters for this ride only, or carry a one-off workout inside it.
+- A link never starts a ride, and never changes your library, saved values, or profile. It waits while a dialog is open, and is ignored with a message during a ride.
+- If a link does not work, the app says why in plain words and offers a text block to **Copy** and paste back to the coach.
+- Copy the coach's instructions for this: the file `coach-links/SKILL.md` in the coach folder, or `skills/trainer-coach-links/SKILL.md` in the project, can be given to any chat assistant.
+
+### Privacy
+
+The app stores your settings, library, and history on your device. The coach folder is a folder you choose, and an agent only sees what is in it. A coach link carries its content in the address after `#`, which a browser never sends to a server.
+
+## Troubleshooting
+
+- **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
+- **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
+- **A dialog is stuck behind another.** Result cards and the FTP suggestion come first, then the ride dialog.
+- **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.

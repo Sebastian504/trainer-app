@@ -97,7 +97,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    5. FR-6.5 Start with no ride on first asks what to ride: a free ride, a structured workout ([FR-10.3](Structured%20workouts%20PRD.md)), or a route ([FR-11.4](Climbs%20PRD.md)). Space does the same. The title bar names the choice.
    6. FR-6.6 With no ride on and the trainer connected, if power stays above 80 W for 10 s, the app opens the same question once per launch, because the rider is probably about to start. It does not come back after a Stop, and it does not open over another dialog.
 7. **FR-7 Export**
-   1. FR-7.1 On Stop, build a .fit file (FIT file output section) and download it as `YYYY-MM-DD-HHmm-indoor-ride.fit`.
+   1. FR-7.1 On Stop, build a .fit file (FIT file output section) and download it as `YYYY-MM-DD-HHmm-<route or workout name>.fit` (`ride` for a free ride; see the Ride image PRD).
    2. FR-7.2 Keep the last 10 rides in IndexedDB, available to download again from a History list.
    3. FR-7.3 When a coach folder is set up, every finished ride is also written to it as .fit, .csv, and a .json summary ([FR-14](Coach%20folder%20PRD.md)). The download in FR-7.1 is unchanged.
 8. **FR-8 Settings**

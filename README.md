@@ -6,6 +6,8 @@ You shift with the arrow keys or on-screen buttons. The app tells the trainer to
 
 > **Status: work in progress.** Everything below is implemented and unit-tested against mock devices. The Bluetooth link, ERG control and the lap export are written but untested on real hardware, and the `.fit` file is not yet checked against Strava. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
 
+The [user guide](docs/user-guide.md) (also built into the app, linked from **☰ → Settings → About**) covers the first ride, the main features, and working with a coach or an AI agent. The [release history](RELEASE_HISTORY.md) lists what changed in each version.
+
 ## Requirements
 
 - Chrome or Chromium (Web Bluetooth) on Linux (BlueZ 5.41+) or Android. No iOS, Safari or Firefox.
@@ -126,7 +128,7 @@ with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the dif
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
 - **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
-- On **Stop** the ride is saved to history (the last 10 are kept on this device) and a dialog opens with **Download .fit** (named like `2026-12-19-1000-indoor-ride.fit`) and, for a ride on a route or a workout, a 1080 × 1350 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed and heart rate. The workout card shows the segments (steps not reached are dimmed) and a test result such as "Estimated FTP 232 W". Figures with no value are left out, and the card shows no FTP or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. Upload the `.fit` at strava.com/upload and attach the picture to the activity by hand.
+- On **Stop** the ride is saved to history (the last 10 are kept on this device) and a dialog opens with **Download .fit** (named like `2026-12-19-1000-col-de-la-madone.fit`, with the route or workout name, or `ride` for a free ride, and the same base as the picture) and, for a ride on a route or a workout, a 1080 × 1350 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed and heart rate. The workout card shows the segments (steps not reached are dimmed) and a test result such as "Estimated FTP 232 W". Figures with no value are left out, and the card shows no FTP or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. Upload the `.fit` at strava.com/upload and attach the picture to the activity by hand.
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
 

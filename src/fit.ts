@@ -280,9 +280,23 @@ function localTimestamp(ms: number): number {
   return Math.round((ms + offsetMs - FIT_EPOCH_MS) / 1000);
 }
 
-/** `YYYY-MM-DD-HHmm-indoor-ride.fit`, in the rider's local time. */
-export function fitFilename(ride: Ride): string {
-  const d = new Date(totals(ride).start);
+/** `YYYY-MM-DD-HHmm-<route or workout name>`, in the rider's local time; `ride` for a free ride. */
+export function fileBase(ride: Ride): string {
+  const d = new Date(ride.startedAt);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}-indoor-ride.fit`;
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const name = ride.route?.file.name ?? ride.workout?.resolved.name;
+  const slug = (name ?? 'ride')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `${stamp}-${slug || 'ride'}`;
+}
+
+/** The file base plus `.fit`, for example `2026-12-21-1000-col-de-la-madone.fit` */
+export function fitFilename(ride: Ride): string {
+  return `${fileBase(ride)}.fit`;
 }

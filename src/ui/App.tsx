@@ -33,6 +33,7 @@ import { PostRideDialog } from './PostRideDialog';
 import type { CoachLinks } from '../coachLink';
 import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
+import type { UpdateNotice } from '../appUpdate';
 
 /** Power above this for this long, with no ride on, opens the Start dialog */
 const AUTO_PROMPT_W = 80;
@@ -40,6 +41,8 @@ const AUTO_PROMPT_MS = 10_000;
 const FOCUS_KEY = 'trainer-app.focus';
 
 interface Props {
+  /** The message of a new version waiting to be installed, shown in the snack bar */
+  updates: UpdateNotice;
   controller: Controller;
   mock: boolean;
   getMock: () => MockTrainer | undefined;
@@ -76,6 +79,7 @@ export function App({
   library,
   routes: routeLibrary,
   links,
+  updates,
 }: Props) {
   useRefresh(c);
   const [, setLinkRev] = useState(0);
@@ -180,6 +184,13 @@ export function App({
   });
 
   const [snack, setSnack] = useState<string>();
+  useEffect(
+    () =>
+      updates.subscribe(() => {
+        setSnack(updates.message);
+      }),
+    [updates],
+  );
   useEffect(() => {
     if (!snack) return;
     const t = setTimeout(() => setSnack(undefined), 6000);

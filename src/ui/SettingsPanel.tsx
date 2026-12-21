@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { GEAR_PRESETS, presetRange, type GearPreset } from '../gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
+import { AboutDialog } from './AboutDialog';
 import { backdrop } from './backdrop';
 
 type NumKey = {
@@ -81,6 +82,7 @@ export function SettingsPanel(props: {
   onClose: () => void;
 }) {
   const [s, setS] = useState(props.settings);
+  const [about, setAbout] = useState(false);
   const physical = s.gearing === 'physical';
   const valid = ALL.every(
     (n) => (physical && PHYSICAL.includes(n)) || (Number.isFinite(s[n.key]) && s[n.key] > 0),
@@ -111,159 +113,168 @@ export function SettingsPanel(props: {
   );
 
   return (
-    <div
-      class="overlay"
-      role="dialog"
-      aria-label="Settings"
-      {...backdrop(props.onClose, () => JSON.stringify(s) === JSON.stringify(props.settings))}
-    >
-      <form
-        class="panel settings"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) props.onSave(s);
-        }}
+    <>
+      <div
+        class="overlay"
+        role="dialog"
+        aria-label="Settings"
+        {...backdrop(props.onClose, () => JSON.stringify(s) === JSON.stringify(props.settings))}
       >
-        <h2>Settings</h2>
-        <div class="set-body">
-          <div class="set-col">
-            <section class="set-section">
-              <header>
-                <h3>Gearing</h3>
-              </header>
-              <label>
-                Gears
-                <select
-                  value={s.gearing}
-                  disabled={props.lockGearing}
-                  onChange={(e) => setS({ ...s, gearing: e.currentTarget.value as Gearing })}
-                >
-                  <option value="virtual">Virtual gears (the app shifts)</option>
-                  <option value="physical">Physical gears (you shift the bike)</option>
-                </select>
-                <span class="hint">
-                  {props.lockGearing
-                    ? 'Locked during a ride. Change it after you stop.'
-                    : physical
-                      ? 'The app only simulates the road.'
-                      : 'The bike stays in one gear and the app shifts 24 virtual gears.'}
-                </span>
-              </label>
-              <button type="button" class="link setup" onClick={props.onSetup}>
-                Guided setup…
-              </button>
-            </section>
-            {!physical && (
-              <Section
-                title="Physical bike"
-                hint="What is really on the trainer."
-                onReset={() => reset('physical')}
-              >
-                {PHYSICAL.map(number)}
-              </Section>
-            )}
-            <Section title="App" onReset={() => reset('app')}>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={s.autoPause}
-                  onChange={(e) => setS({ ...s, autoPause: e.currentTarget.checked })}
-                />
-                Auto-pause
-              </label>
-              <label>
-                Graph window
-                <select
-                  value={s.historyWindowMin}
-                  onChange={(e) =>
-                    setS({
-                      ...s,
-                      historyWindowMin: Number(
-                        e.currentTarget.value,
-                      ) as Settings['historyWindowMin'],
-                    })
-                  }
-                >
-                  {HISTORY_WINDOWS_MIN.map((m) => (
-                    <option key={m} value={m}>
-                      {m} min
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                FIT sport type
-                <select
-                  value={s.fitSubSport}
-                  onChange={(e) =>
-                    setS({ ...s, fitSubSport: e.currentTarget.value as Settings['fitSubSport'] })
-                  }
-                >
-                  <option value="indoor_cycling">Indoor cycling</option>
-                  <option value="virtual_activity">Virtual ride</option>
-                </select>
-                <span class="hint">
-                  Strava keeps elevation and position only for a virtual ride.
-                </span>
-              </label>
-            </Section>
-          </div>
-          <div class="set-col">
-            <Section
-              title="Virtual ride"
-              hint="The bike and the road the trainer simulates."
-              onReset={() => reset('virtual')}
-            >
-              {!physical && (
-                <>
-                  <h4>Virtual bike</h4>
-                  <label>
-                    Gear table
-                    <select
-                      value={s.gearPreset}
-                      onChange={(e) =>
-                        setS({ ...s, gearPreset: e.currentTarget.value as GearPreset })
-                      }
-                    >
-                      {GEAR_PRESETS.map((p) => (
-                        <option key={p} value={p}>
-                          {presetLabel(p)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </>
-              )}
-              <h4>Physics</h4>
-              {PHYSICS.map(number)}
-              <details>
-                <summary>Advanced</summary>
-                {ADVANCED.map(number)}
+        <form
+          class="panel settings"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (valid) props.onSave(s);
+          }}
+        >
+          <h2>Settings</h2>
+          <div class="set-body">
+            <div class="set-col">
+              <section class="set-section">
+                <header>
+                  <h3>Gearing</h3>
+                </header>
                 <label>
-                  Gearing mode
+                  Gears
                   <select
-                    value={s.gearingMode}
+                    value={s.gearing}
+                    disabled={props.lockGearing}
+                    onChange={(e) => setS({ ...s, gearing: e.currentTarget.value as Gearing })}
+                  >
+                    <option value="virtual">Virtual gears (the app shifts)</option>
+                    <option value="physical">Physical gears (you shift the bike)</option>
+                  </select>
+                  <span class="hint">
+                    {props.lockGearing
+                      ? 'Locked during a ride. Change it after you stop.'
+                      : physical
+                        ? 'The app only simulates the road.'
+                        : 'The bike stays in one gear and the app shifts 24 virtual gears.'}
+                  </span>
+                </label>
+                <button type="button" class="link setup" onClick={props.onSetup}>
+                  Guided setup…
+                </button>
+              </section>
+              {!physical && (
+                <Section
+                  title="Physical bike"
+                  hint="What is really on the trainer."
+                  onReset={() => reset('physical')}
+                >
+                  {PHYSICAL.map(number)}
+                </Section>
+              )}
+              <Section title="App" onReset={() => reset('app')}>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={s.autoPause}
+                    onChange={(e) => setS({ ...s, autoPause: e.currentTarget.checked })}
+                  />
+                  Auto-pause
+                </label>
+                <label>
+                  Graph window
+                  <select
+                    value={s.historyWindowMin}
                     onChange={(e) =>
-                      setS({ ...s, gearingMode: e.currentTarget.value as Settings['gearingMode'] })
+                      setS({
+                        ...s,
+                        historyWindowMin: Number(
+                          e.currentTarget.value,
+                        ) as Settings['historyWindowMin'],
+                      })
                     }
                   >
-                    <option value="A">A: crr and c_w fields</option>
-                    <option value="B">B: gradient only</option>
+                    {HISTORY_WINDOWS_MIN.map((m) => (
+                      <option key={m} value={m}>
+                        {m} min
+                      </option>
+                    ))}
                   </select>
                 </label>
-              </details>
-            </Section>
+                <label>
+                  FIT sport type
+                  <select
+                    value={s.fitSubSport}
+                    onChange={(e) =>
+                      setS({ ...s, fitSubSport: e.currentTarget.value as Settings['fitSubSport'] })
+                    }
+                  >
+                    <option value="indoor_cycling">Indoor cycling</option>
+                    <option value="virtual_activity">Virtual ride</option>
+                  </select>
+                  <span class="hint">
+                    Strava keeps elevation and position only for a virtual ride.
+                  </span>
+                </label>
+              </Section>
+            </div>
+            <div class="set-col">
+              <Section
+                title="Virtual ride"
+                hint="The bike and the road the trainer simulates."
+                onReset={() => reset('virtual')}
+              >
+                {!physical && (
+                  <>
+                    <h4>Virtual bike</h4>
+                    <label>
+                      Gear table
+                      <select
+                        value={s.gearPreset}
+                        onChange={(e) =>
+                          setS({ ...s, gearPreset: e.currentTarget.value as GearPreset })
+                        }
+                      >
+                        {GEAR_PRESETS.map((p) => (
+                          <option key={p} value={p}>
+                            {presetLabel(p)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+                <h4>Physics</h4>
+                {PHYSICS.map(number)}
+                <details>
+                  <summary>Advanced</summary>
+                  {ADVANCED.map(number)}
+                  <label>
+                    Gearing mode
+                    <select
+                      value={s.gearingMode}
+                      onChange={(e) =>
+                        setS({
+                          ...s,
+                          gearingMode: e.currentTarget.value as Settings['gearingMode'],
+                        })
+                      }
+                    >
+                      <option value="A">A: crr and c_w fields</option>
+                      <option value="B">B: gradient only</option>
+                    </select>
+                  </label>
+                </details>
+              </Section>
+            </div>
           </div>
-        </div>
-        <div class="row set-footer">
-          <button type="button" onClick={props.onClose}>
-            Cancel
-          </button>
-          <button type="submit" class="primary" disabled={!valid}>
-            Save
-          </button>
-        </div>
-      </form>
-    </div>
+          <div class="row set-footer">
+            <button type="button" onClick={() => setAbout(true)}>
+              About
+            </button>
+            <button type="button" onClick={props.onClose}>
+              Cancel
+            </button>
+            <button type="submit" class="primary" disabled={!valid}>
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+      {about && <AboutDialog onClose={() => setAbout(false)} />}
+    </>
   );
 }

@@ -15,6 +15,7 @@ import { ProfileStore } from './powerProfile';
 import skill from '../skills/trainer-coach-folder/SKILL.md?raw';
 import linksSkill from '../skills/trainer-coach-links/SKILL.md?raw';
 import { acceptHandOvers, CoachLinks, type TabChannel } from './coachLink';
+import { canReload, fetchLatestVersion, UpdateNotice, updateMessage } from './appUpdate';
 import { App } from './ui/App';
 import './ui/styles.css';
 
@@ -103,16 +104,34 @@ export function boot(
     if (hash) links.submit(hash);
   });
 
-  // Apply an app update as soon as no ride is on: the page reloads once, so a launch
-  // after a deploy ends up on the new version without a second restart.
+  // A new version: say so (with its number) in a snack bar, and apply it as soon as nothing
+  // would be lost, with one reload. The page also looks for a new version while it stays open
+  // (an installed app is often resumed, not launched), when it comes back to the screen and
+  // every half hour.
+  const updates = new UpdateNotice();
+  let announced = false;
+  const reloadable = () => canReload(controller.recorder.status, controller.postRide !== undefined);
+  const announce = async () => {
+    if (announced) return;
+    announced = true;
+    const version = await fetchLatestVersion(import.meta.env.BASE_URL);
+    updates.set(updateMessage(version, reloadable()));
+    const apply = () => {
+      if (reloadable()) void updateSW(true);
+      else setTimeout(apply, 5000);
+    };
+    setTimeout(apply, 3000); // long enough to read the message
+  };
   const updateSW = registerSW({
     immediate: true,
-    onNeedRefresh() {
-      const apply = () => {
-        if (controller.recorder.status === 'idle') void updateSW(true);
-        else setTimeout(apply, 5000);
-      };
-      apply();
+    onNeedRefresh: () => void announce(),
+    onRegisteredSW(_url, registration) {
+      if (!registration) return;
+      const check = () => void registration.update().catch(() => undefined);
+      setInterval(check, 30 * 60_000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
     },
   });
   // For tests in a real browser: the page's private file system stands in for the folder picker
@@ -127,6 +146,7 @@ export function boot(
       library={workoutLibrary}
       routes={routeLibrary}
       links={links}
+      updates={updates}
     />,
     document.getElementById('app')!,
   );
