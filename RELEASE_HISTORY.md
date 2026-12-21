@@ -1,6 +1,6 @@
 # Release history
 
-Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update and is not listed here. See `CLAUDE.md` for the rules. Newest first.
+Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
 ## 0.10: Ride image
 
@@ -8,7 +8,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - The route card shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. The workout card shows the segments (steps not reached are dimmed) and the result of a test.
 - **History** opens the same dialog for past rides.
 - The `.fit` file is named like the picture: `2026-12-21-1000-col-de-la-madone.fit`.
-- The app has a version number, shown in **☰ → Settings → About**. A snack bar announces a new version, and updates now install with one reload, also when the app was only resumed.
+- The app has a version number, shown in **☰ → Settings → About**, and a **User guide** as the first item of the **☰** menu. A snack bar announces a new version, and updates now install with one reload, also when the app was only resumed.
 
 ## 0.9: Physical gears
 

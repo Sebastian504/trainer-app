@@ -364,6 +364,10 @@ export function App({
         </span>
         <Menu
           items={[
+            {
+              label: 'User guide',
+              onSelect: () => window.open(`${import.meta.env.BASE_URL}user-guide.html`, '_blank'),
+            },
             { label: 'Settings', onSelect: () => setShowSettings(true) },
             { label: 'History', onSelect: () => setShowHistory(true) },
             { label: 'Controls', onSelect: () => setShowKeys(true) },

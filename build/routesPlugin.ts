@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import type { Plugin } from 'vite';
-import { parseRouteText, serializeRoute, type Route } from '../src/route';
-import { routeFacts } from '../src/routeFacts';
+import { parseRouteText, serializeRoute, type Route } from '../src/route.ts';
+import { routeFacts } from '../src/routeFacts.ts';
 
 export interface Built {
   id: string;

@@ -1,4 +1,4 @@
-import type { Settings } from './types';
+import type { Settings } from './types.ts';
 
 /** Pure functions only. See PRD "Virtual gearing model". */
 

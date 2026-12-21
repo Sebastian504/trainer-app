@@ -1,6 +1,6 @@
 # Trainer App: notes for Claude
 
-A browser app (Preact, Vite, TypeScript) that drives a smart trainer over Web Bluetooth. The README describes the app, `specs/` holds the PRDs, `docs/` holds the user documentation (built to HTML pages by `npm run docs`).
+A browser app (Preact, Vite, TypeScript) that drives a smart trainer over Web Bluetooth. The README describes the app, `specs/` holds the PRDs, `docs/` holds the user documentation (built to HTML pages by `npm run docs`, which also publishes the two coach skills as `skill-*.html` and `skill-*.md`; link to a skill from the docs by its repo path, `../skills/<name>/SKILL.md`, and the build rewrites it).
 
 ## Commands
 
@@ -18,7 +18,7 @@ The app's version is **MAJOR.MINOR.REVISION**, shown in **☰ → Settings → A
 | MAJOR    | by the owner only                                               | By hand. Never raise it without being asked.                                                                                         |
 
 - `package.json` holds `MAJOR.MINOR.0`. The last number there stays 0; the build replaces it (`build/version.ts`) and passes the result to the code as `__APP_VERSION__` (`src/appUpdate.ts` exports it as `APP_VERSION`). It also writes `version.json` into the site, which a running app reads to learn the number of a new version.
-- Revision counts commits, so it rises with every commit; several commits in one push raise it by several. It never goes down, and it does not reset when MINOR changes. Do not rewrite or squash history on `main`.
+- Revision counts commits since the last change of `version` in `package.json`, so the commit that raises MINOR (or MAJOR) builds as `X.Y.0` and every later commit adds one. Several commits in one push raise it by several. Do not rewrite or squash history on `main`. Do not touch the `version` line for any other reason, since that restarts the count.
 - CI checks out the full history (`fetch-depth: 0`); with a shallow clone the revision would be wrong.
 - Landing a PRD's feature also means: add an entry for the new MINOR to `RELEASE_HISTORY.md`, and set the PRD's status line.
 - A PRD that is only written, or a feature that is not merged (the handlebar shifter lives on a branch), does not raise MINOR.

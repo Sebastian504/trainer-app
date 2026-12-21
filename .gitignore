@@ -30,6 +30,7 @@ npm-debug.log*
 
 # Generated from docs/*.md by scripts/build-docs.mjs
 public/*.html
+public/skill-*.md
 
 # scratch files, e.g. exported rides
 tmp/

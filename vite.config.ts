@@ -2,8 +2,8 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { routesPlugin } from './build/routesPlugin';
-import { appVersion, versionPlugin } from './build/version';
+import { routesPlugin } from './build/routesPlugin.ts';
+import { appVersion, versionPlugin } from './build/version.ts';
 
 const version = appVersion();
 

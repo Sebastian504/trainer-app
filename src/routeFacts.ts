@@ -1,6 +1,6 @@
-import { cwOf, G } from './gearing';
-import { GRADIENT_LIMIT_PCT, type Route } from './route';
-import type { Settings } from './types';
+import { cwOf, G } from './gearing.ts';
+import { GRADIENT_LIMIT_PCT, type Route } from './route.ts';
+import type { Settings } from './types.ts';
 
 /**
  * Route facts and the ride time estimate (FR-15.1 to FR-15.6). Pure: no I/O.

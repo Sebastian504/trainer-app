@@ -1,4 +1,4 @@
-import type { Result } from './workout';
+import type { Result } from './workout.ts';
 
 /**
  * Routes (FR-11.1): GPX or route file in, a smooth gradient profile by distance out.
