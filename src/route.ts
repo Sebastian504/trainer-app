@@ -388,3 +388,12 @@ export function clampDifficulty(v: number): number {
 export function baseGradient(r: Route, d: number, difficultyPct: number): number {
   return (gradientAt(r, d) * difficultyPct) / 10_000;
 }
+
+/** Colour of a gradient band, in percent: blue downhill, then green, amber, orange, red */
+export function bandColor(pct: number): string {
+  if (pct < 0) return '#60a5fa';
+  if (pct < 4) return '#4ade80';
+  if (pct < 8) return '#fbbf24';
+  if (pct < 12) return '#fb923c';
+  return '#f87171';
+}

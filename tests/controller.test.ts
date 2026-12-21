@@ -195,7 +195,7 @@ describe('Controller', () => {
 });
 
 describe('Controller export', () => {
-  it('downloads the .fit on stop and reports export errors', async () => {
+  it('opens the post-ride dialog on stop without downloading, and reports export errors', async () => {
     const trainer = new MockTrainer();
     const downloaded: string[] = [];
     let fail = false;
@@ -215,7 +215,12 @@ describe('Controller export', () => {
     c.toggleRecording();
     await vi.advanceTimersByTimeAsync(5000);
     const ride = await c.stop();
+    expect(downloaded).toEqual([]);
+    expect(c.postRide?.id).toBe(ride!.id);
+    c.exportRide(ride!);
     expect(downloaded).toEqual([ride!.id]);
+    c.closePostRide();
+    expect(c.postRide).toBeUndefined();
     expect((await c.history()).map((r) => r.id)).toEqual([ride!.id]);
     fail = true;
     c.exportRide(ride!);

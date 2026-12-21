@@ -182,6 +182,8 @@ export class Controller {
   ftpResult?: FtpResult;
   /** An FTP the last ride suggests, waiting for the rider's answer (FR-13.11) */
   ftpOffer?: number;
+  /** The ride just stopped, shown in the post-ride dialog once any result is decided (FR-18.8) */
+  postRide?: Ride;
   readonly profile: ProfileStore;
   /** Shown when ERG steps run as gear-and-gradient steps (FR-10.8) */
   notice?: string;
@@ -747,6 +749,7 @@ export class Controller {
       this.ftpResult = undefined;
       this.workoutComplete = false;
       this.ftpOffer = undefined;
+      this.postRide = undefined;
       const w = this.workout;
       if (w?.id) this.opts.library?.markRidden(w.id);
       if (this.route && this.routeId) this.opts.routes?.markRidden(this.routeId);
@@ -783,7 +786,7 @@ export class Controller {
     this.routeMessage = false;
     if (ride) {
       this.offerFtp(ride);
-      this.exportRide(ride);
+      this.postRide = ride;
       void Promise.resolve(this.opts.onRideSaved?.(ride)).catch(() => undefined);
     }
     this.emit();
@@ -797,6 +800,11 @@ export class Controller {
       ride.samples.map((s) => s.power),
       this.profile.profile.ftp?.value,
     );
+  }
+
+  closePostRide(): void {
+    this.postRide = undefined;
+    this.emit();
   }
 
   /** Build the .fit file for a ride and download it (FR-7). */

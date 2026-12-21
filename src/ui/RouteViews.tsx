@@ -1,14 +1,7 @@
 import { useMemo } from 'preact/hooks';
-import { coordsAt, type Route } from '../route';
+import { bandColor, coordsAt, type Route } from '../route';
 
-/** Colour of a gradient band, in percent */
-export function bandColor(pct: number): string {
-  if (pct < 0) return '#60a5fa';
-  if (pct < 4) return '#4ade80';
-  if (pct < 8) return '#fbbf24';
-  if (pct < 12) return '#fb923c';
-  return '#f87171';
-}
+export { bandColor };
 
 const W = 300;
 const H = 100;

@@ -29,6 +29,7 @@ import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts
 import type { WorkoutLibrary } from '../workoutLibrary';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { ResultCard } from './ResultCard';
+import { PostRideDialog } from './PostRideDialog';
 import type { CoachLinks } from '../coachLink';
 import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
@@ -559,6 +560,10 @@ export function App({
             </div>
           </div>
         </div>
+      )}
+
+      {c.postRide && !c.ftpResult && c.ftpOffer === undefined && (
+        <PostRideDialog c={c} ride={c.postRide} onClose={() => c.closePostRide()} />
       )}
 
       {showProfile && (

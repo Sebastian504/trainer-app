@@ -4,9 +4,11 @@ import { totals } from '../fit';
 import type { Ride } from '../types';
 import { clock, km } from './format';
 import { backdrop } from './backdrop';
+import { PostRideDialog } from './PostRideDialog';
 
 export function HistoryPanel(props: { controller: Controller; onClose: () => void }) {
   const [rides, setRides] = useState<Ride[] | undefined>();
+  const [open, setOpen] = useState<Ride | undefined>();
   useEffect(() => {
     void props.controller.history().then(setRides);
   }, [props.controller]);
@@ -24,13 +26,16 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
               <span>
                 {new Date(r.startedAt).toLocaleString()} · {clock(t.timerSec)} · {km(t.distance)} km
               </span>
-              <button onClick={() => props.controller.exportRide(r)}>Download .fit</button>
+              <button onClick={() => setOpen(r)}>Download…</button>
             </div>
           );
         })}
         <div class="row">
           <button onClick={props.onClose}>Close</button>
         </div>
+        {open && (
+          <PostRideDialog c={props.controller} ride={open} onClose={() => setOpen(undefined)} />
+        )}
       </div>
     </div>
   );

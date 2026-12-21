@@ -1538,3 +1538,11 @@ select.chip:disabled {
   align-items: flex-start;
   margin: 6px 0;
 }
+
+.ride-card {
+  width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--bg);
+}
