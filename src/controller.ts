@@ -266,6 +266,7 @@ export class Controller {
   shift(delta: 1 | -1): void {
     if (this.calibration?.running) return;
     if (this.ergActive) return this.nudgeTarget(delta);
+    if (this.settings.gearing === 'physical') return; // the rider shifts the bike
     const gear = clampGear(this.state.gear + delta);
     if (gear === this.state.gear) return;
     this.state.gear = gear;
@@ -289,6 +290,7 @@ export class Controller {
 
   /** Steps through gears 1 to 24 at the chosen gradient. Shifting is locked until it ends. */
   startCalibration(): void {
+    if (this.settings.gearing === 'physical') return; // it steps through virtual gears
     if (this.status.trainer !== 'connected') {
       this.setError('other', 'Connect the trainer before starting a calibration ride.');
       this.emit();
@@ -339,6 +341,10 @@ export class Controller {
   }
 
   updateSettings(s: Settings): void {
+    // The mode changes the physics, so it waits for the end of the ride
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') {
+      s = { ...s, gearing: this.settings.gearing };
+    }
     this.settings = s;
     this.state.settings = s;
     saveSettings(s);
@@ -1018,7 +1024,9 @@ export class Controller {
         this.log(`target power rejected: ${message(e)}`);
         this.ergRejected = true;
         this.notice =
-          'The trainer did not accept a target power. ERG steps now run as gear-and-gradient steps: shift to reach the target shown.';
+          this.settings.gearing === 'physical'
+            ? 'The trainer did not accept a target power. ERG steps now run as gradient steps: shift on your bike to reach the target shown.'
+            : 'The trainer did not accept a target power. ERG steps now run as gear-and-gradient steps: shift to reach the target shown.';
         this.dirty = true;
       } else {
         this.log(`FAILED: ${message(e)}`);

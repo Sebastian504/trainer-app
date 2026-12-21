@@ -1,6 +1,6 @@
 # Trainer App
 
-A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, using only open Bluetooth standards. No Zwift, no Zwift hardware, no backend.
+A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, or simulates the road while you shift your own bike's gears, using only open Bluetooth standards. No Zwift, no Zwift hardware, no backend.
 
 You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file you upload to Strava by hand. It can also run structured workouts, with the trainer holding a target power (ERG) or you in charge of gear and gradient.
 
@@ -21,7 +21,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 ```
 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
-2. On the first run, enter the chainring and cog you ride in, and your weight. You can change them later in **☰ → Settings**.
+2. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
 4. Press **Start** (or Space), ride, and press **Stop** to finish. The `.fit` file downloads when you stop.
 
@@ -29,10 +29,11 @@ The screen stays on while a ride is running.
 
 ## The ride view
 
-- **Gear tile:** the current virtual gear (1 to 24, starting at 12) and its ratio. During an ERG step it reads "ERG".
+- **Gear tile:** the current virtual gear (1 to 24, starting at 12) and its ratio. During an ERG step it reads "ERG". With physical gears there is no gear tile.
+- **ERG badge:** in the title bar while the trainer holds a target power.
 - **Tiles:** power, 3 s power, cadence, heart rate, speed (virtual) and distance (virtual), each with average and maximum where useful, and the ride time. Behind most tiles is a rolling graph of the last 1, 3, 5 or 10 minutes (setting "Graph window"). Missing readings leave gaps; they are never drawn as zero.
 - **Gradient:** the base gradient, from −5 % to +15 % in 0.5 % steps.
-- **Buttons:** Easier and Harder shift gears, Start / Pause / Resume, Skip (with a workout) and Stop.
+- **Buttons:** Easier and Harder shift gears (with physical gears they appear only in an ERG step, where they change the target power), Start / Pause / Resume, Skip (with a workout) and Stop.
 - Readings older than 3 s count as missing.
 
 ### Controls
@@ -123,11 +124,18 @@ with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the dif
 
 ## Recording, export and history
 
-- Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear, gradient and, in a workout, the target power.
+- Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
 - **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
 - On **Stop** the ride is saved to history (the last 10 are kept on this device) and a `.fit` file downloads, named like `2026-12-19-1000-indoor-ride.fit`. **☰ → History** lists past rides with a download button each. Upload the file at strava.com/upload.
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
+
+## Virtual or physical gears
+
+- **Virtual gears** (default): the bike stays in one gear, usually a fixed cog, and the app shifts 24 virtual gears with the arrow keys or the on-screen buttons. Pick this when the bike's own shifting is worn or missing.
+- **Physical gears**: you shift your bike as on the road, and the app only simulates the road. It sends the gradient, rolling resistance, and wind resistance to the trainer unscaled (gear factor `k = 1`, the mass correction stays), and speed and distance are the trainer's own. There is no gear tile, no shift keys, no calibration ride, and no chainring, cog, or gear table settings. The gear is not recorded.
+
+The first-run questions ask which one you want, and you can change it in **☰ → Settings** (not during a ride). Cadence, power, ERG, workouts, and routes work the same in both.
 
 ## Settings
 
@@ -135,7 +143,8 @@ with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the dif
 
 | Setting                       | Meaning                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Chainring, cog                | The real bike. Defaults 34 × 14.                                                           |
+| Gears                         | Virtual gears (default) or physical gears. Locked during a ride.                           |
+| Chainring, cog                | The real bike, with virtual gears. Defaults 34 × 14.                                       |
 | Rider, bike mass, CdA, Crr    | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
 | Trainer's built-in rider mass | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
 | Gearing mode                  | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
@@ -172,11 +181,11 @@ The format, the ids of the built-in workouts and routes, and when to use a link 
 
 ## Debug drawer, calibration and mock mode
 
-Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs.
+Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs. It is only available with virtual gears.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 
-On the first run, a dialog asks for your chainring, cog and weights. Add `?onboarding` to the URL to see it again without a fresh browser profile.
+On the first run, a dialog asks whether you use virtual or physical gears, then your weights (and with virtual gears the chainring and cog). Add `?onboarding` to the URL to see it again without a fresh browser profile.
 
 ## Development
 
@@ -204,7 +213,7 @@ The real bike has one fixed ratio (chainring ÷ cog). The app picks a virtual ra
 - virtual speed `= k × real speed` (shown, recorded and used for distance)
 - gradient and wind-resistance coefficient are rescaled and sent with FTMS _Set Indoor Bike Simulation Parameters_ (0x11)
 
-Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and the gradient-only mode B are in the [MVP PRD](specs/MVP%20PRD.md).
+With physical gears `k = 1`: the gradient is only corrected for your mass against the trainer's assumed mass. Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and the gradient-only mode B are in the [MVP PRD](specs/MVP%20PRD.md).
 
 Commands go through one queue: at most 4 per second, a pending one is replaced by a newer one, and the current one is resent every 5 s as a keep-alive and after every reconnect. In an ERG step the command is FTMS _Set Target Power_ (0x05), limited to the trainer's Supported Power Range; entering a simulation step sends the simulation parameters again, which takes the trainer out of target-power mode.
 

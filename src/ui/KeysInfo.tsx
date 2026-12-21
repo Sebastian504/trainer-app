@@ -20,7 +20,7 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
 ];
 
 /** Key bindings, shown after the onboarding and from the ☰ menu */
-export function KeysInfo({ onClose }: { onClose: () => void }) {
+export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?: boolean }) {
   return (
     <div class="overlay" role="dialog" aria-label="Controls" {...backdrop(onClose)}>
       <div class="panel keys-panel">
@@ -30,7 +30,7 @@ export function KeysInfo({ onClose }: { onClose: () => void }) {
           taking your hands off the bars.
         </p>
         <dl class="keys">
-          {KEYS.map((k) => (
+          {KEYS.filter((k) => !physical || k.keys[0] !== '→').map((k) => (
             <div key={k.action} class="keyrow">
               <dt>
                 {k.keys.map((key) => (
@@ -44,6 +44,12 @@ export function KeysInfo({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </dl>
+        {physical && (
+          <p class="hint">
+            You shift on your bike. In an ERG step, <kbd>→</kbd> and <kbd>←</kbd> raise and lower
+            the target power.
+          </p>
+        )}
         <p class="hint">Find this again under ☰ → Controls.</p>
         <div class="row">
           <button class="primary" autofocus onClick={onClose}>

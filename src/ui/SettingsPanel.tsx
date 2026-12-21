@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { GEAR_PRESETS, presetRange, type GearPreset } from '../gearing';
-import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from '../types';
+import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
 import { backdrop } from './backdrop';
 
 type NumKey = {
@@ -30,7 +30,7 @@ const ADVANCED: NumField[] = [
     key: 'trainerMass',
     label: 'Trainer’s built-in rider mass (kg)',
     step: 0.5,
-    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. Tune with the calibration ride (☰ menu).',
+    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. Tune with the calibration ride (☰ menu), with virtual gears.',
   },
 ];
 const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
@@ -76,10 +76,15 @@ export function SettingsPanel(props: {
   onSave: (s: Settings) => void;
   /** Opens the first-run questions again */
   onSetup: () => void;
+  /** A ride is on: the gearing waits until it ends */
+  lockGearing?: boolean;
   onClose: () => void;
 }) {
   const [s, setS] = useState(props.settings);
-  const valid = ALL.every((n) => Number.isFinite(s[n.key]) && s[n.key] > 0);
+  const physical = s.gearing === 'physical';
+  const valid = ALL.every(
+    (n) => (physical && PHYSICAL.includes(n)) || (Number.isFinite(s[n.key]) && s[n.key] > 0),
+  );
 
   const reset = (section: keyof typeof SECTIONS) =>
     setS((cur) => {
@@ -122,16 +127,41 @@ export function SettingsPanel(props: {
         <h2>Settings</h2>
         <div class="set-body">
           <div class="set-col">
-            <Section
-              title="Physical bike"
-              hint="What is really on the trainer."
-              onReset={() => reset('physical')}
-            >
-              {PHYSICAL.map(number)}
+            <section class="set-section">
+              <header>
+                <h3>Gearing</h3>
+              </header>
+              <label>
+                Gears
+                <select
+                  value={s.gearing}
+                  disabled={props.lockGearing}
+                  onChange={(e) => setS({ ...s, gearing: e.currentTarget.value as Gearing })}
+                >
+                  <option value="virtual">Virtual gears (the app shifts)</option>
+                  <option value="physical">Physical gears (you shift the bike)</option>
+                </select>
+                <span class="hint">
+                  {props.lockGearing
+                    ? 'Locked during a ride. Change it after you stop.'
+                    : physical
+                      ? 'The app only simulates the road.'
+                      : 'The bike stays in one gear and the app shifts 24 virtual gears.'}
+                </span>
+              </label>
               <button type="button" class="link setup" onClick={props.onSetup}>
                 Guided setup…
               </button>
-            </Section>
+            </section>
+            {!physical && (
+              <Section
+                title="Physical bike"
+                hint="What is really on the trainer."
+                onReset={() => reset('physical')}
+              >
+                {PHYSICAL.map(number)}
+              </Section>
+            )}
             <Section title="App" onReset={() => reset('app')}>
               <label class="check">
                 <input
@@ -184,20 +214,26 @@ export function SettingsPanel(props: {
               hint="The bike and the road the trainer simulates."
               onReset={() => reset('virtual')}
             >
-              <h4>Virtual bike</h4>
-              <label>
-                Gear table
-                <select
-                  value={s.gearPreset}
-                  onChange={(e) => setS({ ...s, gearPreset: e.currentTarget.value as GearPreset })}
-                >
-                  {GEAR_PRESETS.map((p) => (
-                    <option key={p} value={p}>
-                      {presetLabel(p)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!physical && (
+                <>
+                  <h4>Virtual bike</h4>
+                  <label>
+                    Gear table
+                    <select
+                      value={s.gearPreset}
+                      onChange={(e) =>
+                        setS({ ...s, gearPreset: e.currentTarget.value as GearPreset })
+                      }
+                    >
+                      {GEAR_PRESETS.map((p) => (
+                        <option key={p} value={p}>
+                          {presetLabel(p)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
               <h4>Physics</h4>
               {PHYSICS.map(number)}
               <details>

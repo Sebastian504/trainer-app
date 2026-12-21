@@ -67,8 +67,9 @@ export class RideState {
     return this.table[clampGear(this.gear) - 1] as number;
   }
 
-  /** Gear factor k = virtual ratio / real ratio */
+  /** Gear factor k = virtual ratio / real ratio; 1 with the bike's own gears */
   get k(): number {
+    if (this.settings.gearing === 'physical') return 1;
     return gearFactor(this.ratio, realRatio(this.settings));
   }
 

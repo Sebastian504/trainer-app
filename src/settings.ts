@@ -11,6 +11,7 @@ export function loadSettings(): Settings {
     }
     // no longer a setting; drop it from older saved copies
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
+    if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;
   } catch {
@@ -32,6 +33,15 @@ export function needsOnboarding(): boolean {
   try {
     if (new URLSearchParams(location.search).has('onboarding')) return true;
     return !localStorage.getItem(KEY_ONBOARDED) && !localStorage.getItem(KEY);
+  } catch {
+    return false;
+  }
+}
+
+/** The welcome dialog was seen or the settings saved before: the rider has chosen a gearing */
+export function wasOnboarded(): boolean {
+  try {
+    return !!localStorage.getItem(KEY_ONBOARDED) || !!localStorage.getItem(KEY);
   } catch {
     return false;
   }

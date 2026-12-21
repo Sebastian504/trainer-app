@@ -40,8 +40,13 @@ export function buildProfile(
     },
     riderMassKg: settings.riderMass,
     bikeMassKg: settings.bikeMass,
-    chainringTeeth: settings.chainring,
-    cogTeeth: settings.cog,
-    gearPreset: settings.gearPreset,
+    gearing: settings.gearing,
+    ...(settings.gearing === 'physical'
+      ? {}
+      : {
+          chainringTeeth: settings.chainring,
+          cogTeeth: settings.cog,
+          gearPreset: settings.gearPreset,
+        }),
   };
 }

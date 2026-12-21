@@ -126,7 +126,7 @@ export function simulationParams(opts: {
   const { settings, gear, baseGradient: s, range } = opts;
   const table = opts.table ?? gearTable(settings.gearPreset);
   const rv = table[clampGear(gear) - 1] as number;
-  const k = gearFactor(rv, realRatio(settings));
+  const k = settings.gearing === 'physical' ? 1 : gearFactor(rv, realRatio(settings));
   const m = settings.riderMass + settings.bikeMass;
   const M = settings.trainerMass;
   const crr = settings.crr;

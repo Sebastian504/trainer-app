@@ -23,7 +23,7 @@ import { CoachFolderPanel } from './CoachFolderPanel';
 import { InboxDialog } from './InboxDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
-import { markOnboarded, needsOnboarding } from '../settings';
+import { markOnboarded, needsOnboarding, wasOnboarded } from '../settings';
 import { loadEffort, type RouteLibrary } from '../routeLibrary';
 import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts';
 import type { WorkoutLibrary } from '../workoutLibrary';
@@ -237,6 +237,7 @@ export function App({
     return () => window.removeEventListener('keydown', onKey);
   }, [c]);
 
+  const physical = c.settings.gearing === 'physical';
   const linkNotice = links.notice;
   const live = c.state.snapshot();
   const rec = c.recorder;
@@ -302,6 +303,11 @@ export function App({
           }
         />
         {c.limited && <span class="limited">Resistance limited</span>}
+        {c.ergActive && (
+          <span class="badge erg" title="The trainer is holding the target power">
+            ERG
+          </span>
+        )}
         {mock && <span class="badge">mock</span>}
         <span class="spacer" />
         <div class="controls">
@@ -362,7 +368,7 @@ export function App({
                   : 'Coach folder…',
               onSelect: () => setShowCoach(true),
             },
-            { label: 'Calibration ride…', onSelect: () => setShowCal(true) },
+            ...(physical ? [] : [{ label: 'Calibration ride…', onSelect: () => setShowCal(true) }]),
             {
               label: showDebug ? 'Hide debug drawer' : 'Debug drawer',
               onSelect: () => setShowDebug((v) => !v),
@@ -401,8 +407,9 @@ export function App({
       {c.notice && <p class="warn">{c.notice}</p>}
       {c.workout && !c.notice && ergMissing && (
         <p class="warn">
-          This trainer cannot hold a target power. The ERG steps run as gear-and-gradient steps:
-          shift to reach the target shown.
+          {physical
+            ? 'This trainer cannot hold a target power. The ERG steps run as gradient steps: shift on your bike to reach the target shown.'
+            : 'This trainer cannot hold a target power. The ERG steps run as gear-and-gradient steps: shift to reach the target shown.'}
         </p>
       )}
 
@@ -478,37 +485,39 @@ export function App({
         />
       )}
 
-      <footer class="bottombar">
-        <button
-          class="shift"
-          onClick={() => c.shift(-1)}
-          disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
-          title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
-        >
-          ◀ Easier
-        </button>
-        <div class="gear">
-          <div class="label">Gear</div>
-          <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
-            {c.ergActive ? 'ERG' : live.gear}
+      {(!physical || c.ergActive) && (
+        <footer class="bottombar">
+          <button
+            class="shift"
+            onClick={() => c.shift(-1)}
+            disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
+            title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
+          >
+            ◀ Easier
+          </button>
+          <div class="gear">
+            <div class="label">{physical ? 'Target' : 'Gear'}</div>
+            <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
+              {c.ergActive ? 'ERG' : live.gear}
+            </div>
+            <div class="ratio">
+              {c.ergActive
+                ? c.canNudge && c.nudgeWatts
+                  ? `${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)} W`
+                  : dash
+                : live.ratio.toFixed(2)}
+            </div>
           </div>
-          <div class="ratio">
-            {c.ergActive
-              ? c.canNudge && c.nudgeWatts
-                ? `${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)} W`
-                : dash
-              : live.ratio.toFixed(2)}
-          </div>
-        </div>
-        <button
-          class="shift"
-          onClick={() => c.shift(1)}
-          disabled={c.ergActive ? !c.canNudge : !c.canShiftHarder}
-          title={c.canNudge ? 'Raise the target power by 5 W for this step' : undefined}
-        >
-          Harder ▶
-        </button>
-      </footer>
+          <button
+            class="shift"
+            onClick={() => c.shift(1)}
+            disabled={c.ergActive ? !c.canNudge : !c.canShiftHarder}
+            title={c.canNudge ? 'Raise the target power by 5 W for this step' : undefined}
+          >
+            Harder ▶
+          </button>
+        </footer>
+      )}
 
       {showDebug && <DebugDrawer c={c} mock={getMock()} onCalibrate={() => setShowCal(true)} />}
 
@@ -650,6 +659,7 @@ export function App({
       {showSettings && (
         <SettingsPanel
           settings={c.settings}
+          lockGearing={active}
           onSetup={() => {
             setShowSettings(false);
             setShowOnboarding(true);
@@ -665,13 +675,15 @@ export function App({
       {showOnboarding && (
         <Onboarding
           settings={c.settings}
+          chosen={wasOnboarded()}
           onSave={(s) => {
             c.updateSettings(s);
             markOnboarded();
             setShowOnboarding(false);
             setShowKeys(true);
           }}
-          onSkip={() => {
+          onSkip={(gearing) => {
+            c.updateSettings({ ...c.settings, gearing });
             markOnboarded();
             setShowOnboarding(false);
             setShowKeys(true);
@@ -679,7 +691,7 @@ export function App({
         />
       )}
 
-      {showKeys && <KeysInfo onClose={() => setShowKeys(false)} />}
+      {showKeys && <KeysInfo physical={physical} onClose={() => setShowKeys(false)} />}
 
       {snack && (
         <div class="snack" role="status" onClick={() => setSnack(undefined)}>
@@ -736,7 +748,7 @@ function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: ()
     <aside class="debug">
       <h3>Debug (D to hide)</h3>
       <pre>
-        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · mode ${c.settings.gearingMode}\n`}
+        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · mode ${c.settings.gearingMode}\n`}
         {`raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm\n`}
         {`last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`}
       </pre>
@@ -756,9 +768,11 @@ function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: ()
           <button onClick={() => mock.dropConnection()}>Drop trainer</button>
         </div>
       )}
-      <div class="row">
-        <button onClick={props.onCalibrate}>Calibration ride…</button>
-      </div>
+      {c.settings.gearing !== 'physical' && (
+        <div class="row">
+          <button onClick={props.onCalibrate}>Calibration ride…</button>
+        </div>
+      )}
       <h4>Commands</h4>
       <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
       <h4>Session log (also saved to the coach folder)</h4>

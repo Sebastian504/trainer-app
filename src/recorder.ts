@@ -49,6 +49,7 @@ export class Recorder {
       status: 'running',
       ...(workout ? { workout } : {}),
       ...(route ? { route } : {}),
+      ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };
     this.begin(now);
   }

@@ -33,10 +33,14 @@ export interface Sample {
 
 export type GearingMode = 'A' | 'B';
 
+/** Virtual gears shifted by the app, or the bike's own gears (physical-gears PRD) */
+export type Gearing = 'virtual' | 'physical';
+
 export const HISTORY_WINDOWS_MIN = [1, 3, 5, 10] as const;
 export type HistoryWindowMin = (typeof HISTORY_WINDOWS_MIN)[number];
 
 export interface Settings {
+  gearing: Gearing;
   chainring: number;
   cog: number;
   riderMass: number;
@@ -53,6 +57,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  gearing: 'virtual',
   chainring: 34,
   cog: 14,
   riderMass: 75,
@@ -123,4 +128,6 @@ export interface Ride {
   workout?: RideWorkout;
   route?: RideRoute;
   ftpResults?: RideFtpResult[];
+  /** Only set for physical gears; absent means virtual gears */
+  gearing?: 'physical';
 }

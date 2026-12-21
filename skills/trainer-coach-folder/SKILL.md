@@ -266,6 +266,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
   },
   "ftpUsedW": 220,
   "setup": {
+    "gearing": "virtual",
     "chainringTeeth": 34,
     "cogTeeth": 14,
     "riderMassKg": 78,
@@ -281,12 +282,12 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 - Times and distances are in seconds, metres, and km/h as named. Powers are in watts. Gradients in the CSV are percent.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
-- **Distance and speed are virtual.** The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear and the route, not the flywheel. Power and cadence are real.
+- **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear and the route, not the flywheel. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
 - **Difficulty** below 100 % means the rider chose gentler gradients. Take it into account when comparing two rides on the same route. `skippedM` is the part of a route the rider skipped, which is not in the ride's distance.
 
 For a **workout** ride, `workout.steps` has one entry per step ridden (repeat rounds are separate steps): `name`, `plannedSeconds`, `seconds` actually ridden, `control`, `targetWatts`, and `power`, `cadence`, and `heartRate` as `{ avg, max }`. Compare `targetWatts` with `power.avg` for how well the rider held it. A shorter `seconds` than `plannedSeconds` means the step was skipped or the ride stopped. `targetEndWatts` is set for a ramp step (`targetWatts` is its start). `workout.ftpTests` lists the test steps: `kind` (`ftp` for a max effort, `ramp`, or `cp`), `avgPower`, `maxPower`, and `estimatedFtp` (set only when the step ran its full length: 95 % of the average for `ftp`, 75 % of the best minute for `ramp`). A `ramp` also has `bestMinutePower`, and a `cp` effort has `storedCpEffortW` when it was stored in the series. A test result becomes the rider's FTP or CP only when the rider chose it on the result card: check `profile.json`.
 
-`rides/<name>.csv` has the header `elapsed_s,time,power_w,cadence_rpm,heart_rate_bpm,speed_kmh,distance_m,gear,gradient_pct,target_w,altitude_m,lat,lon`. One row per second the timer ran. Empty cells are missing readings (no heart-rate strap, no route, no target). `gradient_pct` is the base gradient the app set (on a route: the route's gradient times the difficulty), before the trainer-side scaling for gearing. `gear` is the virtual gear, 1 to 24.
+`rides/<name>.csv` has the header `elapsed_s,time,power_w,cadence_rpm,heart_rate_bpm,speed_kmh,distance_m,gear,gradient_pct,target_w,altitude_m,lat,lon`. One row per second the timer ran. Empty cells are missing readings (no heart-rate strap, no route, no target). `gradient_pct` is the base gradient the app set (on a route: the route's gradient times the difficulty), before the trainer-side scaling for gearing. `gear` is the virtual gear, 1 to 24. With physical gears the `gear` column is absent.
 
 Do not try to parse the `.fit` file. The summary and the CSV contain everything it does.
 
@@ -314,12 +315,14 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
   "cpSeries": { "estimate": { "cpWatts": 262, "wPrimeKj": 18.4, "complete": false } },
   "riderMassKg": 78,
   "bikeMassKg": 9,
+  "gearing": "virtual",
   "chainringTeeth": 34,
   "cogTeeth": 14,
   "gearPreset": "default"
 }
 ```
 
+- `gearing` is `"virtual"` or `"physical"`. With `"physical"` the rider shifts the bike and the three gear fields are absent.
 - `appUrl` is the address the rider's app is served from: the base of coach links.
 - `ftp`, `criticalPower`, and `wPrimeKj` are missing until the rider has a value. `source` says where it came from: `tested` (an FTP, ramp, or CP test in the app), `entered` (typed by the rider, for example from a test elsewhere), or `estimated` (a rough guess from a fitness level or from a ride: treat it as approximate, and say so). `date` is when it was set.
 - `cpEfforts` are the efforts of the critical power series: `minutes`, average `watts`, when (`at`), `source` (`ride` or `entered`), the `band`, and whether it currently `counts` (the newest of its band, not expired). `cpSeries.estimate` is what the app would work out from them now, either `{ cpWatts, wPrimeKj, complete }` (`complete` is false with only a short and a long effort) or `{ problem }` with the reason there is none. A stored `criticalPower` stays when efforts expire or are deleted, so it can be older than the efforts.

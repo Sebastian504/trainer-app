@@ -155,11 +155,16 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     route,
     ftpUsedW: ftp,
     setup: {
-      chainringTeeth: settings.chainring,
-      cogTeeth: settings.cog,
+      gearing: ride.gearing ?? 'virtual',
+      ...(ride.gearing === 'physical'
+        ? {}
+        : {
+            chainringTeeth: settings.chainring,
+            cogTeeth: settings.cog,
+            gearPreset: settings.gearPreset,
+          }),
       riderMassKg: settings.riderMass,
       bikeMassKg: settings.bikeMass,
-      gearPreset: settings.gearPreset,
       gearingMode: settings.gearingMode,
     },
     files: { fit: opts.fitFile, samplesCsv: opts.csvFile },
@@ -170,6 +175,7 @@ export type RideSummary = ReturnType<typeof summarizeRide>;
 
 /** One row per second the timer ran. Empty cells for missing readings. */
 export function samplesCsv(ride: Ride): string {
+  const gear = ride.gearing !== 'physical';
   const head = [
     'elapsed_s',
     'time',
@@ -178,7 +184,7 @@ export function samplesCsv(ride: Ride): string {
     'heart_rate_bpm',
     'speed_kmh',
     'distance_m',
-    'gear',
+    ...(gear ? ['gear'] : []),
     'gradient_pct',
     'target_w',
     'altitude_m',
@@ -196,7 +202,7 @@ export function samplesCsv(ride: Ride): string {
       s.heartRate,
       kmh(s.speed),
       Math.round(s.distance),
-      s.gear,
+      ...(gear ? [s.gear] : []),
       r1(s.gradient * 100, 2),
       s.target,
       r1(s.altitude),
