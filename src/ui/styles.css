@@ -385,17 +385,50 @@ button.primary {
 .wcard {
   background: var(--panel);
   border-radius: 16px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+}
+/* What the rider is to do now: framed in the colour of its control mode */
+.wnow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+}
+.wnow.free {
+  border-color: #60a5fa;
+}
+.wnow.cue {
+  border-color: var(--warn);
+}
+.wcard .wnow .hint {
+  color: var(--fg);
+  font-weight: 600;
+  font-size: clamp(20px, 3.4vh, 32px);
+}
+.wcard .wnow .wnote {
+  color: var(--fg);
+}
+.left:has(.wcard) {
+  flex-basis: 40%;
 }
 .wname {
   font-weight: 600;
+  font-size: clamp(18px, 2.8vh, 26px);
+}
+.wcard .hint,
+.wcard .wnote,
+.wcard .wnext {
+  font-size: clamp(16px, 2.5vh, 24px);
 }
 .wgraph {
   width: 100%;
-  height: clamp(36px, 9vh, 64px);
+  height: clamp(48px, 12vh, 96px);
   display: block;
   background: var(--bg);
   border-radius: 8px;
@@ -413,6 +446,9 @@ button.primary {
   fill: var(--dim);
   opacity: 0.6;
 }
+.wgraph .bar.max {
+  fill: var(--err);
+}
 .wgraph .past {
   fill: var(--bg);
   opacity: 0.6;
@@ -429,11 +465,11 @@ button.primary {
   flex-wrap: wrap;
 }
 .wtitle {
-  font-size: 20px;
+  font-size: clamp(24px, 4vh, 38px);
   font-weight: 600;
 }
 .wmode {
-  font-size: 12px;
+  font-size: clamp(14px, 2vh, 18px);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
@@ -1490,4 +1526,15 @@ select.chip:disabled {
 }
 .handed-over {
   margin: 20vh auto 0;
+}
+
+.gearing-choice {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+}
+.gearing-choice label {
+  align-items: flex-start;
+  margin: 6px 0;
 }

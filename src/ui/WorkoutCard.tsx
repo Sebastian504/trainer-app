@@ -6,15 +6,16 @@ import { WorkoutGraph } from './WorkoutGraph';
 
 export const CUE_S = 10;
 
-const describe = (s: Step, now?: number): string => {
-  const who = s.control === 'erg' ? 'ERG' : 'Free';
+/** With `mode`, the control mode is named (the current step shows it as a badge instead) */
+const describe = (s: Step, now?: number, mode = true): string => {
+  const who = mode ? ` · ${s.control === 'erg' ? 'ERG' : 'Free'}` : '';
   if (s.rampTo !== undefined && s.watts !== undefined) {
     // Running: the target now and where the ramp ends. Preview: from and to.
     return now === undefined
-      ? `${s.watts} to ${s.rampTo} W · ${who}`
-      : `${targetAt(s, now)} W, ramp to ${s.rampTo} W · ${who}`;
+      ? `${s.watts} to ${s.rampTo} W${who}`
+      : `${targetAt(s, now)} W, ramp to ${s.rampTo} W${who}`;
   }
-  if (s.watts !== undefined) return `${s.watts} W · ${who}`;
+  if (s.watts !== undefined) return `${s.watts} W${who}`;
   if (s.kind === 'max') return 'Maximum effort';
   return 'No target';
 };
@@ -44,22 +45,26 @@ export function WorkoutCard({ c }: { c: Controller }) {
       <WorkoutGraph steps={w.steps} now={running ? graphNow : undefined} />
       {step ? (
         <>
-          <div class="wstep">
-            <span class="wtitle">{title(step)}</span>
-            <span class={`wmode ${c.ergActive ? 'erg' : 'free'}`}>
-              {c.ergActive ? 'ERG' : 'Free'}
-            </span>
-            <span class="hint">{describe(step, running ? step.seconds - left : undefined)}</span>
-          </div>
-          {step.note && <div class="wnote">{step.note}</div>}
-          <div class={`wcount${cue ? ' cue' : ''}`} aria-label="Time left in step">
-            {clock(left)}
-          </div>
-          {stats && (
-            <div class="hint">
-              average {num(stats.avg)} W · max {num(stats.max)} W
+          <div class={`wnow ${c.ergActive ? 'erg' : 'free'}${cue ? ' cue' : ''}`}>
+            <div class="wstep">
+              <span class="wtitle">{title(step)}</span>
+              <span class={`wmode ${c.ergActive ? 'erg' : 'free'}`}>
+                {c.ergActive ? 'ERG' : 'Free'}
+              </span>
+              <span class="hint">
+                {describe(step, running ? step.seconds - left : undefined, false)}
+              </span>
             </div>
-          )}
+            {step.note && <div class="wnote">{step.note}</div>}
+            <div class={`wcount${cue ? ' cue' : ''}`} aria-label="Time left in step">
+              {clock(left)}
+            </div>
+            {stats && (
+              <div class="hint">
+                average {num(stats.avg)} W · max {num(stats.max)} W
+              </div>
+            )}
+          </div>
           <div class={`wnext${cue ? ' cue' : ''}`}>
             {next ? (
               <>
