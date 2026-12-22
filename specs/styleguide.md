@@ -9,9 +9,11 @@ The tokens and components live in `src/ui/styles.css`.
 | Token      | Hex       | Use                                                           |
 | ---------- | --------- | ------------------------------------------------------------- |
 | `--bg`     | `#0c1512` | Page and value tiles (pine)                                   |
-| `--panel`  | `#14211c` | Buttons, dialogs                                              |
+| `--panel`  | `#14211c` | Dialogs, menus, and cards                                     |
 | `--line`   | `#2a3c33` | Grid lines and dividers                                       |
-| `--frame`  | `#5a7568` | Borders of buttons and inputs                                 |
+| `--frame`  | `#5a7568` | Borders of dialogs, cards, and inputs                         |
+| `--button` | `#263b32` | Fill of secondary buttons                                     |
+| `--button-frame` | `#7d9c8d` | Borders of secondary buttons                          |
 | `--fg`     | `#eef5f0` | Text and milestones (chalk)                               |
 | `--dim`    | `#93aa9e` | Labels and secondary text                                     |
 | `--accent` | `#4ade80` | **The rider**: main action, gear, choices, connected, contour |
@@ -36,7 +38,7 @@ The tokens and components live in `src/ui/styles.css`.
 
 ## Shape
 
-- **One slant.** Every slanted edge leans like `/`, never like `\`. Slanted: title bar buttons, the ERG badge, the shift buttons, and the gear box. Outer edges of the screen stay straight.
+- **One slant.** Every slanted edge leans like `/`, never like `\`. Slanted: title bar buttons, the ERG badge, the gradient and difficulty − and + buttons, the shift buttons, and the gear box. Outer edges of the screen stay straight.
 - Dialogs, cards, inputs, and the device buttons keep rounded corners.
 - Value tiles are not cards: they form a grid divided by 1 px lines.
 - A slanted element is clipped, so it has no border or outline. Show keyboard focus with an inset bar at the bottom.

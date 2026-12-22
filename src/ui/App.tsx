@@ -527,7 +527,7 @@ export function App({
       )}
 
       {(!physical || c.ergActive) && (
-        <footer class="bottombar">
+        <footer class={`bottombar${c.ergActive ? ' erg' : ''}`}>
           <button
             class="shift"
             onClick={() => c.shift(-1)}
