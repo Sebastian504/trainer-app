@@ -124,6 +124,8 @@ P = v · ( m · g · (s · d + crr) + ½ · 1.2 · CdA · v² )
 
 with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, and your `crr` and `CdA` from the settings. The gear does not matter, because it scales both sides of the equation. The speed is limited to 45 km/h on descents and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
 
+**The map.** Route maps (ride view, climb view, and preview) show dimmed [OpenTopoMap](https://opentopomap.org/about) tiles behind the line, north up. In the climb view the map follows you, about 5 km across, and **Whole route** / **Follow** switches between the two. The tile server sees your IP address and which area you look at; your rides, route files, and figures are not sent. Switch **Map background** off in **☰ → Settings** and no tile is requested. Offline, the line is drawn without the map (apart from tiles your browser still has).
+
 ## Recording, export and history
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
@@ -205,7 +207,7 @@ On the first run, a dialog asks whether you use virtual or physical gears, then 
 
 Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://sebastian504.github.io/trainer-app/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
-It is a static page: no backend, no network calls, set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Garmin FIT SDK.
+It is a static page: no backend, and no network calls apart from the map tiles behind a route (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Garmin FIT SDK.
 
 ### How it works
 
@@ -231,6 +233,7 @@ src/
   workoutLibrary.ts built-in and imported workouts, derived facts, favorites, recents, last-used values
   libraryView.ts    filtering, sorting, and recents of the workout picker
   route.ts          GPX and route files: parsing, 25 m resampling, gradient lookups
+  mapTiles.ts       the map behind a route: projection, view, tile selection, and the tile source
   routeFacts.ts     route facts, gradient summary, thumbnail points, and the ride time model
   routeView.ts      filtering, sorting, and recents of the route picker
   routeLibrary.ts   built-in and imported routes, favorites, last-ridden, effort

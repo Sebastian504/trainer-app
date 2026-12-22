@@ -28,7 +28,7 @@ In scope:
 - A route library: built-in routes shipped with the app, imported routes on the device, preview, delete, export
 - Selecting a route as the ride mode, and starting it
 - Gradient from the profile, scaled by a difficulty setting that the rider changes with the gradient keys
-- A marker moving on an elevation profile and on a map drawn from the route's coordinates (no map tiles)
+- A marker moving on an elevation profile and on a map drawn from the route's coordinates (map tiles came later, with the [route map PRD](Route%20map%20PRD.md))
 - Altitude, position, ascent and descent in the .fit file
 - Recovery after a page reload
 
@@ -36,7 +36,7 @@ Out of scope:
 
 - Riding part of a route by choice at the start, or scaling its length. A ride always starts at the first point of the whole file; for half a climb, import half a GPX. (Skip, FR-11.13, jumps ahead during the ride.)
 - Combining a route with workout steps, targets, parameters or ERG
-- Map tiles, satellite images or any network access for maps
+- Satellite images. Map tiles were out of scope here and are specified in the [route map PRD](Route%20map%20PRD.md)
 - Editing a route in the app
 - Per-kilometre laps
 - Physics-based speed. The virtual speed and distance stay as today (virtual ratio × real speed, see the gearing model in the [MVP PRD](MVP%20PRD.md)), so how long the climb takes depends on the trainer's response to the gradient and on the rider.
@@ -100,7 +100,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
    7. **FR-11.7 Difficulty.** A percentage from 10 to 100 in steps of 5, default 100, which multiplies every gradient of the route (so 50 % turns a 10 % ramp into 5 %, and a descent into a gentler descent). While a route is active, the gradient keys and buttons (↑ ↓, FR-4) change the difficulty instead of the gradient. The value is shown and can be changed during the ride, and a change applies at the next second. The last value is stored on the device (FR-8.2 style) and used for the next route; it is also stored with the ride (FR-11.9).
    8. **FR-11.8 Display.** The ride view gains, while a route is active, in the free area below the gear tile (as in FR-10.9):
       - an elevation profile of the whole route, filled and coloured by gradient band, with the part already ridden dimmed and a marker at the current position
-      - a map: the route drawn as a line from its coordinates, north up, scaled to fit, with the ridden part highlighted and a dot at the current position. No tiles, no network, no background.
+      - a map: the route drawn as a line from its coordinates, north up, scaled to fit, with the ridden part highlighted and a dot at the current position. No tiles, no network, no background. The [route map PRD](Route%20map%20PRD.md) (FR-20) later puts map tiles behind the line, which the rider can turn off.
       - the numbers: distance ridden and remaining, ascent remaining, current elevation, the current gradient (profile times difficulty, as sent) and the difficulty
 
       Free ride and workouts look as before. The difficulty control reads "Difficulty" in place of "Gradient" during a route.
@@ -127,7 +127,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
 | ---------- | -------------------------------------------------------------------------------------------------------------------- |
 | Timing     | The gradient for a new second is sent within 250 ms of that second (it goes through the 4 commands per second limit). |
 | Resilience | A reload, a Bluetooth drop and a closed tab lose at most 10 s of the ride (FR-6.4) and never lose the route or position. |
-| Privacy    | No change. GPX files and rides stay on the device; the map needs no tile server.                                      |
+| Privacy    | No change. GPX files and rides stay on the device; map tiles: see the [route map PRD](Route%20map%20PRD.md).           |
 | Offline    | No change. Built-in routes are served with the page and cached for offline use.                                      |
 | Size       | The code adds under 10 KB gzipped. A route is under 100 KB stored, a 300 km route included. The ride holds its route (FR-11.9), so saving a ride every 10 s stays under 100 ms for a route of 24 km. |
 | Code       | TypeScript in strict mode. Parsing, processing and the lookups are pure and unit-tested. No new runtime dependency; the GPX is read with the browser's XML parser. |
@@ -182,6 +182,6 @@ Future work, after this feature:
 - Riding a part of a route, or scaling its length
 - A route mixed with workout steps (a warm-up, the climb, a cool-down) and ERG on a route (hold a power while the speed comes from physics)
 - A speed model based on power and gradient
-- Map tiles as an option
+- Map tiles: done in the [route map PRD](Route%20map%20PRD.md)
 - Laps per kilometre
 - Other file formats and sharing routes between devices

@@ -4,6 +4,8 @@ Dec 22, 2026 · @You
 
 Extends the [climbs PRD](Climbs%20PRD.md), which draws the route as a line on an empty background and lists map tiles as future work. Requirement IDs continue the numbering (FR-20, after FR-19 in the [Strava hand-off PRD](Strava%20hand-off%20PRD.md)).
 
+**Status: implemented (FR-20.1 to FR-20.9). Tuning the filter on the device and the manual tests on a phone and a real ride are still to do.**
+
 ## Overview
 
 On a route ride, the map shows the shape of the route but nothing around it. This feature puts a dark topographic map behind the line, so the rider sees the valleys, ridges, contours, and places they are riding through. In the climb view, the map follows the rider, about 5 km across.

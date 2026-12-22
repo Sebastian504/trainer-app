@@ -1,6 +1,6 @@
 # Trainer App: user guide
 
-The Trainer App turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing to a server. It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
+The Trainer App turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about you or your rides to a server (the map behind a route is loaded from OpenTopoMap, and you can turn it off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
 
 It is also in the app, as the first item of the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
 
@@ -75,6 +75,8 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
 - With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
 - Several routes are built in. Add your own with **Add a route**.
+- The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
+- The map comes from OpenTopoMap, whose server sees your IP address and which area you look at, which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
 - **Skip** (N) jumps to the next climb. When you reach the summit, the ride goes on as a free ride.
 
 ### Recording, `.fit` file, and ride picture
@@ -99,7 +101,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, and **About** with the version.
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Debug drawer** (or D): raw readings and the last commands, for when something does not connect.
@@ -128,7 +130,7 @@ A coach that cannot see your folder can give you a link. Clicking it opens the a
 
 ### Privacy
 
-The app stores your settings, library, and history on your device. The coach folder is a folder you choose, and an agent only sees what is in it. A coach link carries its content in the address after `#`, which a browser never sends to a server.
+The app stores your settings, library, and history on your device. The coach folder is a folder you choose, and an agent only sees what is in it. A coach link carries its content in the address after `#`, which a browser never sends to a server. The one thing the app loads from elsewhere by itself is the map behind a route: the addresses of the map pictures show which area is looked at. Your rides, route files, and figures are not sent, and **Map background** in the settings turns it off.
 
 ## Troubleshooting
 

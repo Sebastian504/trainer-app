@@ -1,5 +1,6 @@
 import { useMemo } from 'preact/hooks';
 import { bandColor, coordsAt, type Route } from '../route';
+import { TiledMap } from './TiledMap';
 
 export { bandColor };
 
@@ -95,7 +96,7 @@ export function mapGeometry(route: Route) {
 }
 
 /** The route as a line from its coordinates, north up, no tiles (FR-11.8). */
-export function RouteMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
+function LineMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
   const geo = useMemo(() => mapGeometry(route), [route]);
   const line = (pts: { x: number; y: number }[]) =>
     pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -144,6 +145,20 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
       )}
     </svg>
   );
+}
+
+/** The route on a map (FR-20), or with `tiles` off only its line, fitted to the route */
+export function RouteMap(props: {
+  route: Route;
+  at?: number;
+  class?: string;
+  tiles: boolean;
+  /** Centred on the rider instead of showing the whole route; needs tiles */
+  follow?: boolean;
+}) {
+  const { tiles, follow, ...rest } = props;
+  if (!tiles) return <LineMap {...rest} />;
+  return <TiledMap {...rest} follow={follow} aspect={mapGeometry(props.route).aspect} />;
 }
 
 const THUMB_W = 60;

@@ -2,6 +2,13 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.12: Route map
+
+- Routes are now drawn on a dark topographic map from OpenTopoMap, with relief, contours, roads, water, and place names: in the climb view, the ride view, and the route preview.
+- In the climb view, the map follows you, about 5 km across. **Whole route** and **Follow** switch between the two.
+- The map background is **on by default**. It loads map pictures from OpenTopoMap, whose server sees your IP address and which area you look at. Turn it off with **Map background** in **☰ → Settings**, and the app asks for nothing.
+- Without a connection, the route is drawn as a line, as before.
+
 ## 0.11: Strava hand-off
 
 - The ride dialog has a **Strava** block. **Download .fit and open Strava** downloads the file and opens Strava's upload page in a new tab. **Copy description** copies the figures of the ride as a short text to paste into Strava.

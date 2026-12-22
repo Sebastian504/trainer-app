@@ -2423,3 +2423,138 @@ select.chip:disabled {
 .pover.at-r {
   right: 0;
 }
+
+/* The route on map tiles (FR-20) */
+.route-map.tiled {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tiles-layer,
+.line-layer {
+  position: absolute;
+  inset: 0;
+}
+/* only the tiles are dimmed and tinted towards pine (FR-20.5) */
+.tiles-layer {
+  filter: grayscale(1) brightness(0.4) contrast(1.3) sepia(0.6) hue-rotate(100deg);
+}
+.tiles-layer img {
+  position: absolute;
+  max-width: none;
+}
+.line-layer polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ml-outline {
+  stroke: #06100c;
+  stroke-width: 7;
+}
+.ml-ahead {
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+.ml-done-outline {
+  stroke-width: 9;
+}
+.ml-ridden {
+  stroke: #4ade80;
+  stroke-width: 5;
+}
+.ml-dot {
+  fill: #fff;
+  stroke: #06100c;
+  stroke-width: 2.5;
+}
+.attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 1px 4px;
+  border-radius: 6px 0 0;
+  background: #0c1512d9;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: right;
+}
+.attribution span {
+  display: inline-block;
+}
+.attribution a {
+  color: inherit;
+}
+.mapbox .map-view {
+  position: absolute;
+  top: 6px;
+  right: 126px;
+  padding: 2px 10px;
+  background: #0c1512d9;
+}
+@media (max-height: 640px), (max-width: 500px) {
+  .mapbox .map-view {
+    right: 136px;
+  }
+}
+/* room for the attribution */
+.route-preview .preview-map.tiled {
+  flex-basis: 190px;
+  width: 190px;
+}
+.rcard.tall .rrow .route-map.tiled {
+  width: max(150px, min(52cqw, 100cqh * var(--aspect, 1), 100cqw - 250px));
+}
+@media (max-width: 500px) {
+  .attribution {
+    font-size: 10px;
+  }
+}
+@media (max-height: 640px), (max-width: 500px) {
+  .mapbox .map-view {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+/* A phone held upright: the map needs width for its attribution, so the difficulty, the numbers,
+   and the stones stand in one column beside it */
+@media (max-width: 500px) and (orientation: portrait) {
+  .rcard.tall .rrow:has(.tiled) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 170px;
+  }
+  .rcard.tall .rrow .route-map.tiled {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 100%;
+  }
+  .rcard.tall .rrow:has(.tiled) .rside {
+    grid-area: 1 / 2;
+  }
+  .rcard.tall .rrow:has(.tiled) .rnums {
+    grid-template-columns: repeat(2, max-content);
+  }
+  .rcard.tall .rrow:has(.tiled) .stones {
+    grid-area: 2 / 2;
+    flex-direction: row;
+  }
+  .rcard.tall .rrow:has(.tiled) .stone {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .rcard.tall .rrow:has(.tiled) .stone dd {
+    flex-wrap: wrap;
+    gap: 0 3px;
+  }
+  .rcard.tall .rrow:has(.tiled) .stone b {
+    font-size: 20px;
+  }
+  .rcard.tall .rrow:has(.tiled) .stone span {
+    font-size: 11px;
+  }
+}

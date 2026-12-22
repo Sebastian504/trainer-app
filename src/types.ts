@@ -51,6 +51,8 @@ export interface Settings {
   gearPreset: GearPreset;
   gearingMode: GearingMode;
   autoPause: boolean;
+  /** Map tiles behind a route (FR-20.6) */
+  mapBackground: boolean;
   fitSubSport: 'indoor_cycling' | 'virtual_activity';
   /** Window of the tile history graphs in minutes (FR-9.3) */
   historyWindowMin: HistoryWindowMin;
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gearPreset: 'default',
   gearingMode: 'A',
   autoPause: true,
+  mapBackground: true,
   fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
 };

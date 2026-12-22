@@ -266,7 +266,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
             {route ? (
               <div class="route-preview">
                 <RouteProfile route={route} class="preview" />
-                <RouteMap route={route} class="preview-map" />
+                <RouteMap route={route} class="preview-map" tiles={settings.mapBackground} />
               </div>
             ) : (
               <p class="hint" role="status">
