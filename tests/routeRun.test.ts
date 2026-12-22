@@ -2,7 +2,8 @@ import { Decoder, Stream } from '@garmin/fitsdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
-import { buildFit } from '../src/fit';
+import { buildFit, climbOf } from '../src/fit';
+import { ascentRidden } from '../src/rideSummary';
 import { routeFromFile, type Route } from '../src/route';
 import { MemoryStore } from '../src/storage';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -262,7 +263,7 @@ describe('a route against the mock trainer', () => {
     c.dispose();
   });
 
-  describe('skipping to the next climb', () => {
+  describe('skipping to the next gradient change', () => {
     it('jumps the route position over a descent and records no gap', async () => {
       const { c } = await rig();
       const route = makeRollingRoute();
@@ -274,6 +275,9 @@ describe('a route against the mock trainer', () => {
       const ridden = c.state.distance;
       c.skip();
       expect(c.routePosition).toBe(600);
+      const gaps = c.recorder.ride!.route!.gaps!;
+      expect(gaps).toHaveLength(1);
+      expect(gaps[0]!.to).toBe(600);
       expect(c.state.distance).toBe(ridden); // what was ridden is not changed
       await run(2);
       expect(c.state.gradient).toBeCloseTo(0.06, 2); // the climb after the gap
@@ -287,16 +291,33 @@ describe('a route against the mock trainer', () => {
       c.dispose();
     });
 
-    it('does nothing on a climb, or when no climb follows', async () => {
+    it('skips up a climb without counting it as climbed', async () => {
+      const { c } = await rig();
+      c.selectRoute(makeRoute());
+      c.toggleRecording();
+      await ride(c, 100); // on the 4 % half
+      c.skip();
+      expect(c.routePosition).toBe(500);
+      await run(5);
+      const r = c.recorder.ride!;
+      const [gap] = r.route!.gaps!;
+      expect(gap!.rise).toBeCloseTo(20 - gap!.from * 0.04, 0);
+      const altitudes = r.samples.map((x) => x.altitude!);
+      const climbed = altitudes.at(-1)! - altitudes[0]!;
+      expect(ascentRidden(r)).toBeCloseTo(climbed - gap!.rise, 5);
+      expect(climbOf(r.samples, r.route!.gaps)!.descent).toBe(0);
+      c.dispose();
+    });
+
+    it('does nothing in the last section', async () => {
       const { c } = await rig();
       c.selectRoute(makeRollingRoute());
       c.toggleRecording();
-      await ride(c, 100);
+      await ride(c, 700); // on the last climb
       expect(c.canSkipRoute).toBe(false);
       c.skip();
       expect(c.routePosition).toBe(c.state.distance);
-      await ride(c, 700); // on the last climb
-      expect(c.canSkipRoute).toBe(false);
+      expect(c.recorder.ride!.route!.gaps).toBeUndefined();
       c.dispose();
     });
 

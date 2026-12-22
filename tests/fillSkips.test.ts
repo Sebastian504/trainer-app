@@ -81,7 +81,7 @@ describe('Skip with fillSkips (mock mode)', () => {
     c.dispose();
   });
 
-  it('records the ride up to the next climb', async () => {
+  it('records the ride up to the next gradient change', async () => {
     const c = await rig(true);
     const slopes = [...Array(12).fill(0.0), ...Array(16).fill(0.06)];
     const elevation = [1000];

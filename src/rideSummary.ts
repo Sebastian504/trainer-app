@@ -1,4 +1,4 @@
-import { fileBase, totals } from './fit';
+import { climbOf, fileBase, totals } from './fit';
 
 export { fileBase };
 import { Stat } from './state';
@@ -33,14 +33,9 @@ export function normalizedPower(samples: readonly Sample[]): number | undefined 
   return sum > 0 ? (acc / n) ** 0.25 : undefined;
 }
 
-/** Metres climbed between consecutive samples that have an altitude */
-export function ascentRidden(samples: readonly Sample[]): number {
-  return samples.reduce((a, s, i) => {
-    const prev = samples[i - 1]?.altitude;
-    return (
-      a + (s.altitude !== undefined && prev !== undefined ? Math.max(0, s.altitude - prev) : 0)
-    );
-  }, 0);
+/** Metres climbed in the ride: what was skipped does not count */
+export function ascentRidden(ride: Ride): number {
+  return climbOf(ride.samples, ride.route?.gaps)?.ascent ?? 0;
 }
 
 const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
@@ -113,7 +108,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
   let route;
   if (ride.route) {
     const f = ride.route.file;
-    const gain = ascentRidden(ride.samples);
+    const gain = ascentRidden(ride);
     route = {
       name: f.name,
       difficultyPct: ride.route.difficulty,

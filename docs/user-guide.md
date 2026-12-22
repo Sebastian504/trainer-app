@@ -41,13 +41,13 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 | Gradient | The base gradient, from −5 % to +15 %.                                                                                     |
 | Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                       |
 
-| Key   | Action                                                         |
-| ----- | -------------------------------------------------------------- |
-| → / ← | Harder / easier gear (in an ERG step: target power ±5 W)       |
-| ↑ / ↓ | Gradient +0.5 % / −0.5 %                                       |
-| Space | Start, pause, or resume                                        |
-| N     | Skip to the next workout step, or on a route to the next climb |
-| D     | Show or hide the debug drawer                                  |
+| Key   | Action                                                                   |
+| ----- | ------------------------------------------------------------------------ |
+| → / ← | Harder / easier gear (in an ERG step: target power ±5 W)                 |
+| ↑ / ↓ | Gradient +0.5 % / −0.5 %                                                 |
+| Space | Start, pause, or resume                                                  |
+| N     | Skip to the next workout step, or on a route to the next gradient change |
+| D     | Show or hide the debug drawer                                            |
 
 With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
 
@@ -77,7 +77,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - Several routes are built in. Add your own with **Add a route**.
 - The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
 - The map comes from OpenTopoMap, whose server sees your IP address and which area you look at, which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
-- **Skip** (N) jumps to the next climb. When you reach the summit, the ride goes on as a free ride.
+- **Skip** (N) jumps to the next change of colour in the profile. The part you skipped turns grey, and its ascent does not count as climbed. When you reach the end of the route, the ride goes on as a free ride.
 
 ### Recording, `.fit` file, and ride picture
 

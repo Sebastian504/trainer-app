@@ -1,7 +1,7 @@
 import { FitEncoder } from './fitEncoder';
 import { Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
-import type { Ride, Sample, Settings } from './types';
+import type { Ride, RouteGap, Sample, Settings } from './types';
 
 /** Written into device_info. FIT stores it as a number with two decimals. */
 export const SOFTWARE_VERSION = 0.1;
@@ -109,18 +109,26 @@ export function semicircles(deg: number | undefined): number | undefined {
   return deg === undefined ? undefined : Math.round((deg * 2 ** 31) / 180);
 }
 
-/** Total ascent and descent of the altitudes in a run of samples, metres */
-export function climbOf(samples: Sample[]): { ascent: number; descent: number } | undefined {
+/**
+ * Total ascent and descent of the altitudes in a run of samples, metres. The altitude jumped
+ * over in a skip is left out; `gaps` count samples from the start of the run.
+ */
+export function climbOf(
+  samples: readonly Sample[],
+  gaps: readonly RouteGap[] = [],
+): { ascent: number; descent: number } | undefined {
   let ascent = 0;
   let descent = 0;
   let prev: number | undefined;
   let any = false;
-  for (const s of samples) {
+  for (const [i, s] of samples.entries()) {
     if (s.altitude === undefined) continue;
     any = true;
     if (prev !== undefined) {
-      if (s.altitude > prev) ascent += s.altitude - prev;
-      else descent += prev - s.altitude;
+      const skipped = gaps.reduce((a, g) => a + (g.at === i ? g.rise : 0), 0);
+      const d = s.altitude - prev - skipped;
+      if (d > 0) ascent += d;
+      else descent -= d;
     }
     prev = s.altitude;
   }
@@ -178,7 +186,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     softwareVersion: SOFTWARE_VERSION,
   });
 
-  const climb = ride.route ? climbOf(ride.samples) : undefined;
+  const climb = ride.route ? climbOf(ride.samples, ride.route.gaps) : undefined;
   const climbFields = climb
     ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
     : {};

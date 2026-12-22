@@ -1,42 +1,48 @@
 import { useMemo } from 'preact/hooks';
-import { bandColor, coordsAt, type Route } from '../route';
+import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
+import type { RouteGap } from '../types';
 import { TiledMap } from './TiledMap';
 
 export { bandColor };
 
 const W = 300;
 const H = 100;
-const MAX_SEGMENTS = 150;
 
 /** Elevation profile of the whole route, filled by gradient band (FR-11.8). `at` is the distance in m. */
 export function RouteProfile({
   route,
   at,
+  gaps,
   class: cls,
 }: {
   route: Route;
   at?: number;
+  /** Stretches skipped in this ride, greyed out */
+  gaps?: readonly RouteGap[] | undefined;
   class?: string;
 }) {
-  const paths = useMemo(() => {
+  const { paths, area } = useMemo(() => {
     const e = route.elevation;
     const lo = Math.min(...e);
     const hi = Math.max(...e);
     const span = Math.max(hi - lo, 20); // a flat route stays flat
-    const x = (i: number) => (i / (e.length - 1)) * W;
-    const y = (i: number) => H - 6 - (((e[i] as number) - lo) / span) * (H - 14);
-    const steps = e.length - 1;
-    const size = Math.max(1, Math.ceil(steps / MAX_SEGMENTS));
-    const out: { d: string; fill: string }[] = [];
-    for (let a = 0; a < steps; a += size) {
-      const b = Math.min(steps, a + size);
-      let d = `M${x(a).toFixed(1)},${H}`;
-      for (let i = a; i <= b; i++) d += `L${x(i).toFixed(1)},${y(i).toFixed(1)}`;
-      d += `L${x(b).toFixed(1)},${H}Z`;
-      const g = route.gradient.slice(a, b).reduce((s, v) => s + v, 0) / (b - a);
-      out.push({ d, fill: bandColor(g) });
-    }
-    return out;
+    const x = (m: number) => (m / route.length) * W;
+    const y = (m: number) => H - 6 - ((elevationAt(route, m) - lo) / span) * (H - 14);
+    /** The area under the profile between two distances */
+    const area = (from: number, to: number) => {
+      const at = [from];
+      for (let m = (Math.floor(from / route.step) + 1) * route.step; m < to; m += route.step) {
+        at.push(m);
+      }
+      at.push(to);
+      const top = at.map((m) => `L${x(m).toFixed(1)},${y(m).toFixed(1)}`).join('');
+      return `M${x(from).toFixed(1)},${H}${top}L${x(to).toFixed(1)},${H}Z`;
+    };
+    const paths = routeSections(route).map((s) => ({
+      d: area(s.from, s.to),
+      fill: bandColor(s.gradient),
+    }));
+    return { paths, area };
   }, [route]);
   const px = at === undefined ? undefined : Math.min(1, Math.max(0, at / route.length)) * W;
   return (
@@ -53,6 +59,9 @@ export function RouteProfile({
       {px !== undefined && (
         <>
           <rect x="0" y="0" width={px} height={H} fill="var(--bg)" opacity="0.6" />
+          {gaps?.map((g) => (
+            <path key={g.from} class="skipped" d={area(g.from, g.to)} />
+          ))}
           <line
             x1={px}
             x2={px}

@@ -357,23 +357,71 @@ export function coordsAt(r: Route, d: number): { lat: number; lon: number } {
   return { lat: lerpAt(r.lat, x), lon: lerpAt(r.lon, x) };
 }
 
-/**
- * Where a skip lands: the start of the next step that climbs (gradient above minPct, 1 % by default) after d.
- * Undefined when the rider is on a climb already, or none follows.
- */
-/** Gradient, in percent, above which a stretch counts as a climb for skipping */
-export const SKIP_MIN_GRADIENT_PCT = 1;
+// ---- sections ----
 
-export function nextClimbStart(
-  r: Route,
-  d: number,
-  minPct = SKIP_MIN_GRADIENT_PCT,
-): number | undefined {
-  if (gradientAt(r, d) > minPct) return undefined;
-  for (let i = Math.floor(d / r.step) + 1; i < r.gradient.length; i++) {
-    if ((r.gradient[i] as number) > minPct) return i * r.step;
+/** A stretch of one gradient colour in the profile, from and to in metres */
+export interface Section {
+  from: number;
+  to: number;
+  /** Average gradient, percent */
+  gradient: number;
+}
+
+/** Shortest section: shorter ones join a neighbour */
+export const MIN_SECTION_M = 200;
+/** On long routes the shortest section is this share of the route, so that it can be seen */
+const MAX_SECTIONS = 150;
+
+const sectionCache = new WeakMap<Route, Section[]>();
+
+/**
+ * The route cut where the gradient colour changes (FR-11.8). The profile is drawn from these,
+ * and a skip jumps between them (FR-11.13), so it lands where the colour changes.
+ */
+export function routeSections(r: Route): Section[] {
+  const cached = sectionCache.get(r);
+  if (cached) return cached;
+  const min = Math.max(MIN_SECTION_M, r.length / MAX_SECTIONS);
+  const list: Section[] = r.gradient.map((g, i) => ({
+    from: i * r.step,
+    to: (i + 1) * r.step,
+    gradient: g,
+  }));
+  const length = (s: Section) => s.to - s.from;
+  /** Join section i + 1 to section i */
+  const join = (i: number) => {
+    const a = list[i] as Section;
+    const b = list[i + 1] as Section;
+    const gradient = (a.gradient * length(a) + b.gradient * length(b)) / (length(a) + length(b));
+    list.splice(i, 2, { from: a.from, to: b.to, gradient });
+  };
+  const joinEqualColours = () => {
+    for (let i = list.length - 2; i >= 0; i--) {
+      if (bandColor(list[i]!.gradient) === bandColor(list[i + 1]!.gradient)) join(i);
+    }
+  };
+  joinEqualColours();
+  // The shortest first, into the neighbour with the closer gradient
+  while (list.length > 1) {
+    let i = 0;
+    for (let k = 1; k < list.length; k++) if (length(list[k]!) < length(list[i]!)) i = k;
+    if (length(list[i]!) >= min) break;
+    const g = list[i]!.gradient;
+    const before = list[i - 1];
+    const after = list[i + 1];
+    const toBefore =
+      !after || (!!before && Math.abs(before.gradient - g) <= Math.abs(after.gradient - g));
+    join(toBefore ? i - 1 : i);
+    joinEqualColours();
   }
-  return undefined;
+  sectionCache.set(r, list);
+  return list;
+}
+
+/** Where a skip lands: the next change of colour after d. Undefined in the last section. */
+export function nextSectionStart(r: Route, d: number): number | undefined {
+  // the half metre keeps a position that rounding left just short of a change from landing on it
+  return routeSections(r).find((s) => s.from > d + 0.5)?.from;
 }
 
 // ---- difficulty ----

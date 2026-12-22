@@ -18,7 +18,7 @@ import type { RideStore } from './storage';
 import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
 import {
   baseGradient,
-  nextClimbStart,
+  nextSectionStart,
   clampDifficulty,
   coordsAt,
   elevationAt,
@@ -72,7 +72,7 @@ export interface ControllerOptions {
   library?: Pick<WorkoutLibrary, 'markRidden'>;
   /** Remembers when a route was last ridden (FR-15.10) */
   routes?: Pick<RouteLibrary, 'markRidden'>;
-  /** Mock mode: Skip records the data the skipped step or climb would have produced */
+  /** Mock mode: Skip records the data the skipped step or stretch would have produced */
   fillSkips?: boolean;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
@@ -405,24 +405,24 @@ export class Controller {
     return this.state.distance + (this.recorder.ride?.route?.skipped ?? 0);
   }
 
-  /** A climb lies ahead and the rider is not on one: skip does something */
+  /** A gradient change lies ahead: skip does something */
   get canSkipRoute(): boolean {
     const r = this.route;
     return (
       !!r &&
       this.routeRunning &&
       !this.routeComplete &&
-      nextClimbStart(r, this.routePosition) !== undefined
+      nextSectionStart(r, this.routePosition) !== undefined
     );
   }
 
-  /** Jump to the next climb. Nothing is recorded for the gap: the ride's distance stays continuous. */
+  /** Jump to the next gradient change. Nothing is recorded for the gap: the ride's distance stays continuous. */
   private skipRoute(): void {
     const r = this.route;
     const rr = this.recorder.ride?.route;
     if (!r || !rr || !this.routeRunning || this.routeComplete) return;
     const here = this.routePosition;
-    const to = nextClimbStart(r, here);
+    const to = nextSectionStart(r, here);
     if (to === undefined) return;
     if (this.opts.fillSkips && this.recorder.ride?.samples.length) {
       const ride = this.recorder.ride;
@@ -448,6 +448,12 @@ export class Controller {
       return;
     }
     rr.skipped = (rr.skipped ?? 0) + (to - here);
+    (rr.gaps ??= []).push({
+      from: here,
+      to,
+      at: this.recorder.ride!.samples.length,
+      rise: elevationAt(r, to) - elevationAt(r, here),
+    });
     this.recorder.save();
     if (this.recorder.status === 'running') this.syncRoute();
     this.emit();

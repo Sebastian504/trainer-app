@@ -15,7 +15,7 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
   {
     keys: ['N'],
     action: 'Skip ahead',
-    note: 'workout: next step. Route: jump to the next climb, above 1 % (nothing is recorded for the gap)',
+    note: 'workout: next step. Route: jump to the next gradient change (nothing is recorded for the gap)',
   },
 ];
 

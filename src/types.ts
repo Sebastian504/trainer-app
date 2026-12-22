@@ -101,6 +101,19 @@ export interface RideRoute {
    * plus this, so the recorded distance has no jump (FR-11).
    */
   skipped?: number;
+  /** The skipped stretches */
+  gaps?: RouteGap[];
+}
+
+/** A stretch of a route jumped over with the skip key */
+export interface RouteGap {
+  /** Route metres */
+  from: number;
+  to: number;
+  /** Number of samples recorded before the skip: the altitude jumps between this and the one before */
+  at: number;
+  /** Altitude at `to` less altitude at `from`, metres. It does not count as climbed. */
+  rise: number;
 }
 
 /** Result of a max-effort step that asked for an FTP estimate (FR-10.13), kept with the ride */

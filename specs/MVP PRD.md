@@ -223,7 +223,7 @@ One full-screen ride view, readable from 2 m away on a laptop or a phone in land
 | Down arrow | Gradient −0.5% |
 | Space | Start, pause or resume |
 | D | Show or hide the debug drawer |
-| N | Skip: the next workout step, or on a route the next climb ([FR-10.5](Structured%20workouts%20PRD.md), [FR-11.13](Climbs%20PRD.md)) |
+| N | Skip: the next workout step, or on a route the next gradient change ([FR-10.5](Structured%20workouts%20PRD.md), [FR-11.13](Climbs%20PRD.md)) |
 | V | On a route, switch between the ride view and the climb view ([FR-11.14](Climbs%20PRD.md)) |
 
 Stop is a button only, with a confirmation, so it can’t be hit by accident. Dark theme by default.

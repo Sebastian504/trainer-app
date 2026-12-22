@@ -1062,6 +1062,12 @@ button.link {
   min-height: clamp(50px, 14vh, 110px);
   display: flex;
 }
+/* a skipped stretch loses its gradient colour */
+.route-profile .skipped {
+  fill: #55635c;
+  stroke: #55635c;
+  stroke-width: 0.6;
+}
 .pwrap .route-profile {
   flex: 1;
   min-height: 0;

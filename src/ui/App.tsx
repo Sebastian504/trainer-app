@@ -341,8 +341,8 @@ export function App({
           {(c.workout || c.route) && (
             <button
               class="icon"
-              aria-label={c.route ? 'Skip to the next climb' : 'Skip step'}
-              title={c.route ? 'Skip to the next climb (N)' : 'Skip step (N)'}
+              aria-label={c.route ? 'Skip to the next gradient change' : 'Skip step'}
+              title={c.route ? 'Skip to the next gradient change (N)' : 'Skip step (N)'}
               onClick={() => c.skip()}
               disabled={c.route ? !c.canSkipRoute : !c.currentStep}
             >

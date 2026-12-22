@@ -4,6 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.12: Route map
 
+- On a route, **Skip** now jumps to the next change of colour in the profile (before, only to the next climb, and not while on one). The skipped part turns grey, and its ascent does not count as climbed. The profile colours short stretches together with their neighbours.
 - Routes are now drawn on a dark topographic map from OpenTopoMap, with relief, contours, roads, water, and place names: in the climb view, the ride view, and the route preview.
 - In the climb view, the map follows you, about 5 km across. **Whole route** and **Follow** switch between the two.
 - The map background is **on by default**. It loads map pictures from OpenTopoMap, whose server sees your IP address and which area you look at. Turn it off with **Map background** in **☰ → Settings**, and the app asks for nothing.

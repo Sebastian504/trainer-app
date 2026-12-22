@@ -35,18 +35,18 @@ The screen stays on while a ride is running.
 - **ERG badge:** in the title bar while the trainer holds a target power.
 - **Tiles:** power, 3 s power, cadence, heart rate, speed (virtual) and distance (virtual), each with average and maximum where useful, and the ride time. Behind most tiles is a rolling graph of the last 1, 3, 5 or 10 minutes (setting "Graph window"). Missing readings leave gaps; they are never drawn as zero.
 - **Gradient:** the base gradient, from −5 % to +15 % in 0.5 % steps.
-- **Buttons:** Easier and Harder shift gears (with physical gears they appear only in an ERG step, where they change the target power), Start / Pause / Resume, Skip (with a workout) and Stop.
+- **Buttons:** Easier and Harder shift gears (with physical gears they appear only in an ERG step, where they change the target power), Start / Pause / Resume, Skip (with a workout or route) and Stop.
 - Readings older than 3 s count as missing.
 
 ### Controls
 
-| Key   | Action                                                         |
-| ----- | -------------------------------------------------------------- |
-| → / ← | Shift harder / easier                                          |
-| ↑ / ↓ | Gradient +0.5% / −0.5%                                         |
-| Space | Start, pause or resume                                         |
-| N     | Skip to the next workout step, or on a route to the next climb |
-| D     | Show or hide the debug drawer                                  |
+| Key   | Action                                                                   |
+| ----- | ------------------------------------------------------------------------ |
+| → / ← | Shift harder / easier                                                    |
+| ↑ / ↓ | Gradient +0.5% / −0.5%                                                   |
+| Space | Start, pause or resume                                                   |
+| N     | Skip to the next workout step, or on a route to the next gradient change |
+| D     | Show or hide the debug drawer                                            |
 
 Stop is a button only and asks for confirmation. The shift and gradient controls do nothing during an ERG step.
 
@@ -187,7 +187,7 @@ The format, the ids of the built-in workouts and routes, and when to use a link 
 
 Open the debug drawer with **☰ → Debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs. It is only available with virtual gears.
 
-With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next climb) would have produced, so a long ride takes a few clicks. The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
+With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 
 On the first run, a dialog asks whether you use virtual or physical gears, then your weights (and with virtual gears the chainring and cog). Add `?onboarding` to the URL to see it again without a fresh browser profile.
 

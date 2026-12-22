@@ -100,7 +100,7 @@ export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}
     out.push(
       fig(dist, 'Distance km', (v) => v.toFixed(1), 'Distance', 'km'),
       fig(t.timerSec, 'Time', clock, 'Time'),
-      fig(ascentRidden(ride.samples), 'Ascent m', w, 'Ascent', 'm'),
+      fig(ascentRidden(ride), 'Ascent m', w, 'Ascent', 'm'),
       fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
       fig(np, 'Norm. power W', w, 'NP', 'W'),
       fig(

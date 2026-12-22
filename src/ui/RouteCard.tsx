@@ -133,7 +133,7 @@ export function RouteCard({
         </button>
       </div>
       <div class="pwrap">
-        <RouteProfile route={r} at={at} />
+        <RouteProfile route={r} at={at} gaps={started ? c.recorder.ride?.route?.gaps : undefined} />
         <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
             <div class="glabel">Gradient %</div>

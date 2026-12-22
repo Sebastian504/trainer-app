@@ -53,7 +53,8 @@ export function boot(
     createTrainer,
     createStrap,
     download: downloadFit,
-    fillSkips: mock,
+    // ?mock&nofill: Skip cuts short as with a real trainer
+    fillSkips: mock && !new URLSearchParams(location.search).has('nofill'),
     onRideSaved: (ride) => sync.onRideSaved(ride),
     onDiagnostics: (text, startedAt) => sync.onDiagnostics(text, startedAt),
   });
