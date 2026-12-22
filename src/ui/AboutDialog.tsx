@@ -1,6 +1,8 @@
 import { APP_VERSION } from '../appUpdate';
 import { backdrop } from './backdrop';
 
+const SOURCE_URL = 'https://github.com/Sebastian504/trainer-app';
+
 /** The app's name and version, reached from the settings */
 export function AboutDialog(props: { onClose: () => void }) {
   return (
@@ -17,6 +19,27 @@ export function AboutDialog(props: { onClose: () => void }) {
         <p>
           <a href={`${import.meta.env.BASE_URL}user-guide.html`} target="_blank" rel="noopener">
             User guide
+          </a>
+        </p>
+        <p class="hint">
+          Copyright © 2026 Sebastian Bossung. Free software under the GNU General Public License,
+          version 3 or later, without any warranty.
+        </p>
+        <p>
+          <a href={SOURCE_URL} target="_blank" rel="noopener">
+            Source code
+          </a>
+          {' · '}
+          <a href={`${SOURCE_URL}/blob/main/LICENSE`} target="_blank" rel="noopener">
+            License
+          </a>
+          {' · '}
+          <a
+            href={`${import.meta.env.BASE_URL}third-party-notices.txt`}
+            target="_blank"
+            rel="noopener"
+          >
+            Third-party notices
           </a>
         </p>
         <div class="row">

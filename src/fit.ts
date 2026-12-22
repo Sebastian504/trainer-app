@@ -1,4 +1,4 @@
-import { Encoder, Profile } from '@garmin/fitsdk';
+import { FitEncoder } from './fitEncoder';
 import { Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
 import type { Ride, Sample, Settings } from './types';
@@ -18,7 +18,7 @@ export interface Totals {
   maxSpeed?: number;
 }
 
-/** SDK profile names for the setting values */
+/** FIT profile names for the setting values */
 const SUB_SPORT = { indoor_cycling: 'indoorCycling', virtual_activity: 'virtualActivity' } as const;
 
 /** Closed timer intervals [start, stop] in unix ms. An unclosed last interval ends at the last sample. */
@@ -161,28 +161,16 @@ function summaryFields(t: Totals) {
 /** Build the activity file in the order given by the PRD (events interleaved by time). */
 export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): Uint8Array {
   const t = totals(ride);
-  const encoder = new Encoder();
-  // The SDK's Mesg type is narrower than what the profile accepts at run time
-  const write = (num: number, mesg: object) => encoder.onMesg(num, mesg as never);
-  const mesgNum = (name: string): number => Profile.MesgNum[name]!;
-  const M = {
-    FILE_ID: mesgNum('FILE_ID'),
-    DEVICE_INFO: mesgNum('DEVICE_INFO'),
-    EVENT: mesgNum('EVENT'),
-    RECORD: mesgNum('RECORD'),
-    LAP: mesgNum('LAP'),
-    SESSION: mesgNum('SESSION'),
-    ACTIVITY: mesgNum('ACTIVITY'),
-  };
+  const encoder = new FitEncoder();
 
-  write(M.FILE_ID, {
+  encoder.write('fileId', {
     type: 'activity',
     manufacturer: 'development',
     product: 1,
     serialNumber: crypto.getRandomValues(new Uint32Array(1))[0],
     timeCreated: date(t.start),
   });
-  write(M.DEVICE_INFO, {
+  encoder.write('deviceInfo', {
     timestamp: date(t.start),
     deviceIndex: 'creator',
     manufacturer: 'development',
@@ -223,7 +211,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     items.push({
       key: a * 10,
       write: () =>
-        write(M.EVENT, {
+        encoder.write('event', {
           timestamp: date(a),
           event: 'timer',
           eventType: 'start',
@@ -232,7 +220,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     items.push({
       key: b * 10 + 9,
       write: () =>
-        write(M.EVENT, {
+        encoder.write('event', {
           timestamp: date(b),
           event: 'timer',
           eventType: 'stopAll',
@@ -240,15 +228,15 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     });
   }
   for (const s of ride.samples) {
-    items.push({ key: s.t * 10 + 5, write: () => write(M.RECORD, recordMesg(s)) });
+    items.push({ key: s.t * 10 + 5, write: () => encoder.write('record', recordMesg(s)) });
   }
   laps.forEach((lt, i) => {
-    items.push({ key: lt.end * 10 + 7, write: () => write(M.LAP, lapMesg(lt, i)) });
+    items.push({ key: lt.end * 10 + 7, write: () => encoder.write('lap', lapMesg(lt, i)) });
   });
   items.sort((x, y) => x.key - y.key);
   items.forEach((i) => i.write());
 
-  write(M.SESSION, {
+  encoder.write('session', {
     ...summaryFields(t),
     timestamp: date(t.end),
     messageIndex: 0,
@@ -260,7 +248,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     numLaps: laps.length,
     ...climbFields,
   });
-  write(M.ACTIVITY, {
+  encoder.write('activity', {
     timestamp: date(t.end),
     totalTimerTime: t.timerSec,
     numSessions: 1,

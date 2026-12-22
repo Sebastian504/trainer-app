@@ -18,11 +18,11 @@ export default defineConfig({
     VitePWA({
       // 'prompt': the new worker waits until src/main.tsx applies it, which it only does between rides
       registerType: 'prompt',
-      // The documentation pages are separate HTML files, not routes of the app
+      // The documentation pages and the notices are separate files, not routes of the app
       // Built-in routes are cached with the page, so they work offline (FR-11.12)
       workbox: {
-        navigateFallbackDenylist: [/\.html$/],
-        globPatterns: ['**/*.{js,css,html,svg,json,woff2}'],
+        navigateFallbackDenylist: [/\.html$/, /\.txt$/],
+        globPatterns: ['**/*.{js,css,html,svg,json,txt,woff2}'],
         // version.json is how a running app learns the number of a new version: never from the cache
         globIgnores: ['version.json'],
       },

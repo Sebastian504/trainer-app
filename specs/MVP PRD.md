@@ -189,7 +189,7 @@ The gearing model is the only part that sends commands to the trainer. Everythin
 | `gearing.ts` | Gear table, k, simulation settings (mode A and B), encoding, limits. Pure functions | Unit tests against hand-worked values |
 | `state.ts` | Combines the latest readings, computes virtual speed and distance, averages | Unit tests |
 | `recorder.ts` | 1 Hz wall-clock sampling, pause and auto-pause, saving to IndexedDB, recovery after reload | Unit tests with a fake clock |
-| `fit.ts` | Builds the .fit file with the Garmin FIT JavaScript SDK (`@garmin/fitsdk`) | Decode round-trip tests and the FIT SDK’s own checks |
+| `fit.ts` | Builds the .fit file with the app’s own FIT encoder (`fitEncoder.ts`) | Decode round-trip tests and the FIT SDK’s own checks |
 | `ui/` | Dashboard, controls, settings, history. Plain TypeScript or Preact, kept light | Manual testing |
 
 ### BLE notes
@@ -230,7 +230,7 @@ Stop is a button only, with a confirmation, so it can’t be hit by accident. Da
 
 ## FIT file output
 
-Each ride produces one FIT activity file, built with the official Garmin FIT JavaScript SDK. Messages are written in this order:
+Each ride produces one FIT activity file, built with the app’s own FIT encoder. The Garmin FIT JavaScript SDK is used by the tests only, to check the output, and is not shipped. Messages are written in this order:
 
 | Order | Message | Content |
 | --- | --- | --- |
@@ -258,8 +258,8 @@ Each ride produces one FIT activity file, built with the official Garmin FIT Jav
 | Privacy | No network requests from the app's own code after the page loads, and no analytics. All data stays on the device, apart from files the rider chooses to write to a folder ([coach folder](Coach%20folder%20PRD.md)). The service worker may fetch a new version of the page itself. |
 | Offline | A PWA with a service worker; works with no connection after the first visit. A new version is applied at launch with one reload, and never while a ride is on. |
 | Code | TypeScript in strict mode. Unit tests with Vitest for the parsers, gearing, recorder and FIT encoding. ESLint and Prettier. |
-| Bundle | Under 300 KB gzipped, including the FIT SDK. |
-| Licence | Open-source licence of the owner’s choice; dependencies must be compatible. |
+| Bundle | Under 300 KB gzipped, including the FIT encoder. |
+| Licence | GPL-3.0-or-later; everything shipped with the app must be compatible with it. |
 
 ## Acceptance criteria and test plan
 

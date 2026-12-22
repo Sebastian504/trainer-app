@@ -207,7 +207,7 @@ On the first run, a dialog asks whether you use virtual or physical gears, then 
 
 Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://sebastian504.github.io/trainer-app/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
-It is a static page: no backend, and no network calls apart from the map tiles behind a route (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Garmin FIT SDK.
+It is a static page: no backend, and no network calls apart from the map tiles behind a route (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
 
 ### How it works
 
@@ -240,7 +240,8 @@ src/
   powerProfile.ts   FTP, CP, W′, the CP test series, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
-  fit.ts            builds the .fit activity file (Garmin FIT SDK)
+  fit.ts            builds the .fit activity file
+  fitEncoder.ts     writes the FIT binary format
   rideImage.ts      draws the route or workout card as an SVG string (rideImageRaster.ts turns it into a PNG)
   history.ts        rolling per-second history behind the tile graphs
   graph.ts          scales and SVG paths for those graphs
@@ -276,4 +277,13 @@ Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS,
 
 ## Licence
 
-[MIT](LICENSE)
+Copyright © 2026 Sebastian Bossung
+
+Trainer App is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. See [LICENSE](LICENSE) for the full text.
+
+Parts that keep their own licences:
+
+- Preact, Workbox, and the Barlow Semi Condensed font: see the [third-party notices](public/third-party-notices.txt).
+- The routes in `routes/` contain data © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright).
+
+Versions published before the change to the GPL remain available under the MIT License.
