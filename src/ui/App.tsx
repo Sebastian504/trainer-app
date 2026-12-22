@@ -195,9 +195,14 @@ export function App({
       }),
     [updates],
   );
+  const massWarning = c.massWarning;
+  useEffect(() => {
+    if (massWarning) setSnack(massWarning.text);
+  }, [massWarning?.id]);
   useEffect(() => {
     if (!snack) return;
-    const t = setTimeout(() => setSnack(undefined), 6000);
+    // a warning has to be readable from the saddle
+    const t = setTimeout(() => setSnack(undefined), snack === massWarning?.text ? 15000 : 6000);
     return () => clearTimeout(t);
   }, [snack]);
 

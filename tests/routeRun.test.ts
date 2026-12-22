@@ -350,3 +350,31 @@ describe('a route against the mock trainer', () => {
     });
   });
 });
+
+describe('checks on the resistance during a ride', () => {
+  async function climb(maxPct: number) {
+    const trainer = new MockTrainer({ cadence: 90, inclinationRange: { minPct: -10, maxPct } });
+    const { c } = await rig(new MemoryStore(), trainer);
+    c.toggleRecording();
+    c.state.gradient = 0.08;
+    c.changeGradient(1);
+    await run(90);
+    return c;
+  }
+
+  it('warns and logs when the trainer is held far below the road', async () => {
+    const c = await climb(2.7);
+    expect(c.massWarning?.text).toMatch(/your settings say 85 kg/);
+    expect(c.sessionLog.some((l) => /resistance limited: wanted .* sent 2\.7 %/.test(l))).toBe(
+      true,
+    );
+    c.dispose();
+  });
+
+  it('stays quiet when the resistance fits', async () => {
+    const c = await climb(27);
+    expect(c.massWarning).toBeUndefined();
+    expect(c.sessionLog.some((l) => l.includes('resistance limited'))).toBe(false);
+    c.dispose();
+  });
+});

@@ -137,4 +137,5 @@ The app stores your settings, library, and history on your device. The coach fol
 - **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
 - **A dialog is stuck behind another.** Result cards and the FTP suggestion come first, then the ride dialog.
+- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent.
 - **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.

@@ -62,6 +62,12 @@ export function gearTable(preset: GearPreset = 'default'): readonly number[] {
   return t;
 }
 
+/**
+ * Descents are sent down to this even if the trainer's range ends higher: the range is for setting
+ * an incline, and the RCR reports 0 % as its lowest.
+ */
+export const SIM_MIN_PCT = -10;
+
 export interface SimParams {
   /** Wind speed, m/s */
   windSpeed: number;
@@ -108,6 +114,8 @@ export interface SimResult {
   params: SimParams;
   /** True if gradient or cw had to be limited */
   limited: boolean;
+  /** The gradient before limiting, percent */
+  wantedPct: number;
 }
 
 /**
@@ -140,11 +148,18 @@ export function simulationParams(opts: {
     cwOut = 0;
   }
 
-  const slopePct = Math.min(range.maxPct, Math.max(range.minPct, slope * 100));
+  const slopePct = Math.min(
+    range.maxPct,
+    Math.max(Math.min(range.minPct, SIM_MIN_PCT), slope * 100),
+  );
   const cwClamped = Math.min(2.55, Math.max(0, cwOut));
   const limited = slopePct !== slope * 100 || cwClamped !== cwOut;
 
-  return { params: { windSpeed: 0, gradientPct: slopePct, crr, cw: cwClamped }, limited };
+  return {
+    params: { windSpeed: 0, gradientPct: slopePct, crr, cw: cwClamped },
+    limited,
+    wantedPct: slope * 100,
+  };
 }
 
 export function encodeSimulation(p: SimParams): EncodedSim {

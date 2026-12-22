@@ -159,7 +159,8 @@ With a 34×14 real ratio, k runs from 0.37 to 1.98, so c\_w’ stays between 0.0
 ### Encoding and clamping
 
 - FTMS 0x11 fields: wind speed sint16 at 0.001 m/s, gradient sint16 at 0.01%, crr uint8 at 0.0001, c\_w uint8 at 0.01 kg/m.
-- Limit s’ to the trainer’s Supported Inclination Range, and c\_w’ to 0–2.55 kg/m. When a value is limited, show a “resistance limited” indicator.
+- Limit s’ to the trainer’s Supported Inclination Range (but send descents down to at least −10 %, because the RCR’s range starts at 0 %), and c\_w’ to 0–2.55 kg/m. When a value is limited, show a “resistance limited” indicator, and note in the session log when limiting starts (with the wanted and sent gradient) and ends.
+- While recording (not in ERG), work out once per second the rider and bike mass that the last 60 s fit: work minus air resistance, over g × (climbed height + crr × distance). Only when those 60 s average 3 % or more. If it is below 70 % or above 140 % of the mass in Settings, warn in the snack bar (at most every 5 minutes) and note it in the session log.
 
 ### Fallback mode B: gradient only
 

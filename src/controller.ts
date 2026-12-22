@@ -11,6 +11,7 @@ import { explainConnectError, isChooserCancelled } from './ble/errors';
 import { Calibration } from './calibration';
 import { buildDiagnostics, type DiagnosticsSnapshot } from './diagnostics';
 import { HistoryBuffer } from './history';
+import { MassCheck, massWayOff, WINDOW_S } from './massCheck';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState, Stat } from './state';
@@ -139,6 +140,10 @@ export class Controller {
   strap?: StrapLink;
   status: Record<Device, ConnectionStatus> = { trainer: 'disconnected', strap: 'disconnected' };
   limited = false;
+  /** The resistance does not fit the set mass; a new `id` for every warning */
+  massWarning?: { id: number; text: string };
+  private massCheck = new MassCheck();
+  private massWarnedAt = -Infinity;
   calibration?: Calibration;
   /** Gradient the next calibration ride uses, as a fraction */
   calibrationGradient = 0;
@@ -239,7 +244,10 @@ export class Controller {
       const modeB = this.settings.gearingMode === 'B' && !this.ergActive;
       if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
     }, 1000);
-    this.historyTimer = setInterval(() => this.sampleHistory(), 1000);
+    this.historyTimer = setInterval(() => {
+      this.sampleHistory();
+      this.checkMass();
+    }, 1000);
     void opts.store
       .loadInProgress()
       .then((r) => {
@@ -793,6 +801,36 @@ export class Controller {
     this.graphHistory.tick(now, live);
   }
 
+  /** Once per second: does the last minute of climbing fit the mass in the settings? */
+  private checkMass(): void {
+    const r = this.recorder;
+    const live = this.state.snapshot();
+    // In ERG the power is the trainer's choice and says nothing about the road
+    if (
+      r.status !== 'running' ||
+      r.autoPaused ||
+      this.ergActive ||
+      this.calibration?.running ||
+      live.power === undefined ||
+      live.speed === undefined
+    ) {
+      this.massCheck.reset();
+      return;
+    }
+    this.massCheck.add({ power: live.power, speed: live.speed, gradient: live.gradient });
+    const estimate = this.massCheck.estimate(this.settings);
+    const set = this.settings.riderMass + this.settings.bikeMass;
+    const now = Date.now();
+    if (estimate === undefined || !massWayOff(estimate, set)) return;
+    if (now - this.massWarnedAt < MASS_WARN_EVERY_MS) return;
+    this.massWarnedAt = now;
+    const kg = Math.max(0, Math.round(estimate));
+    const text = `Resistance looks wrong: your last ${WINDOW_S} s fit a rider and bike of ${kg} kg, but your settings say ${set} kg.`;
+    this.massWarning = { id: now, text };
+    this.record(text);
+    this.emit();
+  }
+
   // ---- recording (FR-6) ----
 
   toggleRecording(): void {
@@ -1057,7 +1095,7 @@ export class Controller {
       await this.sendTarget(t, target);
       return;
     }
-    const { params, limited } = simulationParams({
+    const { params, limited, wantedPct } = simulationParams({
       settings: this.settings,
       gear: this.state.gear,
       baseGradient: this.state.gradient,
@@ -1065,6 +1103,14 @@ export class Controller {
       range: t.inclinationRange,
     });
     const enc = encodeSimulation(params);
+    if (limited !== this.limited) {
+      const range = t.inclinationRange;
+      this.record(
+        limited
+          ? `resistance limited: wanted ${wantedPct.toFixed(1)} %, sent ${params.gradientPct.toFixed(1)} % (trainer range ${range.minPct} to ${range.maxPct} %)`
+          : 'resistance no longer limited',
+      );
+    }
     this.limited = limited;
     this.lastSim = enc;
     this.log(`gear ${this.state.gear} → ${JSON.stringify(enc)}`);
@@ -1159,6 +1205,9 @@ export class Controller {
     this.listeners.forEach((cb) => cb());
   }
 }
+
+/** A wrong resistance stays wrong: remind, do not nag */
+const MASS_WARN_EVERY_MS = 5 * 60_000;
 
 const time = () => new Date().toLocaleTimeString();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

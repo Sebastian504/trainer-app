@@ -33,6 +33,19 @@ describe('gearing', () => {
     expect(r.params.gradientPct).toBe(20);
     expect(r.limited).toBe(true);
   });
+  it('sends descents even if the range starts at 0 %, down to -10 %', () => {
+    const at = (baseGradient: number) =>
+      simulationParams({
+        settings: { ...DEFAULT_SETTINGS, gearing: 'physical' },
+        gear: 12,
+        baseGradient,
+        range: { minPct: 0, maxPct: 27 },
+      });
+    expect(at(-0.05).params.gradientPct).toBeLessThan(-5);
+    expect(at(-0.05).limited).toBe(false);
+    expect(at(-0.15).params.gradientPct).toBe(-10);
+    expect(at(-0.15).limited).toBe(true);
+  });
   it('encodes to FTMS units', () => {
     expect(encodeSimulation({ windSpeed: 0, gradientPct: 5.5, crr: 0.004, cw: 0.19 })).toEqual({
       windSpeed: 0,

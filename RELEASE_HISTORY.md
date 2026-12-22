@@ -4,6 +4,8 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.12: Route map
 
+- Fixed: climbs felt far too light and were ridden far too fast, because the app never sent more than about a tenth of the trainer’s highest gradient (2.7 % on a Decathlon RCR). Descents are now sent to the trainer too.
+- On a climb, the app warns you if the resistance does not fit your weight, and the session log notes when the resistance is limited.
 - The **☰** menu is grouped into **Training**, **App**, and **Help**. The calibration ride and the debug drawer moved to **☰ → Settings**, under **Troubleshooting**.
 - Secondary buttons are lighter and have a clearer outline, so they are easier to see.
 - The gradient and difficulty **−** and **+** buttons are slanted like the other ride controls.
