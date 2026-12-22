@@ -202,14 +202,14 @@ The gearing model is the only part that sends commands to the trainer. Everythin
 
 ## UI and controls
 
-One full-screen ride view, readable from 2 m away on a laptop or a phone in landscape. Gear and power are the largest items on screen.
+One full-screen ride view, readable from 2 m away on a laptop or a phone in landscape. Gradient, power, and gear are the items a rider reads first. The gradient is deliberately large, as large as the power or larger: it gives the rider orientation on what the road is doing. On a phone, everything is smaller, and the shift buttons never cover a value.
 
 ### Ride view layout
 
-- **Top bar:** Connect Trainer and Connect HR (optional) buttons with status dots, a “resistance limited” indicator, the name of the chosen ride (free ride, workout, or route), and a ☰ menu with Settings, History, Controls (the keys), Coach folder, Calibration ride, Debug drawer, and Full screen.
-- **Centre:** the current gear in large type (at least 96 px) with its ratio. Power, 3 s power, cadence, heart rate, speed, distance and time in a grid of tiles (values at least 48 px).
-- **Gradient strip:** base gradient with − and + buttons.
-- **Bottom bar:** large Easier and Harder buttons on either side, with Start/Pause, Skip (when a workout or route is chosen), and Stop in the middle.
+- **Top bar:** Connect Trainer and Connect HR (optional) buttons with status dots, a “resistance limited” indicator, Start/Pause, Skip (when a workout or route is chosen), Stop, the name of the chosen ride (free ride, workout, or route), and a ☰ menu with Settings, History, Controls (the keys), Coach folder, Calibration ride, Debug drawer, and Full screen.
+- **Left:** the gradient in large type with − and + buttons. With a workout, the workout card sits above it. With a route, the route card takes its place and shows the gradient on the elevation profile ([Climbs PRD](Climbs%20PRD.md)).
+- **Right:** power, 3 s power, cadence, heart rate, speed, distance, and time in a grid of tiles, with power the largest.
+- **Bottom bar:** large Easier and Harder buttons on either side of the current gear and its ratio.
 - **Debug drawer** (collapsed): raw FTMS values, the last simulation command sent, control-point responses, and reconnect log.
 
 ### Keyboard

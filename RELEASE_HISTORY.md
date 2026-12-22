@@ -19,6 +19,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - The title bar is shorter once your devices are connected, and the route filters fit on a phone.
 - **Stop ride** in **Workout complete** stops at once.
 - The route **Camino de St Jacques** is spelled correctly, and the synthetic sample climb is no longer among the built-in routes.
+- The **Start a ride** dialog shows three equal choices, each with its own picture and colour, and closes with **×**.
 - In mock mode (`?mock`), **Skip** fills the skipped step or the way to the next climb with the data it would have recorded, to make test rides quickly.
 - The frames of buttons, dialogs, and fields are brighter, so they stand out against the dark background.
 
