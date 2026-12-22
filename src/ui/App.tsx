@@ -369,35 +369,46 @@ export function App({
               : 'Free ride'}
         </span>
         <Menu
-          items={[
+          groups={[
             {
-              label: 'User guide',
-              onSelect: () => window.open(`${import.meta.env.BASE_URL}user-guide.html`, '_blank'),
-            },
-            { label: 'Settings', onSelect: () => setShowSettings(true) },
-            { label: 'History', onSelect: () => setShowHistory(true) },
-            { label: 'Controls', onSelect: () => setShowKeys(true) },
-            {
-              label: c.profile.profile.ftp
-                ? `Power profile · FTP ${c.profile.profile.ftp.value} W`
-                : 'Power profile · set your FTP',
-              onSelect: () => setShowProfile(true),
-            },
-            {
-              label:
-                sync.state === 'needs-permission'
-                  ? 'Coach folder… (needs access)'
-                  : 'Coach folder…',
-              onSelect: () => setShowCoach(true),
-            },
-            ...(physical ? [] : [{ label: 'Calibration ride…', onSelect: () => setShowCal(true) }]),
-            {
-              label: showDebug ? 'Hide debug drawer' : 'Debug drawer',
-              onSelect: () => setShowDebug((v) => !v),
+              title: 'Training',
+              items: [
+                { label: 'History', onSelect: () => setShowHistory(true) },
+                {
+                  label: c.profile.profile.ftp
+                    ? `Power profile · FTP ${c.profile.profile.ftp.value} W`
+                    : 'Power profile · set your FTP',
+                  onSelect: () => setShowProfile(true),
+                },
+                {
+                  label:
+                    sync.state === 'needs-permission'
+                      ? 'Coach folder… (needs access)'
+                      : 'Coach folder…',
+                  onSelect: () => setShowCoach(true),
+                },
+              ],
             },
             {
-              label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
-              onSelect: toggleFullscreen,
+              title: 'App',
+              items: [
+                { label: 'Settings', onSelect: () => setShowSettings(true) },
+                {
+                  label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
+                  onSelect: toggleFullscreen,
+                },
+              ],
+            },
+            {
+              title: 'Help',
+              items: [
+                {
+                  label: 'User guide',
+                  onSelect: () =>
+                    window.open(`${import.meta.env.BASE_URL}user-guide.html`, '_blank'),
+                },
+                { label: 'Controls', onSelect: () => setShowKeys(true) },
+              ],
             },
           ]}
         />
@@ -720,6 +731,15 @@ export function App({
             setShowSettings(false);
           }}
           onClose={() => setShowSettings(false)}
+          onCalibrate={() => {
+            setShowSettings(false);
+            setShowCal(true);
+          }}
+          debugShown={showDebug}
+          onToggleDebug={() => {
+            setShowSettings(false);
+            setShowDebug((v) => !v);
+          }}
         />
       )}
 

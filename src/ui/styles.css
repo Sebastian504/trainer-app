@@ -997,7 +997,6 @@ button.link {
   z-index: 20;
   margin: 0;
   padding: 6px;
-  list-style: none;
   min-width: 352px;
   max-width: calc(100vw - 16px);
   background: var(--panel);
@@ -1016,6 +1015,23 @@ button.link {
 }
 .menu-list button:hover {
   background: var(--bg);
+}
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-group + .menu-group {
+  border-top: 1px solid var(--frame);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.menu-title {
+  padding: 4px 12px 0;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 .snack {
   position: fixed;
@@ -2562,5 +2578,15 @@ select.chip:disabled {
   }
   .rcard.tall .rrow:has(.tiled) .stone span {
     font-size: 11px;
+  }
+}
+
+/* The title bar wraps on a phone and ☰ can end up mid-row: hang the list from the bar */
+@media (max-width: 500px) {
+  .topbar {
+    position: relative;
+  }
+  .menu {
+    position: static;
   }
 }

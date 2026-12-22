@@ -31,7 +31,7 @@ const ADVANCED: NumField[] = [
     key: 'trainerMass',
     label: 'Trainer’s built-in rider mass (kg)',
     step: 0.5,
-    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. Tune with the calibration ride (☰ menu), with virtual gears.',
+    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. With virtual gears, tune it with the calibration ride under Troubleshooting.',
   },
 ];
 const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
@@ -80,10 +80,16 @@ export function SettingsPanel(props: {
   /** A ride is on: the gearing waits until it ends */
   lockGearing?: boolean;
   onClose: () => void;
+  /** Closes the settings and opens the calibration ride */
+  onCalibrate: () => void;
+  debugShown: boolean;
+  /** Closes the settings and shows or hides the debug drawer */
+  onToggleDebug: () => void;
 }) {
   const [s, setS] = useState(props.settings);
   const [about, setAbout] = useState(false);
   const physical = s.gearing === 'physical';
+  const unchanged = JSON.stringify(s) === JSON.stringify(props.settings);
   const valid = ALL.every(
     (n) => (physical && PHYSICAL.includes(n)) || (Number.isFinite(s[n.key]) && s[n.key] > 0),
   );
@@ -118,7 +124,7 @@ export function SettingsPanel(props: {
         class="overlay"
         role="dialog"
         aria-label="Settings"
-        {...backdrop(props.onClose, () => JSON.stringify(s) === JSON.stringify(props.settings))}
+        {...backdrop(props.onClose, () => unchanged)}
       >
         <form
           class="panel settings"
@@ -272,6 +278,21 @@ export function SettingsPanel(props: {
                   </label>
                 </details>
               </Section>
+              <section class="set-section">
+                <header>
+                  <h3>Troubleshooting</h3>
+                </header>
+                {/* both leave the dialog, so unsaved changes have to be settled first */}
+                {!physical && (
+                  <button type="button" disabled={!unchanged} onClick={props.onCalibrate}>
+                    Calibration ride…
+                  </button>
+                )}
+                <button type="button" disabled={!unchanged} onClick={props.onToggleDebug}>
+                  {props.debugShown ? 'Hide debug drawer' : 'Show debug drawer'}
+                </button>
+                {!unchanged && <p class="hint">Save or cancel your changes first.</p>}
+              </section>
             </div>
           </div>
           <div class="row set-footer">

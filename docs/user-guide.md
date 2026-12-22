@@ -2,7 +2,7 @@
 
 The Trainer App turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about you or your rides to a server (the map behind a route is loaded from OpenTopoMap, and you can turn it off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
 
-It is also in the app, as the first item of the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
+It is also in the app, under **Help** in the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
 
 > **For your coach or AI assistant:** give it one of these two instruction files. Each page has a link to the plain file to download.
 >
@@ -101,10 +101,10 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, and **About** with the version.
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
-- **☰ → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
-- **☰ → Debug drawer** (or D): raw readings and the last commands, for when something does not connect.
+- **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
+- **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.
 
 ## Working with a coach or an AI agent
 
