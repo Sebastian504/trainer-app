@@ -60,7 +60,7 @@ ERG is unaffected: a trainer holding a target power ignores gearing in both mode
 
 In physical mode:
 
-- The gear tile is removed, and the Easier and Harder buttons and the arrow keys no longer shift (FR-3.2 does not apply). During an ERG step they stay, because there they change the target power by 5 W, and the bottom bar then reads "Target".
+- The gear tile is removed, and the Easier and Harder buttons and the arrow keys no longer shift (FR-3.2 does not apply). During an ERG step they stay, because there they change the target power by 5 W, and the buttons then read **−5 W** and **+5 W**, with the target between them.
 - The Shifter button is not shown
 - Settings and the menu hide, not disable, the gear table, chainring teeth, cog teeth, and calibration ride entries
 - While a workout step is in ERG, a small **ERG** badge in the title bar replaces the "ERG" text the gear tile shows today

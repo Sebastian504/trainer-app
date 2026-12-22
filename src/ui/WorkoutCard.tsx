@@ -33,6 +33,8 @@ export function WorkoutCard({ c }: { c: Controller }) {
   const left = step ? Math.max(0, (pos.starts[pos.index] ?? 0) + step.seconds - now) : 0;
   const cue = running && !!step && left <= CUE_S;
   const stats = step?.kind === 'max' ? c.stepStats() : undefined;
+  // The plan, unless the trainer cannot hold a power: ERG starts only with the ride
+  const erg = step?.control === 'erg' && c.ergAvailable;
   // Position on the graph in planned time: the start of the current step plus time in it
   const graphNow = step ? step.start + (step.seconds - left) : totalSeconds(w.steps);
 
@@ -45,12 +47,10 @@ export function WorkoutCard({ c }: { c: Controller }) {
       <WorkoutGraph steps={w.steps} now={running ? graphNow : undefined} />
       {step ? (
         <>
-          <div class={`wnow ${c.ergActive ? 'erg' : 'free'}${cue ? ' cue' : ''}`}>
+          <div class={`wnow ${erg ? 'erg' : 'free'}${cue ? ' cue' : ''}`}>
             <div class="wstep">
               <span class="wtitle">{title(step)}</span>
-              <span class={`wmode ${c.ergActive ? 'erg' : 'free'}`}>
-                {c.ergActive ? 'ERG' : 'Free'}
-              </span>
+              <span class={`wmode ${erg ? 'erg' : 'free'}`}>{erg ? 'ERG' : 'Free'}</span>
               <span class="hint">
                 {describe(step, running ? step.seconds - left : undefined, false)}
               </span>

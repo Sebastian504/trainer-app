@@ -1,3 +1,4 @@
+import { routeId } from './routeLibrary';
 import { prefillValues, type PowerProfile } from './powerProfile';
 import type { Route } from './route';
 import type { BuiltInRoute, UserRoute } from './routeLibrary';
@@ -349,7 +350,7 @@ async function resolveUnsafe(link: ParsedLink, ctx: ResolveContext): Promise<Out
 
   if (subject.key === 'route') {
     if (link.params.size) notes.push('p. values were ignored: a route has no parameters.');
-    const id = subject.value;
+    const id = routeId(subject.value);
     const built = await ctx.routes.builtIns();
     const mine = ctx.routes.list();
     const b = built.find((x) => x.id === id);

@@ -24,7 +24,7 @@ It is also in the app, as the first item of the **☰** menu. This guide covers 
 3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
 4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**.
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
-6. Press **Stop** and confirm. A dialog offers **Download .fit**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
+6. Press **Stop** and confirm. A dialog offers **Download .fit only**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
 
 The screen stays on while a ride is running. If the page closes mid-ride, the app offers to resume, export, or discard the ride when you open it again.
@@ -33,13 +33,13 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 
 ## The ride view
 
-| Part     | What it shows                                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------------------- |
-| Tiles    | Power, 3 s power, cadence, heart rate, speed, distance, and ride time, with average and maximum.               |
-| Graphs   | Behind most tiles, the last 1, 3, 5, or 10 minutes (set in the settings). A missing reading is a gap, never 0. |
-| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it reads "ERG". Not shown with physical gears.        |
-| Gradient | The base gradient, from −5 % to +15 %.                                                                         |
-| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                           |
+| Part     | What it shows                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Tiles    | Power, 3 s power, cadence, heart rate, speed, distance, and ride time, with average and maximum.                           |
+| Graphs   | Behind most tiles, the last 1, 3, 5, or 10 minutes (set in the settings). A missing reading is a gap, never 0.             |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears. |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                                     |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                       |
 
 | Key   | Action                                                         |
 | ----- | -------------------------------------------------------------- |
@@ -64,7 +64,7 @@ A workout is a list of timed steps: **steady** at a power target, **free** (you 
 - 17 workouts are built in, in eight types: tests, recovery, endurance, tempo and sweet spot, threshold, VO2max, sprint, strength and climbing.
 - Powers are shares of your **power profile** (**☰ → Power profile**: FTP, critical power, and W′), so one workout fits any rider. With no FTP set, an easy example value is used and you can ride at once.
 - During a workout the view shows the whole plan with a "now" marker, a countdown, and the next step. **Skip** ends a step at once.
-- ERG eases in from a standstill, so you can get going from rest. **Harder** and **Easier** change the target by 5 W for the step. Test steps cannot be changed, so results stay comparable.
+- ERG eases in from a standstill, so you can get going from rest. The shift buttons become **−5 W** and **+5 W**, and change the target for the step. Test steps cannot be changed, so results stay comparable.
 - **Tests:** the FTP test, the ramp test, and the critical power test end with a result card. Nothing is stored as your FTP or critical power until you press **Set as my FTP** (or critical power).
 - You can add your own workouts: **Workout → Add your own workout**, then paste the text or choose a file. The format is in the [workout format](workout-format.html) page.
 
@@ -81,7 +81,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 
 - One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
 - **Stop** saves the ride to the history (the last 10 are kept on this device) and opens the ride dialog. **☰ → History** opens the same dialog for past rides.
-- **Download .fit** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
+- **Download .fit only** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
 - **Download PNG** gives a 1080 × 1350 px picture. A **route card** shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. A **workout card** shows the planned steps (steps you did not reach are dimmed) and the result of a test. Figures with no value are left out, and the card shows no FTP or personal detail.
 - Nothing downloads without a click.
 

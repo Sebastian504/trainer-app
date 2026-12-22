@@ -13,6 +13,31 @@
 * {
   box-sizing: border-box;
 }
+
+/* Slim scrollbars whose track stops short of the rounded corners of a frame */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 14px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--frame);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--frame) transparent;
+  }
+}
 html,
 body {
   margin: 0;
@@ -330,6 +355,13 @@ button.primary {
 
 .history-row {
   justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.history-row > span {
+  min-width: 0;
+}
+.row.start {
+  justify-content: flex-start;
 }
 
 .panel.wide {
@@ -1199,8 +1231,13 @@ kbd {
     font-size: 14px;
     padding: 4px 6px;
   }
-  .chips button.chip {
-    flex: none;
+  /* two rows of three, so no label is cut off */
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .chips .chip {
+    min-width: 0;
   }
   .chips select.chip {
     padding-right: 18px;
@@ -1582,4 +1619,289 @@ select.chip:disabled {
 .strava ol {
   margin: 8px 0;
   padding-left: 20px;
+}
+
+/* The value scales down to its tile when it is long ("1:06:04") */
+.tile {
+  container-type: inline-size;
+}
+.tile .value.long {
+  font-size: min(clamp(32px, min(9vw, 9vh), 96px), 25cqw);
+}
+.vrow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.target {
+  text-align: right;
+}
+.tval {
+  font-size: clamp(36px, min(8vw, 10vh), 100px);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.sub {
+  font-size: clamp(16px, 2.4vh, 22px);
+}
+
+.ride-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.ride-figures dt {
+  color: var(--dim);
+  font-size: 13px;
+}
+.ride-figures dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small screens: phones in landscape (short) and in portrait (narrow). Everything gets smaller,
+   and the ride values scroll if they still do not fit, so they never lie under the shift buttons. */
+@media (max-height: 500px), (max-width: 500px) {
+  main {
+    gap: 6px;
+    padding: 6px;
+  }
+  .device small,
+  .ridemode {
+    display: none;
+  }
+  .topbar {
+    gap: 6px;
+  }
+  .device {
+    padding: 8px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .error-row button {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  .centre {
+    overflow-y: auto;
+    gap: 6px;
+  }
+  .left,
+  .tiles {
+    gap: 6px;
+  }
+
+  .tile {
+    padding: 4px 8px;
+  }
+  .tile .value {
+    font-size: clamp(28px, min(9vw, 10vh), 48px);
+  }
+  .tile.big .value {
+    font-size: clamp(40px, min(14vw, 15vh), 72px);
+  }
+  .label {
+    font-size: 12px;
+  }
+  .sub {
+    font-size: 13px;
+  }
+  .tval {
+    font-size: 32px;
+  }
+  .tile .value.long {
+    font-size: min(32px, 25cqw);
+  }
+
+  .wcard {
+    padding: 6px 8px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+  .wcard .wname:not(.rhead),
+  .wcard .wnote {
+    display: none;
+  }
+  .wcard .wnext {
+    font-size: 13px;
+  }
+  .wgraph {
+    height: 36px;
+    flex: 0 0 auto;
+  }
+  .wnow {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+  .wtitle {
+    font-size: 18px;
+  }
+  .wcard .wnow .hint {
+    font-size: 16px;
+  }
+  .wmode {
+    font-size: 12px;
+  }
+  .wcount {
+    font-size: 36px;
+  }
+
+  /* gradient: label, then - value + on one short row */
+  .gpanel {
+    min-height: auto;
+    gap: 2px;
+  }
+  .gp-val {
+    font-size: 32px;
+  }
+  .step {
+    width: 48px;
+    height: 44px;
+    font-size: 24px;
+  }
+
+  .rhead {
+    font-size: 15px;
+  }
+  .rhead .hint {
+    display: none;
+  }
+  .rhead .focus {
+    min-height: 36px;
+    font-size: 14px;
+  }
+
+  .gear {
+    min-width: 88px;
+    padding: 0 8px;
+  }
+  .gear .label {
+    display: none;
+  }
+  .gear-num {
+    font-size: 32px;
+  }
+  .ratio {
+    font-size: 13px;
+  }
+  .shift {
+    min-height: 56px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+}
+
+/* Short screens (a phone in landscape): 3 s power and distance make way, and on a route the
+   small map does too (the climb view still has it). */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tile.opt {
+    display: none;
+  }
+  .tile.big {
+    grid-column: span 2;
+  }
+  .wcard .wnext {
+    display: none;
+  }
+  .gpanel {
+    flex-direction: row;
+  }
+  .rcard:not(.cv) .route-map {
+    display: none;
+  }
+  .rcard:not(.cv) .rrow {
+    flex: 0 0 auto;
+    flex-direction: row;
+    container-type: normal;
+  }
+  .rcard:not(.cv) .rside {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rcard .route-profile {
+    min-height: 48px;
+  }
+  /* remaining distance and ascent only; the climb view shows all four */
+  .rcard:not(.cv) .rnums {
+    grid-template-columns: max-content;
+  }
+  .rcard:not(.cv) .rnums div:nth-child(1),
+  .rcard:not(.cv) .rnums div:nth-child(4) {
+    display: none;
+  }
+  .choice {
+    aspect-ratio: auto;
+    min-height: 96px;
+  }
+  .rcard .rnums dd {
+    font-size: 16px;
+  }
+  .climb .tiles {
+    flex-basis: 200px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .climb .tile.big {
+    grid-column: span 2;
+  }
+  .climb .tile .value,
+  .climb .tile.big .value {
+    font-size: 26px;
+  }
+}
+
+/* The title bar stays on one row on narrower windows */
+@media (max-width: 900px) {
+  .ridemode {
+    max-width: 16ch;
+    margin: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .rcard:not(.cv) .rnums dt {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+
+/* Five characters ("00:14") in a narrow tile */
+.tile:not(.big) .value.mid {
+  font-size: min(clamp(48px, min(9vw, 9vh), 96px), 36cqw);
+}
+/* Low windows that are not phones: the gradient panel shrinks, and the middle part scrolls */
+@media (max-height: 640px) {
+  .centre {
+    overflow-y: auto;
+  }
+  .gpanel {
+    gap: 2px;
+  }
+  .gp-val {
+    font-size: 48px;
+  }
+}
+@media (max-height: 500px), (max-width: 500px) {
+  .tile:not(.big) .value.mid {
+    font-size: min(clamp(28px, min(9vw, 10vh), 48px), 36cqw);
+  }
+  .gp-val {
+    font-size: 32px;
+  }
+  .rhead > span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .limited {
+    padding: 2px 6px;
+    font-size: 12px;
+  }
 }

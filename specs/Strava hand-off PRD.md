@@ -57,7 +57,7 @@ In the post-ride dialog, between the figures and **Close**, and in the dialog fr
 > 2. Save the activity on Strava.
 > 3. Add the picture: Download PNG and attach it on Strava, or Share it on a phone.
 
-Step 3 appears only for a ride that has a card. The existing **Download .fit**, **Download PNG**, and **Share** buttons stay as they are, so a rider who prefers to do each step alone still can.
+Step 3 appears only for a ride that has a card. The **Download .fit only**, **Download PNG**, and **Share** buttons sit beside it, so a rider who prefers to do each step alone still can.
 
 **Download .fit and open Strava** does two things on one click, named in its label: it downloads the file exactly as **Download .fit** does, and it opens `https://www.strava.com/upload/select` in a new tab (`noopener`, no referrer). The app sends nothing to Strava; the rider's browser simply goes there. If the browser blocks the new tab, the dialog shows the address as a link.
 
@@ -93,7 +93,7 @@ The two buttons are plain text. The app shows no Strava logo. Text that refers t
 5. **FR-19.5** The description contains no rider name and no FTP value other than a test result, and no location. It has no more than two lines.
 6. **FR-19.6** The hint lists the steps in the order Strava needs them. The step about the picture appears only for a ride with a card, and names **Download PNG** and, where the browser can share files, **Share**.
 7. **FR-19.7** The block makes no network request of its own. Nothing is downloaded or opened without the rider's click.
-8. **FR-19.8** The existing buttons (**Download .fit**, **Download PNG**, **Share**, **Close**) and their behaviour do not change.
+8. **FR-19.8** **Download .fit and open Strava** is the dialog's one primary button. **Download .fit only** (the same download, without opening Strava), **Download PNG**, **Share**, and **Close** are secondary.
 9. **FR-19.9** The user guide has a section on the hand-off, with the steps and the Strava help page for file upload. The README and the user guide say "Compatible with Strava" where they state compatibility, and the step in the guide that says "Upload the `.fit` at strava.com/upload" refers to the new button.
 10. **FR-19.10** Works with virtual and physical gears, a route, a workout, or a free ride, and with the mock trainer.
 

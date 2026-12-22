@@ -82,7 +82,7 @@ The card is built as SVG, then drawn to a canvas and saved as PNG, using only br
 ### Where it appears
 
 - **Stop** ends the ride and opens the **post-ride dialog**. The `.fit` file no longer downloads by itself. If the ride has a result to decide first (an FTP, ramp, or CP result card, or the FTP suggestion), that dialog comes first, and the post-ride dialog opens when it is closed.
-- The dialog shows the ride's name and time, a **Download .fit** button, and, for a ride with a route or a workout, the card, a **Download PNG** button, and, in a browser that can share files (`navigator.canShare` with a file), a **Share** button that hands the image to the system share sheet, so on a phone it can go straight to Strava. A free ride shows only the `.fit` button.
+- The dialog shows the ride's name ("Free ride" for a free ride) and time, the ride's figures when there is no card, a **Download .fit only** button, and, for a ride with a route or a workout, the card, a **Download PNG** button, and, in a browser that can share files (`navigator.canShare` with a file), a **Share** button that hands the image to the system share sheet, so on a phone it can go straight to Strava. A free ride shows its figures and the `.fit` button.
 - Closing the dialog does not lose anything: the ride is saved to the history as before, and each history entry opens the same dialog (today it has a **Download .fit** button).
 - File names: the ride's file base for the `.fit`, and the file base plus `-route.png` or `-workout.png` for the card, for example `2026-12-21-1000-col-de-la-madone-route.png`.
 
@@ -95,7 +95,7 @@ The card is built as SVG, then drawn to a canvas and saved as PNG, using only br
 5. **FR-18.5** Each card shows the figures in the table above, and leaves out every figure that has no value. The remaining figures share the row evenly.
 6. **FR-18.6** A test workout's card shows the test result line (FTP, ramp, or critical power estimate) when the ride produced one.
 7. **FR-18.7** A route ridden at a difficulty below 100 % says so in one line.
-8. **FR-18.8** Stop opens a **post-ride dialog** instead of downloading the `.fit` file. It has **Download .fit** for every ride, and for a ride with a card, the card preview. Nothing is downloaded without a click. A result card or FTP suggestion from the same ride comes first, and the post-ride dialog follows it.
+8. **FR-18.8** Stop opens a **post-ride dialog** instead of downloading the `.fit` file. It has **Download .fit only** for every ride, and for a ride with a card, the card preview. Nothing is downloaded without a click. A result card or FTP suggestion from the same ride comes first, and the post-ride dialog follows it.
 9. **FR-18.9** Each ride in the history opens the same dialog, replacing the **Download .fit** button there. An interrupted ride that is exported from the recovery dialog keeps its **Export .fit** button.
 10. **FR-18.10** For a ride with a card, the dialog has **Download PNG**, and **Share** where the browser can share files.
 11. **FR-18.11** The card holds no personal detail: no rider name, no FTP value, no location other than what the route name gives.

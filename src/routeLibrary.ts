@@ -71,6 +71,12 @@ export function saveEffort(v: EffortId, storage: Store = localStorage): void {
   }
 }
 
+/** Built-in routes whose file, and so id, was renamed: old id to new */
+const RENAMED_ROUTES: Record<string, string> = {
+  'builtin:camino-de-st-jaques-from-st-jean': 'builtin:camino-de-st-jacques-from-st-jean',
+};
+export const routeId = (id: string): string => RENAMED_ROUTES[id] ?? id;
+
 /** Imported routes on the device, as route files in localStorage (FR-11.3) */
 export class RouteLibrary {
   private cache?: { raw: string; routes: UserRoute[] };
@@ -153,7 +159,9 @@ export class RouteLibrary {
   favorites(): string[] {
     try {
       const v: unknown = JSON.parse(this.storage.getItem(KEY_FAVORITES) ?? '[]');
-      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+      return Array.isArray(v)
+        ? v.filter((x): x is string => typeof x === 'string').map(routeId)
+        : [];
     } catch {
       return [];
     }
@@ -173,7 +181,9 @@ export class RouteLibrary {
       const v: unknown = JSON.parse(this.storage.getItem(KEY_RIDDEN) ?? '{}');
       if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
       return Object.fromEntries(
-        Object.entries(v).filter((e): e is [string, number] => typeof e[1] === 'number'),
+        Object.entries(v)
+          .filter((e): e is [string, number] => typeof e[1] === 'number')
+          .map(([id, at]) => [routeId(id), at]),
       );
     } catch {
       return {};

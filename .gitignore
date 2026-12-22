@@ -34,3 +34,6 @@ public/skill-*.md
 
 # scratch files, e.g. exported rides
 tmp/
+
+# Local Claude Code skills
+.claude/skills/frontend-design/

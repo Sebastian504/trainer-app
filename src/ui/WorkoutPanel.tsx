@@ -230,7 +230,7 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
                 </button>
               )}
               <button class="act primary" onClick={() => choose(e)}>
-                Select
+                Start ride
               </button>
             </div>
           </div>
@@ -550,7 +550,7 @@ function ParamsDialog(props: {
           </button>
           <button onClick={props.onBack}>Back</button>
           <button class="primary" disabled={!valid} onClick={() => props.onUse(values)}>
-            Use these values
+            Start ride
           </button>
         </div>
       </div>

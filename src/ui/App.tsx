@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
+import { NUDGE_W } from '../controller';
 import type { ConnectionStatus } from '../types';
 import { cadence, heartRate, power, power3s, SCALE_RULES, speedKmh } from '../graph';
 import { HistoryGraph } from './HistoryGraph';
@@ -14,7 +15,7 @@ import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
-import { StartDialog } from './StartDialog';
+import { NoTrainer, StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
 import { KeysInfo } from './KeysInfo';
 import { Menu } from './Menu';
@@ -216,6 +217,7 @@ export function App({
 
   const [confirmStop, setConfirmStop] = useState(false);
   const stop = () => setConfirmStop(true);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const playRef = useRef(play);
   playRef.current = play;
@@ -420,6 +422,10 @@ export function App({
         </div>
       )}
 
+      {active && c.status.trainer === 'disconnected' && (
+        <NoTrainer onConnect={() => void c.connect('trainer')} />
+      )}
+
       {c.notice && <p class="warn">{c.notice}</p>}
       {c.workout && !c.notice && ergMissing && (
         <p class="warn">
@@ -444,9 +450,10 @@ export function App({
           <Tile
             label="Power W"
             value={num(live.power)}
-            sub={
-              active
-                ? `${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W${c.softStarting ? ' (easing in)' : ''} · `}${stats(c.state.power)}`
+            sub={active ? stats(c.state.power) : undefined}
+            target={
+              active && c.currentTarget !== undefined
+                ? { watts: c.currentTarget, easing: c.softStarting }
                 : undefined
             }
             graph={graph(powerLayers, SCALE_RULES.power)}
@@ -509,18 +516,18 @@ export function App({
             disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
             title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
           >
-            ◀ Easier
+            {c.ergActive ? `−${NUDGE_W} W` : '◀ Easier'}
           </button>
           <div class="gear">
-            <div class="label">{physical ? 'Target' : 'Gear'}</div>
+            <div class="label">{c.ergActive ? 'Target W' : 'Gear'}</div>
             <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
-              {c.ergActive ? 'ERG' : live.gear}
+              {c.ergActive ? num(c.currentTarget) : live.gear}
             </div>
             <div class="ratio">
               {c.ergActive
-                ? c.canNudge && c.nudgeWatts
-                  ? `${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)} W`
-                  : dash
+                ? c.nudgeWatts
+                  ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
+                  : 'ERG'
                 : live.ratio.toFixed(2)}
             </div>
           </div>
@@ -530,7 +537,7 @@ export function App({
             disabled={c.ergActive ? !c.canNudge : !c.canShiftHarder}
             title={c.canNudge ? 'Raise the target power by 5 W for this step' : undefined}
           >
-            Harder ▶
+            {c.ergActive ? `+${NUDGE_W} W` : 'Harder ▶'}
           </button>
         </footer>
       )}
@@ -547,13 +554,27 @@ export function App({
             </p>
             <div class="row">
               <button onClick={() => c.exportRide(c.recovered!)}>Export .fit</button>
-              <button onClick={() => void c.discardRecovered()}>Discard</button>
+              <button onClick={() => setConfirmDiscard(true)}>Discard</button>
               <button class="primary" onClick={() => c.resumeRecovered()}>
                 Resume ride
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {c.recovered && confirmDiscard && (
+        <ConfirmDialog
+          title="Discard this ride?"
+          message="It is deleted from this device and cannot be brought back. To keep a copy, cancel and export the .fit file first."
+          confirmLabel="Discard ride"
+          danger
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            void c.discardRecovered();
+          }}
+          onCancel={() => setConfirmDiscard(false)}
+        />
       )}
 
       {c.ftpResult && <ResultCard c={c} />}
@@ -607,7 +628,7 @@ export function App({
               planned. Recording continues in simulation with your last gear and gradient.
             </p>
             <div class="row">
-              <button onClick={stop}>Stop ride</button>
+              <button onClick={() => void c.stop()}>Stop ride</button>
               <button class="primary" onClick={() => c.dismissWorkoutComplete()}>
                 Keep riding
               </button>
@@ -619,6 +640,9 @@ export function App({
       {startStep === 'choose' && (
         <StartDialog
           route={startRoute}
+          onConnect={
+            c.status.trainer === 'disconnected' ? () => void c.connect('trainer') : undefined
+          }
           onFree={() => {
             c.selectWorkout(undefined);
             startRide();
@@ -731,13 +755,16 @@ function DeviceButton(props: {
   onClick: () => void;
 }) {
   return (
-    <button class="device" onClick={props.onClick}>
+    <button
+      class="device"
+      title={`${props.name && props.status !== 'disconnected' ? `${props.name}: ` : ''}${STATUS_LABEL[props.status]}`}
+      onClick={props.onClick}
+    >
       <span class={`dot ${props.status}`} />
       {props.status === 'disconnected' ? `Connect ${props.label}` : props.label}
-      <small>
-        {props.name && props.status !== 'disconnected' ? `${props.name} · ` : ''}
-        {STATUS_LABEL[props.status]}
-      </small>
+      {(props.status === 'connecting' || props.status === 'reconnecting') && (
+        <small>{STATUS_LABEL[props.status]}</small>
+      )}
     </button>
   );
 }
@@ -746,6 +773,8 @@ function Tile(props: {
   label: string;
   value: string;
   sub?: string;
+  /** The power to hold now, shown large beside the value */
+  target?: { watts: number; easing: boolean };
   big?: boolean;
   /** Left out in the climb view */
   opt?: boolean;
@@ -755,7 +784,20 @@ function Tile(props: {
     <div class={`tile${props.big ? ' big' : ''}${props.opt ? ' opt' : ''}`}>
       {props.graph}
       <div class="label">{props.label}</div>
-      <div class="value">{props.value}</div>
+      <div class="vrow">
+        {/* 5: a clock past one hour is too wide for the normal size */}
+        <div
+          class={`value${props.value.length > 5 ? ' long' : props.value.length === 5 ? ' mid' : ''}`}
+        >
+          {props.value}
+        </div>
+        {props.target && (
+          <div class="target">
+            <div class="label">{props.target.easing ? 'Target W, easing in' : 'Target W'}</div>
+            <div class="tval">{props.target.watts}</div>
+          </div>
+        )}
+      </div>
       {props.sub && <div class="sub">{props.sub}</div>}
     </div>
   );

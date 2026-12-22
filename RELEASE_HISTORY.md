@@ -6,6 +6,19 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 - The ride dialog has a **Strava** block. **Download .fit and open Strava** downloads the file and opens Strava's upload page in a new tab. **Copy description** copies the figures of the ride as a short text to paste into Strava.
 - The app still sends nothing to Strava and needs no account link.
+- On phones and other small screens, the ride view has a compact layout, and the shift buttons no longer cover the values.
+- **Discard** on an interrupted ride asks before it deletes the ride.
+- The button that starts a workout or route says **Start ride** (it was **Select** or **Use these values**).
+- The target power is shown large beside your power, and averages and maximums are easier to read.
+- The ride dialog names the ride, shows its figures (also for a free ride), and highlights one button: **Download .fit and open Strava**. The plain download is now **Download .fit only**.
+- The history shows each ride's route or workout and average power.
+- **Esc** closes dialogs, the start dialog and the ride view warn when no trainer is connected, and the first-run questions say what is still missing.
+- A ride time past one hour fits its tile.
+- In ERG, the buttons read **−5 W** and **+5 W**, with the target between them.
+- A workout shows its planned ERG steps as ERG before the ride starts.
+- The title bar is shorter once your devices are connected, and the route filters fit on a phone.
+- **Stop ride** in **Workout complete** stops at once.
+- The route **Camino de St Jacques** is spelled correctly, and the synthetic sample climb is no longer among the built-in routes.
 - In mock mode (`?mock`), **Skip** fills the skipped step or the way to the next climb with the data it would have recorded, to make test rides quickly.
 - The frames of buttons, dialogs, and fields are brighter, so they stand out against the dark background.
 

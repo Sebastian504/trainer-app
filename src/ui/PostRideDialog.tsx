@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { totals } from '../fit';
-import { buildRideCard, cardFilename } from '../rideImage';
+import { buildRideCard, cardFigures, cardFilename, cardKind } from '../rideImage';
 import { renderCardPng } from '../rideImageRaster';
 import { downloadBlob } from '../download';
-import { fileBase } from '../rideSummary';
 import {
   copyToClipboard,
   downloadAndOpenStrava,
@@ -13,7 +12,7 @@ import {
   stravaSteps,
 } from '../stravaHandoff';
 import type { Ride } from '../types';
-import { clock } from './format';
+import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
 
 /** After Stop, and from the history: the .fit file and, for a route or workout ride, the card (FR-18.8) */
@@ -50,7 +49,14 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
   const canShare = !!file && !!navigator.canShare?.({ files: [file] });
   const description = stravaDescription(ride, { ftp });
   const hasCard = !!filename && !failed;
-  const name = ride.route?.file.name ?? ride.workout?.resolved.name ?? fileBase(ride);
+  const name = rideTitle(ride);
+  // Without a card to show them, the figures are listed in the dialog
+  // (the duration is already in the line under the title)
+  const figures = hasCard
+    ? []
+    : cardFigures(ride, cardKind(ride) ?? 'free', { ftp }).filter(
+        (f) => f.label !== 'Time' && f.label !== 'Duration',
+      );
 
   return (
     <div class="overlay" role="dialog" aria-label="Ride finished" {...backdrop(props.onClose)}>
@@ -71,8 +77,18 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
               </>
             )}
             {failed && <p class="warn">The card could not be drawn in this browser.</p>}
-            <div class="row">
-              <button onClick={() => c.exportRide(ride)}>Download .fit</button>
+            {figures.length > 0 && (
+              <dl class="ride-figures">
+                {figures.map((f) => (
+                  <div key={f.label}>
+                    <dt>{f.label}</dt>
+                    <dd>{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div class="row start">
+              <button onClick={() => c.exportRide(ride)}>Download .fit only</button>
               {png && filename && (
                 <button onClick={() => downloadBlob(filename, png.blob)}>Download PNG</button>
               )}
@@ -90,7 +106,10 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
           <div class="strava">
             <h3>Strava</h3>
             <div class="row left">
-              <button onClick={() => setBlocked(!downloadAndOpenStrava(() => c.exportRide(ride)))}>
+              <button
+                class="primary"
+                onClick={() => setBlocked(!downloadAndOpenStrava(() => c.exportRide(ride)))}
+              >
                 Download .fit and open Strava
               </button>
               {description && (
@@ -131,9 +150,7 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
           </div>
         </div>
         <div class="row">
-          <button class="primary" onClick={props.onClose}>
-            Close
-          </button>
+          <button onClick={props.onClose}>Close</button>
         </div>
       </div>
     </div>

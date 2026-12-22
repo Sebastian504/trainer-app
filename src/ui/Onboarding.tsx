@@ -122,6 +122,13 @@ export function Onboarding(props: {
         {gearing === 'physical' && (
           <p class="hint">You can change all of this later in Settings.</p>
         )}
+        {!valid && (
+          <p class="warn" role="status">
+            {gearing
+              ? 'Fill in every field with a number above 0 to save.'
+              : 'Choose virtual or physical gears to continue.'}
+          </p>
+        )}
         <div class="row">
           <button
             type="button"

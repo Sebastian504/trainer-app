@@ -171,7 +171,7 @@ describe('route facts', () => {
   it('is cached by the stored text and changed by the library', () => {
     const lib = new RouteLibrary(mem(), '/', () => Promise.reject(new Error('no network')));
     expect(lib.list()).toEqual([]);
-    const gpx = readFileSync('routes/sample-climb.gpx', 'utf8');
+    const gpx = readFileSync('tests/fixtures/sample-climb.gpx', 'utf8');
     const r = lib.add(gpx, 'Sample');
     expect(r.ok).toBe(true);
     const a = lib.list();
@@ -235,7 +235,7 @@ describe('effort and display', () => {
   });
 
   it('makes one estimator per set of numbers', () => {
-    const r = sample('sample-climb.gpx');
+    const r = sample('Mt Ventoux.gpx');
     const f = routeFacts(r);
     expect(makeEstimator(base)(f.bands).seconds).toBeCloseTo(
       estimateFromBands(f.bands, speedTable(base)).seconds,
@@ -330,9 +330,19 @@ describe('filtering and sorting', () => {
 });
 
 describe('favorites and last ridden', () => {
+  it('follows a built-in route that was renamed', () => {
+    const storage = mem();
+    const lib = new RouteLibrary(storage, '/', () => Promise.reject(new Error('no network')));
+    lib.toggleFavorite('builtin:camino-de-st-jaques-from-st-jean');
+    lib.markRidden('builtin:camino-de-st-jaques-from-st-jean', 1000);
+    const id = 'builtin:camino-de-st-jacques-from-st-jean';
+    expect(lib.favorites()).toEqual([id]);
+    expect(lib.lastRidden()).toEqual({ [id]: 1000 });
+  });
+
   it('stores them and forgets them when the route is deleted', () => {
     const lib = new RouteLibrary(mem(), '/', () => Promise.reject(new Error('no network')));
-    const gpx = readFileSync('routes/sample-climb.gpx', 'utf8');
+    const gpx = readFileSync('tests/fixtures/sample-climb.gpx', 'utf8');
     const r = lib.add(gpx, 'Sample');
     if (!r.ok) throw new Error(r.error);
     const id = r.value.id;

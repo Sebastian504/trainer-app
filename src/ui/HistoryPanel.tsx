@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { totals } from '../fit';
 import type { Ride } from '../types';
-import { clock, km } from './format';
+import { clock, km, rideTitle } from './format';
 import { backdrop } from './backdrop';
 import { PostRideDialog } from './PostRideDialog';
 
@@ -24,7 +24,13 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
           return (
             <div class="row history-row" key={r.id}>
               <span>
-                {new Date(r.startedAt).toLocaleString()} · {clock(t.timerSec)} · {km(t.distance)} km
+                <strong>{rideTitle(r)}</strong>
+                <br />
+                <span class="hint">
+                  {new Date(r.startedAt).toLocaleString()} · {clock(t.timerSec)} · {km(t.distance)}{' '}
+                  km
+                  {t.power.avg !== undefined && ` · avg ${Math.round(t.power.avg)} W`}
+                </span>
               </span>
               <button onClick={() => setOpen(r)}>Download…</button>
             </div>

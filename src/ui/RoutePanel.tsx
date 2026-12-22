@@ -289,7 +289,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
                 </button>
               )}
               <button class="act primary" disabled={busy} onClick={() => void select(item)}>
-                Select
+                Start ride
               </button>
             </div>
           </div>
