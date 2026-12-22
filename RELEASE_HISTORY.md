@@ -6,6 +6,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 - **Power zones** from your FTP and **heart rate zones** from your maximum heart rate, with Strava’s boundaries. Enter the maximum and change the boundaries in **☰ → Settings → Zones**.
 - While riding, power and heart rate fields and the workout target show their zone.
+- A route ridden below 100 % difficulty, or with a skip, is saved as indoor cycling, so that Strava matches no segments with it.
 - After the ride, the ride dialog shows the time in each zone. The coach folder gets the zones and the times too.
 
 ## 0.13: Ride fields

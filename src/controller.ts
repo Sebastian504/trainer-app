@@ -419,6 +419,7 @@ export class Controller {
     const ride = this.recorder.ride;
     if (ride?.route && this.routeRunning) {
       ride.route.difficulty = v;
+      if (v < 100) ride.route.eased = true;
       this.recorder.save();
     }
     this.emit(); // the gradient follows at the next second
@@ -886,6 +887,7 @@ export class Controller {
       const rideRoute: RideRoute | undefined = this.route && {
         file: toRouteFile(this.route),
         difficulty: this.difficulty,
+        ...(this.difficulty < 100 ? { eased: true } : {}),
       };
       r.start(Date.now(), rideWorkout, rideRoute);
       keepScreenOn(true);

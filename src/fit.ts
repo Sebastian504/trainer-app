@@ -166,6 +166,14 @@ function summaryFields(t: Totals) {
   });
 }
 
+/**
+ * A route ridden below 100 % difficulty at any time, or with a stretch skipped. Its file is marked
+ * as indoor cycling, whatever the setting, so that Strava keeps no position and matches no segment
+ * with a time the road did not ask for.
+ */
+export const savedAsIndoor = (ride: Ride): boolean =>
+  !!ride.route && (!!ride.route.eased || ride.route.difficulty < 100 || !!ride.route.skipped);
+
 /** Build the activity file in the order given by the PRD (events interleaved by time). */
 export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): Uint8Array {
   const t = totals(ride);
@@ -190,6 +198,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
   const climbFields = climb
     ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
     : {};
+  const subSport = SUB_SPORT[savedAsIndoor(ride) ? 'indoor_cycling' : settings.fitSubSport];
   const lapMesg = (lt: Totals, index: number) => ({
     ...summaryFields(lt),
     timestamp: date(lt.end),
@@ -197,7 +206,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     event: 'lap',
     eventType: 'stop',
     sport: 'cycling',
-    subSport: SUB_SPORT[settings.fitSubSport],
+    subSport,
     ...climbFields,
   });
   // One lap per executed workout step, else one lap for the whole ride
@@ -251,7 +260,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     event: 'session',
     eventType: 'stop',
     sport: 'cycling',
-    subSport: SUB_SPORT[settings.fitSubSport],
+    subSport,
     firstLapIndex: 0,
     numLaps: laps.length,
     ...climbFields,

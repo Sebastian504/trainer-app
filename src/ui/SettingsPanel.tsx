@@ -241,7 +241,8 @@ export function SettingsPanel(props: {
                     <option value="virtual_activity">Virtual ride</option>
                   </select>
                   <span class="hint">
-                    Strava keeps elevation and position only for a virtual ride.
+                    Strava keeps elevation and position only for a virtual ride. A route ridden
+                    below 100 % difficulty, or with a skip, is always saved as indoor cycling.
                   </span>
                 </label>
               </Section>

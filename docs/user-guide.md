@@ -114,6 +114,8 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 
 ### Putting a ride on Strava
 
+A route ridden with the **difficulty below 100 %**, even for part of the ride, or with a **Skip**, is saved as indoor cycling. Strava then shows no map and no elevation for it, and it cannot take a segment record with a gentler climb or a shortcut.
+
 The app is compatible with Strava, with no account link and no setup. It sends nothing to Strava; your browser only opens Strava's page. The ride dialog has a **Strava** block:
 
 1. Press **Download .fit and open Strava**. The file downloads and Strava's upload page opens in a new tab. If the browser blocks the tab, the dialog shows the address as a link.

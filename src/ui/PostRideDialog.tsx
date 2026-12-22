@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
-import { totals } from '../fit';
+import { savedAsIndoor, totals } from '../fit';
 import { buildRideCard, cardFigures, cardFilename, cardKind } from '../rideImage';
 import { renderCardPng } from '../rideImageRaster';
 import { downloadBlob } from '../download';
@@ -151,6 +151,12 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
                 value={description}
                 onFocus={(e) => e.currentTarget.select()}
               />
+            )}
+            {savedAsIndoor(ride) && (
+              <p class="hint">
+                Ridden below 100 % difficulty or with a skip, so the file says indoor cycling:
+                Strava shows no map and no elevation, and matches no segments.
+              </p>
             )}
             <ol class="hint">
               {stravaSteps(hasCard, canShare).map((t) => (

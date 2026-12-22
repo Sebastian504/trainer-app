@@ -111,6 +111,8 @@ export interface RideRoute {
   file: RouteFile;
   /** Percent, in force now */
   difficulty: number;
+  /** The difficulty was below 100 % at some time in the ride, even if it was set back */
+  eased?: boolean;
   /**
    * Metres of the route skipped with the skip key. The route position is the ridden distance
    * plus this, so the recorded distance has no jump (FR-11).
