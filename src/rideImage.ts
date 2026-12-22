@@ -38,7 +38,12 @@ export interface CardOptions {
 export interface Figure {
   value: string;
   label: string;
+  /** The figure as one phrase for the Strava description (FR-19.4), for example "Distance 31.4 km" */
+  plain: string;
 }
+
+/** The figures of a ride without a card, for the Strava description (FR-19.4) */
+export type FigureKind = CardKind | 'free';
 
 /** Which card a ride gets, or undefined when it gets none (FR-18.1, FR-18.14) */
 export function cardKind(ride: Ride): CardKind | undefined {
@@ -68,7 +73,7 @@ function clock(totalSeconds: number): string {
 }
 
 /** The figures of a card, in order, without the ones that have no value (FR-18.5) */
-export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}): Figure[] {
+export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}): Figure[] {
   const t = totals(ride);
   const np = normalizedPower(ride.samples);
   const tss =
@@ -77,33 +82,51 @@ export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}):
       : undefined;
   const hasSpeed = ride.samples.some((s) => s.speed !== undefined);
   const out: (Figure | undefined)[] = [];
-  const fig = (v: number | undefined, label: string, fmt: (v: number) => string) =>
-    v === undefined || !Number.isFinite(v) ? undefined : { value: fmt(v), label };
+  /** `label` is drawn on the card; `name` and `unit` make the description phrase */
+  const fig = (
+    v: number | undefined,
+    label: string,
+    fmt: (v: number) => string,
+    name: string,
+    unit = '',
+  ): Figure | undefined =>
+    v === undefined || !Number.isFinite(v)
+      ? undefined
+      : { value: fmt(v), label, plain: `${name} ${fmt(v)}${unit && ` ${unit}`}` };
   const w = (v: number) => String(Math.round(v));
+  const dist = t.distance > 0 && hasSpeed ? t.distance / 1000 : undefined;
   if (kind === 'route') {
     out.push(
-      fig(t.distance > 0 && hasSpeed ? t.distance / 1000 : undefined, 'Distance km', (v) =>
-        v.toFixed(1),
-      ),
-      fig(t.timerSec, 'Time', clock),
-      fig(ascentRidden(ride.samples), 'Ascent m', w),
-      fig(t.power.avg, 'Avg power W', w),
-      fig(np, 'Norm. power W', w),
+      fig(dist, 'Distance km', (v) => v.toFixed(1), 'Distance', 'km'),
+      fig(t.timerSec, 'Time', clock, 'Time'),
+      fig(ascentRidden(ride.samples), 'Ascent m', w, 'Ascent', 'm'),
+      fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
+      fig(np, 'Norm. power W', w, 'NP', 'W'),
       fig(
         hasSpeed && t.timerSec > 0 ? (t.distance / t.timerSec) * 3.6 : undefined,
         'Avg speed km/h',
         n1,
+        'Avg speed',
+        'km/h',
       ),
-      fig(t.heartRate.avg, 'Avg heart rate', w),
+      fig(t.heartRate.avg, 'Avg heart rate', w, 'Avg HR'),
+    );
+  } else if (kind === 'workout') {
+    out.push(
+      fig(t.timerSec, 'Duration', clock, 'Time'),
+      fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
+      fig(np, 'Norm. power W', w, 'NP', 'W'),
+      fig(tss, 'TSS', w, 'TSS'),
+      fig(t.heartRate.avg, 'Avg heart rate', w, 'Avg HR'),
+      fig(t.cadence.avg, 'Avg cadence rpm', w, 'Avg cadence', 'rpm'),
     );
   } else {
     out.push(
-      fig(t.timerSec, 'Duration', clock),
-      fig(t.power.avg, 'Avg power W', w),
-      fig(np, 'Norm. power W', w),
-      fig(tss, 'TSS', w),
-      fig(t.heartRate.avg, 'Avg heart rate', w),
-      fig(t.cadence.avg, 'Avg cadence rpm', w),
+      fig(t.timerSec, 'Time', clock, 'Time'),
+      fig(dist, 'Distance km', (v) => v.toFixed(1), 'Distance', 'km'),
+      fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
+      fig(np, 'Norm. power W', w, 'NP', 'W'),
+      fig(t.heartRate.avg, 'Avg heart rate', w, 'Avg HR'),
     );
   }
   return out.filter((f): f is Figure => f !== undefined);

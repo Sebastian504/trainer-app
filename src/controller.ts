@@ -15,7 +15,7 @@ import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState, Stat } from './state';
 import type { RideStore } from './storage';
-import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Settings } from './types';
+import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
 import {
   baseGradient,
   nextClimbStart,
@@ -72,6 +72,8 @@ export interface ControllerOptions {
   library?: Pick<WorkoutLibrary, 'markRidden'>;
   /** Remembers when a route was last ridden (FR-15.10) */
   routes?: Pick<RouteLibrary, 'markRidden'>;
+  /** Mock mode: Skip records the data the skipped step or climb would have produced */
+  fillSkips?: boolean;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
   onRideSaved?: (ride: Ride) => void | Promise<void>;
   /** Called (after a short delay) when connections or errors change: the text of the session log */
@@ -422,6 +424,29 @@ export class Controller {
     const here = this.routePosition;
     const to = nextClimbStart(r, here);
     if (to === undefined) return;
+    if (this.opts.fillSkips && this.recorder.ride?.samples.length) {
+      const ride = this.recorder.ride;
+      const last = ride.samples.at(-1) as Sample;
+      const v = Math.max(last.speed ?? 0, 3);
+      const n = Math.ceil((to - here) / v);
+      this.recorder.inject(
+        Array.from({ length: n }, (_, i) => {
+          const d = here + v * (i + 1);
+          return {
+            ...last,
+            t: last.t + 1000 * (i + 1),
+            speed: v,
+            distance: last.distance + v * (i + 1),
+            gradient: baseGradient(r, Math.min(d, r.length - 1), this.difficulty),
+            altitude: elevationAt(r, d),
+            ...coordsAt(r, d),
+          };
+        }),
+      );
+      this.syncRoute();
+      this.emit();
+      return;
+    }
     rr.skipped = (rr.skipped ?? 0) + (to - here);
     this.recorder.save();
     if (this.recorder.status === 'running') this.syncRoute();
@@ -572,7 +597,38 @@ export class Controller {
   skip(): void {
     if (this.routeRunning) return this.skipRoute();
     const ride = this.recorder.ride;
-    if (!this.currentStep || !ride?.workout) return;
+    const step = this.currentStep;
+    if (!step || !ride?.workout) return;
+    const pos = this.position;
+    const left = pos ? (pos.starts[pos.index] ?? 0) + step.seconds - this.recorder.timerSeconds : 0;
+    if (this.opts.fillSkips && pos && left > 0) {
+      const last = ride.samples.at(-1);
+      const live = this.state.snapshot();
+      const base = {
+        power: last?.power ?? live.power ?? 150,
+        cadence: last?.cadence ?? live.cadence ?? 90,
+        heartRate: last?.heartRate ?? live.heartRate,
+        speed: last?.speed ?? live.speed ?? 6,
+        gear: this.state.gear,
+      };
+      const t0 = last?.t ?? Math.round(Date.now() / 1000) * 1000;
+      const start = pos.starts[pos.index] ?? 0;
+      const filled: Sample[] = [];
+      for (let i = 0; i < left; i++) {
+        const target = targetAt(step, this.recorder.timerSeconds + i - start);
+        filled.push({
+          ...base,
+          ...(target !== undefined ? { power: target, target } : {}),
+          t: t0 + 1000 * (i + 1),
+          distance: this.state.distance + base.speed * (i + 1),
+          gradient: step.gradient !== undefined ? step.gradient / 100 : this.state.gradient,
+        });
+      }
+      this.recorder.inject(filled);
+      this.syncWorkout();
+      this.emit();
+      return;
+    }
     ride.workout.skips.push(this.recorder.timerSeconds);
     this.recorder.save();
     this.syncWorkout();

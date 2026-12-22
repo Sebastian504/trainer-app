@@ -1,6 +1,6 @@
 {
   "name": "trainer-app",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Browser trainer app: virtual gearing for a smart trainer over Web Bluetooth FTMS",

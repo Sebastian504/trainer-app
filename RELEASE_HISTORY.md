@@ -2,6 +2,13 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.11: Strava hand-off
+
+- The ride dialog has a **Strava** block. **Download .fit and open Strava** downloads the file and opens Strava's upload page in a new tab. **Copy description** copies the figures of the ride as a short text to paste into Strava.
+- The app still sends nothing to Strava and needs no account link.
+- In mock mode (`?mock`), **Skip** fills the skipped step or the way to the next climb with the data it would have recorded, to make test rides quickly.
+- The frames of buttons, dialogs, and fields are brighter, so they stand out against the dark background.
+
 ## 0.10: Ride image
 
 - After **Stop**, a dialog offers the ride instead of downloading the `.fit` by itself: **Download .fit**, and for a route or workout ride a 1080 × 1350 px picture with **Download PNG** and, where the browser can share files, **Share**.

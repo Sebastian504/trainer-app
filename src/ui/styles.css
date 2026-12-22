@@ -2,7 +2,8 @@
   color-scheme: dark;
   --bg: #0b0d10;
   --panel: #161a20;
-  --line: #2a303a;
+  --line: #3a414d;
+  --frame: #6b7686;
   --fg: #e8eaed;
   --dim: #8b94a3;
   --accent: #4ade80;
@@ -38,7 +39,7 @@ input {
 }
 button {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 10px;
   padding: 8px 14px;
   cursor: pointer;
@@ -115,7 +116,7 @@ button.primary {
 }
 .badge {
   color: var(--dim);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 2px 8px;
 }
@@ -256,7 +257,7 @@ button.primary {
 }
 .panel {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 14px;
   padding: 16px;
   width: min(440px, 100%);
@@ -284,7 +285,7 @@ button.primary {
 .panel input[type='number'],
 .panel select {
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 8px;
   color: var(--fg);
@@ -523,7 +524,7 @@ button.primary {
   width: 100%;
   background: var(--bg);
   color: var(--fg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 8px;
   font-family: ui-monospace, monospace;
@@ -787,7 +788,7 @@ button.primary {
 }
 .set-section {
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 12px;
   padding: 10px 12px;
   display: flex;
@@ -914,7 +915,7 @@ button.link {
   min-width: 352px;
   max-width: calc(100vw - 16px);
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 12px;
   box-shadow: 0 8px 24px #000a;
   display: flex;
@@ -1131,7 +1132,7 @@ button.danger {
 kbd {
   min-width: 36px;
   padding: 6px 10px;
-  border: 1px solid #3a4150;
+  border: 1px solid var(--frame);
   border-bottom-width: 3px;
   border-radius: 8px;
   background: #1c2129;
@@ -1170,7 +1171,7 @@ kbd {
   min-height: 44px;
   background: var(--bg);
   color: var(--fg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 16px;
@@ -1226,7 +1227,7 @@ select.chip,
   background-repeat: no-repeat;
   background-color: var(--bg);
   color: var(--fg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   font: inherit;
   text-overflow: ellipsis;
 }
@@ -1315,7 +1316,7 @@ select.chip.on {
   margin-left: 8px;
   padding: 0 6px;
   border-radius: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   font-size: 12px;
 }
 .badge.erg {
@@ -1385,7 +1386,7 @@ select.chip.on {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 10px;
   padding: 10px;
 }
@@ -1405,7 +1406,7 @@ select.chip.on {
 .pp-guess input[type='date'],
 .pp-row input[type='number'] {
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 8px;
   color: var(--fg);
@@ -1471,7 +1472,7 @@ select.chip.on {
   min-height: 40px;
   background: var(--bg);
   color: var(--fg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 4px 8px;
   font: inherit;
@@ -1518,7 +1519,7 @@ select.chip:disabled {
   white-space: pre-wrap;
   word-break: break-word;
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   padding: 8px;
   font-size: 13px;
@@ -1529,7 +1530,7 @@ select.chip:disabled {
 }
 
 .gearing-choice {
-  border: 1px solid var(--line);
+  border: 1px solid var(--frame);
   border-radius: 8px;
   margin: 0 0 8px;
   padding: 8px 12px;
@@ -1545,4 +1546,40 @@ select.chip:disabled {
   object-fit: contain;
   border-radius: 8px;
   background: var(--bg);
+}
+
+.ride-dialog {
+  width: min(880px, 100%);
+}
+.ride-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.ride-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ride-left .row {
+  justify-content: flex-start;
+}
+.strava {
+  border: 1px solid var(--frame);
+  border-radius: 12px;
+  padding: 12px;
+}
+@media (max-width: 700px) {
+  .ride-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.strava h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.strava ol {
+  margin: 8px 0;
+  padding-left: 20px;
 }

@@ -53,6 +53,7 @@ export function boot(
     createTrainer,
     createStrap,
     download: downloadFit,
+    fillSkips: mock,
     onRideSaved: (ride) => sync.onRideSaved(ride),
     onDiagnostics: (text, startedAt) => sync.onDiagnostics(text, startedAt),
   });
