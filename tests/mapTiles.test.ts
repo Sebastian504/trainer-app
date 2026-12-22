@@ -9,11 +9,24 @@ import {
   zoomFor,
   type View,
 } from '../src/mapTiles';
-import { haversine, type Route } from '../src/route';
+import { coordsAt, haversine, type Route } from '../src/route';
 import { loadSettings } from '../src/settings';
 
 const route = (lat: number[], lon: number[]) => ({ lat, lon }) as Route;
 const r = route([46, 46.02, 46.05], [7, 7.04, 7.02]);
+/** A straight road of `points` points 50 m apart, from 46° N 7° E; heading 0 is east, 90 south */
+function straight(heading: number, points = 201): Route {
+  const rad = (heading * Math.PI) / 180;
+  const deg = 50 / 111_195;
+  const i = Array.from({ length: points }, (_, n) => n);
+  return {
+    lat: i.map((n) => 46 - n * deg * Math.sin(rad)),
+    lon: i.map((n) => 7 + (n * deg * Math.cos(rad)) / Math.cos((46 * Math.PI) / 180)),
+    elevation: i.map(() => 0),
+    step: 50,
+    length: (points - 1) * 50,
+  } as Route;
+}
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** Screen position of a coordinate */
@@ -60,12 +73,53 @@ describe('follow view', () => {
   it.each([
     [1200, 600],
     [360, 500],
-  ])('covers about 5 km on its longer side (%i × %i), centred on the rider', (w, h) => {
-    const v = followView(r, { lat: 46.02, lon: 7.04 }, w, h);
-    expect(screen(v, 46.02, 7.04)).toEqual({ x: w / 2, y: h / 2 });
+  ])('covers about 5 km on its longer side (%i × %i)', (w, h) => {
+    const v = followView(straight(0), 1000, w, h);
     const degLon = Math.max(w, h) / v.scale;
     const span = haversine(46, 7, 46, 7 + degLon * 360);
     expect(Math.abs(span - FOLLOW_SPAN_M)).toBeLessThan(50);
+  });
+
+  /** Where the rider is on the map at `d` m, as parts of its width and height */
+  const rider = (route: Route, d: number, w = 900, h = 600) => {
+    const c = coordsAt(route, d);
+    const p = screen(followView(route, d, w, h), c.lat, c.lon);
+    return { x: p.x / w, y: p.y / h };
+  };
+
+  it.each([
+    ['east', 0, 1 / 3, 1 / 2],
+    ['south', 90, 1 / 2, 1 / 3],
+    ['west', 180, 2 / 3, 1 / 2],
+    ['north', 270, 1 / 2, 2 / 3],
+  ])('leaves two thirds of the map ahead, riding %s', (_, heading, x, y) => {
+    const p = rider(straight(heading), 1000);
+    expect(p.x).toBeCloseTo(x, 2);
+    expect(p.y).toBeCloseTo(y, 2);
+  });
+
+  it('centres the rider at the end of the route', () => {
+    const route = straight(0);
+    expect(rider(route, route.length)).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it('moves the rider smoothly through a turn back', () => {
+    const out = straight(0, 101);
+    const back = [...out.lon].reverse().slice(1);
+    const route = {
+      ...out,
+      lat: [...out.lat, ...back.map(() => 46)],
+      lon: [...out.lon, ...back],
+      elevation: [...out.elevation, ...back.map(() => 0)],
+      length: 2 * out.length,
+    };
+    let last = rider(route, 0);
+    for (let d = 10; d <= route.length; d += 10) {
+      const p = rider(route, d);
+      expect(Math.abs(p.x - last.x)).toBeLessThan(0.02);
+      last = p;
+    }
+    expect(rider(route, 7000).x).toBeCloseTo(2 / 3, 2);
   });
 });
 

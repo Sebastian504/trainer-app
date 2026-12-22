@@ -75,7 +75,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
 - With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
 - Several routes are built in. Add your own with **Add a route**.
-- The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
+- The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
 - The map comes from OpenTopoMap, whose server sees your IP address and which area you look at, which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
 - **Skip** (N) jumps to the next climb. When you reach the summit, the ride goes on as a free ride.
 

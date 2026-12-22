@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fitView, followView, project, TILE_SOURCE, tilesIn, type Tile } from '../mapTiles';
 import { coordsAt, type Route } from '../route';
+import { useGlide } from './useGlide';
 import { useSize } from './useSize';
 
 /** How far beyond the follow view tiles are loaded, so that it shows no gaps when it moves */
@@ -56,12 +57,14 @@ export function TiledMap({
   aspect: number;
 }) {
   const [ref, { w, h }] = useSize();
-  const d = at === undefined ? undefined : Math.min(Math.max(at, 0), route.length);
+  // the follow view glides between the positions, so that the map does not jump once a second
+  const glided = useGlide(Math.min(Math.max(at ?? 0, 0), route.length), follow);
+  const d = at === undefined ? undefined : glided;
   const here = coordsAt(route, d ?? 0);
   const pad = Math.max(8, Math.min(w, h) * 0.05);
   // the attribution stays clear of the route; on a narrow map it takes two lines
   const inset = { top: pad, left: pad, right: pad, bottom: pad + (w < 360 ? 24 : 12) };
-  const view = follow ? followView(route, here, w, h) : fitView(route, w, h, inset);
+  const view = follow ? followView(route, glided, w, h) : fitView(route, w, h, inset);
   const shown = w > 0 && h > 0;
 
   // Line points in pixels from the start of the route: unchanged while the map only moves
@@ -80,13 +83,15 @@ export function TiledMap({
     [points, every],
   );
   const dot = d === undefined ? undefined : px(here.lat, here.lon);
-  const ridden =
-    d === undefined
-      ? undefined
-      : [
-          ...points.slice(0, Math.floor(d / route.step) + 1).filter((_, i) => i % every === 0),
-          dot,
-        ].join(' ');
+  // The ridden line up to the last point passed changes only there; the rest of it, to the dot, is
+  // drawn apart, so that a long line is not redrawn with every step of the glide
+  const passed = d === undefined ? 0 : Math.floor(d / route.step) + 1;
+  const ridden = useMemo(
+    () => points.slice(0, passed).filter((_, i) => i % every === 0),
+    [points, passed, every],
+  );
+  const done = useMemo(() => ridden.join(' '), [ridden]);
+  const tip = dot === undefined ? undefined : `${ridden.at(-1) ?? dot} ${dot}`;
   const dx = w / 2 + (origin.x - view.cx) * view.scale;
   const dy = h / 2 + (origin.y - view.cy) * view.scale;
   const [dotX, dotY] = dot?.split(',') ?? [];
@@ -103,10 +108,12 @@ export function TiledMap({
           <g transform={`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`}>
             <polyline class="ml-outline" points={whole} />
             <polyline class="ml-ahead" points={whole} />
-            {ridden && (
+            {tip && (
               <>
-                <polyline class="ml-outline ml-done-outline" points={ridden} />
-                <polyline class="ml-ridden" points={ridden} />
+                <polyline class="ml-outline ml-done-outline" points={done} />
+                <polyline class="ml-outline ml-done-outline" points={tip} />
+                <polyline class="ml-ridden" points={done} />
+                <polyline class="ml-ridden" points={tip} />
               </>
             )}
             {dot && <circle class="ml-dot" cx={dotX} cy={dotY} r="6" />}

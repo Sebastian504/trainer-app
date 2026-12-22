@@ -8,6 +8,8 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - In the climb view, the map follows you, about 5 km across. **Whole route** and **Follow** switch between the two.
 - The map background is **on by default**. It loads map pictures from OpenTopoMap, whose server sees your IP address and which area you look at. Turn it off with **Map background** in **☰ → Settings**, and the app asks for nothing.
 - Without a connection, the route is drawn as a line, as before.
+- While the map follows you, your dot now sits back from the middle, so that about two thirds of the map show the road ahead. North is still up.
+- The map that follows you now moves smoothly instead of in steps of one second.
 - Trainer App is now free software under the GNU General Public License, version 3 or later. **About** links to the source code, the license, and the notices for third-party parts.
 
 ## 0.11: Strava hand-off

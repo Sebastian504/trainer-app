@@ -1,5 +1,5 @@
 /** The map behind a route (FR-20): Web Mercator, the view, and the tiles it needs. Pure. */
-import type { Route } from './route';
+import { coordsAt, type Route } from './route';
 
 /** The one place that names the map source */
 export const TILE_SOURCE = {
@@ -20,6 +20,11 @@ export const TILE_SIZE = 256;
 /** Ground covered by the longer side of the follow view (FR-20.3), metres */
 export const FOLLOW_SPAN_M = 5000;
 const EQUATOR_M = 40_075_016.686;
+/** The stretch of road whose average position gives the direction of travel, metres */
+const AHEAD_M = 1500;
+const AHEAD_SAMPLE_M = 50;
+/** From this distance of that average position on, the rider is as far off centre as it gets */
+const FULL_OFFSET_M = 400;
 
 /** A position in the world square: 0 to 1, from the west and from the north */
 export function project(lat: number, lon: number): { x: number; y: number } {
@@ -78,19 +83,38 @@ export function fitView(route: Route, w: number, h: number, inset: Insets): View
 }
 
 /**
- * Centred on the rider, the longer side covering FOLLOW_SPAN_M (FR-20.3). The ground scale is taken
- * at the route's start, so that it does not change while riding.
+ * The view that moves with the rider at `d` m, the longer side covering FOLLOW_SPAN_M (FR-20.3).
+ * North is up, and the rider sits back from the centre, so that two thirds of the map along the
+ * direction of travel show the road ahead. The direction is that of the average position of the
+ * next AHEAD_M, so that bends do not swing the map. Where the road ahead comes back on itself, or
+ * ends, that average is close to the rider, and so is the centre. The ground scale is taken at the
+ * route's start, so that it does not change while riding.
  */
-export function followView(
-  route: Route,
-  here: { lat: number; lon: number },
-  w: number,
-  h: number,
-): View {
+export function followView(route: Route, d: number, w: number, h: number): View {
   const lat0 = ((route.lat[0] as number) * Math.PI) / 180;
-  const scale = (Math.max(w, h) * EQUATOR_M * Math.cos(lat0)) / FOLLOW_SPAN_M;
-  const c = project(here.lat, here.lon);
-  return { cx: c.x, cy: c.y, scale, w, h };
+  const metres = EQUATOR_M * Math.cos(lat0); // of one world width
+  const scale = (Math.max(w, h) * metres) / FOLLOW_SPAN_M;
+  const at = (m: number) => {
+    const c = coordsAt(route, Math.min(m, route.length));
+    return project(c.lat, c.lon);
+  };
+  const here = at(d);
+  let x = 0;
+  let y = 0;
+  const n = AHEAD_M / AHEAD_SAMPLE_M;
+  for (let i = 1; i <= n; i++) {
+    const p = at(d + i * AHEAD_SAMPLE_M);
+    x += (p.x - here.x) / n;
+    y += (p.y - here.y) / n;
+  }
+  const len = Math.hypot(x, y);
+  if (len === 0 || w <= 0 || h <= 0) return { cx: here.x, cy: here.y, scale, w, h };
+  const ux = x / len;
+  const uy = y / len;
+  // the length of the map through its centre in that direction, CSS pixels
+  const across = Math.min(w / Math.abs(ux), h / Math.abs(uy));
+  const shift = (across / 6) * Math.min(1, (len * metres) / FULL_OFFSET_M);
+  return { cx: here.x + (ux * shift) / scale, cy: here.y + (uy * shift) / scale, scale, w, h };
 }
 
 export interface Tile {
