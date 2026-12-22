@@ -14,6 +14,7 @@ import {
   workoutOutlook,
   type Outlook,
 } from '../rideFigures';
+import { hrZone, powerZone } from '../zones';
 import { clock, dash, km, kmh, num } from './format';
 import { HistoryGraph } from './HistoryGraph';
 import { Tile } from './Tile';
@@ -130,39 +131,80 @@ export function RideTiles({
     return steady.next(now, Date.now());
   })();
 
+  // the watts behind a power field, for its value and its zone
+  const watts = (id: FieldId): number | undefined => {
+    switch (id) {
+      case 'power.now':
+      case 'wkg.now':
+        return live.power;
+      case 'power.3s':
+      case 'wkg.3s':
+        return live.power3s;
+      case 'power.15s':
+      case 'wkg.15s':
+        return over('power', 15);
+      case 'power.60s':
+      case 'wkg.60s':
+        return over('power', 60);
+      case 'power.ride':
+      case 'wkg.ride':
+        return ride(figures.power.avg);
+      case 'np.ride':
+        return ride(figures.normalized);
+      case 'power.step': {
+        const pos = c.position;
+        const from = c.currentStep && pos ? pos.starts[pos.index] : undefined;
+        return from === undefined ? undefined : figures.powerSince(from);
+      }
+      default:
+        return undefined;
+    }
+  };
+  const bpm = (id: FieldId): number | undefined =>
+    id === 'hr.now'
+      ? live.heartRate
+      : id === 'hr.60s'
+        ? over('heartRate', 60)
+        : id === 'hr.ride'
+          ? ride(figures.heartRate.avg)
+          : undefined;
+
+  const zones = c.zones;
+  const scale = (id: FieldId) => {
+    const n = zone(id);
+    return n ? { n, of: (id.startsWith('hr.') ? zones.hr : zones.power).length + 1 } : undefined;
+  };
+  const zone = (id: FieldId): number | undefined => {
+    // a whole-ride figure mixes hard and easy, so its zone says little (FR-22.5)
+    if (id.endsWith('.ride')) return undefined;
+    if (id.startsWith('hr.')) return hrZone(bpm(id), zones);
+    // the values of the moment jump about: their mark follows the 3 s average (FR-22.5)
+    if (id === 'power.now' || id === 'wkg.now') {
+      return powerZone(live.power === undefined ? undefined : live.power3s, zones);
+    }
+    return powerZone(id === 'ftp.3s' ? live.power3s : watts(id), zones);
+  };
+
   const value = (id: FieldId): string => {
     switch (id) {
       case 'power.now':
-        return num(live.power);
       case 'power.3s':
-        return num(live.power3s);
       case 'power.15s':
-        return num(over('power', 15));
       case 'power.60s':
-        return num(over('power', 60));
       case 'power.ride':
-        return num(ride(figures.power.avg));
-      case 'wkg.now':
-        return num(perKg(live.power), 1);
-      case 'wkg.3s':
-        return num(perKg(live.power3s), 1);
-      case 'wkg.15s':
-        return num(perKg(over('power', 15)), 1);
-      case 'wkg.60s':
-        return num(perKg(over('power', 60)), 1);
-      case 'wkg.ride':
-        return num(perKg(ride(figures.power.avg)), 1);
       case 'np.ride':
-        return num(ride(figures.normalized));
+      case 'power.step':
+        return num(watts(id));
+      case 'wkg.now':
+      case 'wkg.3s':
+      case 'wkg.15s':
+      case 'wkg.60s':
+      case 'wkg.ride':
+        return num(perKg(watts(id)), 1);
       case 'ftp.3s':
         return num(
           ftp && live.power3s !== undefined ? (live.power3s / ftp.value) * 100 : undefined,
         );
-      case 'power.step': {
-        const pos = c.position;
-        const from = c.currentStep && pos ? pos.starts[pos.index] : undefined;
-        return num(from === undefined ? undefined : figures.powerSince(from));
-      }
       case 'cadence.now':
         return num(live.cadence);
       case 'cadence.15s':
@@ -172,11 +214,9 @@ export function RideTiles({
       case 'cadence.ride':
         return num(ride(figures.cadence.avg));
       case 'hr.now':
-        return num(live.heartRate);
       case 'hr.60s':
-        return num(over('heartRate', 60));
       case 'hr.ride':
-        return num(ride(figures.heartRate.avg));
+        return num(bpm(id));
       case 'speed.now':
         return kmh(live.speed);
       case 'speed.ride':
@@ -261,10 +301,15 @@ export function RideTiles({
       warn={id === 'wbal' && outlook.level !== 'none' ? outlook.level : undefined}
       target={
         id === FIXED_FIELD && active && c.currentTarget !== undefined
-          ? { watts: c.currentTarget, easing: c.softStarting }
+          ? {
+              watts: c.currentTarget,
+              easing: c.softStarting,
+              zone: powerZone(c.currentTarget, zones),
+            }
           : undefined
       }
       graph={graph(id)}
+      zone={scale(id)}
     />
   );
 

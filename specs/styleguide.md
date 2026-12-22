@@ -23,6 +23,7 @@ The tokens and components live in `src/ui/styles.css`.
 | `--err`    | `#f87171` | Errors, maximum efforts                                       |
 
 - Green never means ERG.
+- The **zone colors** (`ZONE_COLORS` in `src/zones.ts`: grey, blue, green, yellow, orange, red, purple) are a set of their own, an exception to the meanings above. They are used only on zone boxes and bars, next to a Z label or a zone name, never as a tile background or on a value.
 - The **gradient scale** (`bandColor` in `src/route.ts`) is used for gradients only: blue downhill, green below 4 %, amber below 8 %, orange below 12 %, red from 12 %.
 - The three tiles of the Start dialog have their own tints (purple, green, orange), so that they read as three equal choices.
 - Text on a tile keeps a contrast of at least 7:1, also over the history graph.

@@ -1,5 +1,6 @@
 import { bandOf, estimateCp, seriesState, type PowerProfile } from './powerProfile';
 import type { Settings } from './types';
+import { boundaries } from './zones';
 
 /** The facts about the rider a coach wants, written to the coach folder as profile.json */
 export function buildProfile(
@@ -37,6 +38,16 @@ export function buildProfile(
       estimate: est.ok
         ? { cpWatts: est.cp, wPrimeKj: est.wprime, complete: est.complete }
         : { problem: est.message },
+    },
+    maxHeartRate: settings.maxHr,
+    // percentages always; watts and bpm once there is something to take them of
+    powerZones: {
+      upToPctFtp: settings.zones.power,
+      ...(ftp ? { upToW: boundaries(ftp.value, settings.zones.power) } : {}),
+    },
+    heartRateZones: {
+      upToPctMax: settings.zones.hr,
+      ...(settings.maxHr ? { upToBpm: boundaries(settings.maxHr, settings.zones.hr) } : {}),
     },
     riderMassKg: settings.riderMass,
     bikeMassKg: settings.bikeMass,

@@ -19,7 +19,7 @@ The folder is wherever `SKILL.md` (this file) lives, unless the user names anoth
 ```
 SKILL.md              this file, written by the app
 coach-links/SKILL.md  the skill for coach links (ride this now), written by the app
-profile.json          the rider's facts: FTP, critical power, W′, CP test efforts, masses, gearing. Read-only for you.
+profile.json          the rider's facts: FTP, critical power, W′, CP test efforts, zones, masses, gearing. Read-only for you.
 library.json          every workout and route the rider can ride, built-in or added. Read-only for you.
 inbox/                you drop workouts and routes here
   done/                added to the app, kept for your reference
@@ -274,6 +274,18 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
     "gearPreset": "default",
     "gearingMode": "A"
   },
+  "zones": {
+    "power": {
+      "ftpW": 220,
+      "upToW": [121, 165, 198, 231, 264, 330],
+      "seconds": [310, 1020, 1530, 900, 300, 100, 30]
+    },
+    "heartRate": {
+      "maxHeartRate": 183,
+      "upToBpm": [119, 148, 163, 178],
+      "seconds": [120, 1400, 1800, 800, 70]
+    }
+  },
   "files": { "fit": "…fit", "samplesCsv": "…csv" }
 }
 ```
@@ -281,6 +293,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 - `kind` is `"free"`, `"workout"`, or `"route"`. `workout` and `route` are only present for that kind. `workout.origin` is `"link"` when the workout came in a coach link and is not in the library.
 - Times and distances are in seconds, metres, and km/h as named. Powers are in watts. Gradients in the CSV are percent.
 - Every average `cadence` leaves out the seconds at 0 rpm; average power keeps its zeros. Summaries written before version 0.13 count them in cadence too.
+- `zones` has the time in each zone, lowest first: 7 power zones and 5 heart rate zones. `upToW` and `upToBpm` are the upper boundaries of every zone but the last, as they were when the ride started (so `ftpW` can differ from `ftpUsedW`, the FTP when the file was written). A part is absent without its FTP or maximum heart rate, or without readings, and rides from before version 0.14 have no `zones`.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
 - **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear and the route, not the flywheel. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
@@ -314,6 +327,12 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
     }
   ],
   "cpSeries": { "estimate": { "cpWatts": 262, "wPrimeKj": 18.4, "complete": false } },
+  "maxHeartRate": 183,
+  "powerZones": {
+    "upToPctFtp": [55, 75, 90, 105, 120, 150],
+    "upToW": [128, 174, 209, 244, 278, 348]
+  },
+  "heartRateZones": { "upToPctMax": [65, 81, 89, 97], "upToBpm": [119, 148, 163, 178] },
   "riderMassKg": 78,
   "bikeMassKg": 9,
   "gearing": "virtual",
@@ -324,6 +343,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 ```
 
 - `gearing` is `"virtual"` or `"physical"`. With `"physical"` the rider shifts the bike and the three gear fields are absent.
+- `powerZones` and `heartRateZones` are the rider’s zone boundaries (upper limit of every zone but the last). `maxHeartRate` is entered by the rider and is missing until they do, and so is `upToBpm`; `upToW` needs an FTP. Use these zones when you talk about intensity.
 - `appUrl` is the address the rider's app is served from: the base of coach links.
 - `ftp`, `criticalPower`, and `wPrimeKj` are missing until the rider has a value. `source` says where it came from: `tested` (an FTP, ramp, or CP test in the app), `entered` (typed by the rider, for example from a test elsewhere), or `estimated` (a rough guess from a fitness level or from a ride: treat it as approximate, and say so). `date` is when it was set.
 - `cpEfforts` are the efforts of the critical power series: `minutes`, average `watts`, when (`at`), `source` (`ride` or `entered`), the `band`, and whether it currently `counts` (the newest of its band, not expired). `cpSeries.estimate` is what the app would work out from them now, either `{ cpWatts, wPrimeKj, complete }` (`complete` is false with only a short and a long effort) or `{ problem }` with the reason there is none. A stored `criticalPower` stays when efforts expire or are deleted, so it can be older than the efforts.

@@ -30,7 +30,7 @@ In scope:
 
 Out of scope:
 
-- Power and heart rate zones, and time in zone. They follow in their own [zones PRD](FR-22%20Zones%20PRD.md).
+- Power and heart rate zones, and time in zone. They follow in their own [zones PRD](FR-22%20Zones%20PRD.md), which marks these fields.
 - Separate lists per kind of ride, or several screens to switch between
 - Arranging tiles freely by dragging them on the ride view, or sizing single tiles
 - Changes to the gear box, the gradient panel, milestones, and the workout graph

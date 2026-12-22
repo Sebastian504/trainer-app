@@ -2,6 +2,7 @@ import { FIELD_SIZES } from './fieldLayout';
 import { normalizeFields } from './fields';
 import { isGearPreset } from './gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from './types';
+import { isMaxHr, normalizeZones } from './zones';
 
 const KEY = 'trainer-app.settings';
 
@@ -13,6 +14,8 @@ export function loadSettings(): Settings {
     }
     s.fields = normalizeFields(s.fields);
     if (!FIELD_SIZES.includes(s.fieldSize)) s.fieldSize = DEFAULT_SETTINGS.fieldSize;
+    s.zones = normalizeZones(s.zones);
+    if (!isMaxHr(s.maxHr)) delete s.maxHr;
     // no longer a setting; drop it from older saved copies
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;

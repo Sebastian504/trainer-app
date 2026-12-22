@@ -12,6 +12,8 @@ import {
   stravaSteps,
 } from '../stravaHandoff';
 import type { Ride } from '../types';
+import { highestHeld, isMaxHr } from '../zones';
+import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
 
@@ -50,6 +52,14 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
   const description = stravaDescription(ride, { ftp });
   const hasCard = !!filename && !failed;
   const name = rideTitle(ride);
+  // A heart rate held above the stored maximum is offered as the new one (FR-22.4)
+  const stored = c.settings.maxHr;
+  const held = highestHeld(ride.samples);
+  const status = c.recorder.status;
+  const higher =
+    stored && isMaxHr(held) && held > stored && status !== 'running' && status !== 'paused'
+      ? held
+      : undefined;
   // Without a card to show them, the figures are listed in the dialog
   // (the duration is already in the line under the title)
   const figures = hasCard
@@ -149,6 +159,17 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
             </ol>
           </div>
         </div>
+        <ZoneBars ride={ride} />
+        {higher && (
+          <div class="row left max-hr" role="status">
+            <span>
+              Maximum heart rate {higher}, yours is {stored}.
+            </span>
+            <button onClick={() => c.updateSettings({ ...c.settings, maxHr: higher })}>
+              Use {higher}
+            </button>
+          </div>
+        )}
         <div class="row">
           <button onClick={props.onClose}>Close</button>
         </div>

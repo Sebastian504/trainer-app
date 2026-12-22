@@ -2,6 +2,12 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.14: Zones
+
+- **Power zones** from your FTP and **heart rate zones** from your maximum heart rate, with Strava’s boundaries. Enter the maximum and change the boundaries in **☰ → Settings → Zones**.
+- While riding, power and heart rate fields and the workout target show their zone.
+- After the ride, the ride dialog shows the time in each zone. The coach folder gets the zones and the times too.
+
 ## 0.13: Ride fields
 
 - Choose what you see while riding: **☰ → Settings → Ride fields** switches fields on and off and puts them in your order.

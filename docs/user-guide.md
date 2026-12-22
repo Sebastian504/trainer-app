@@ -33,13 +33,14 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 
 ## The ride view
 
-| Part     | What it shows                                                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.   |
-| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0. |
-| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.     |
-| Gradient | The base gradient, from −5 % to +15 %.                                                                                         |
-| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                           |
+| Part     | What it shows                                                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.                                                            |
+| Zones    | A label such as **Z4** and a row of boxes across the top of power and heart rate fields, one per zone, filled up to the current one, once the app knows your FTP or maximum heart rate. |
+| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0.                                                          |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.                                                              |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                  |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                    |
 
 | Key   | Action                                                                   |
 | ----- | ------------------------------------------------------------------------ |
@@ -63,6 +64,15 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 | W′ left, above CP                      | How much you have left above your critical power, and how much you have used. They need CP and W′ in the power profile. |
 
 **W′ left** also says whether it will last to the end of a route or workout. **Amber** means you finish with less than 20 % to spare, and **red** means you run out before the end, with a line saying where. On a route it assumes that you keep the power and speed of the last minute. It is a rough guide, only as good as your CP and W′. A free ride has no end, so it shows the time until W′ is empty, without a color.
+
+### Zones
+
+There are seven **power zones**, from your FTP in the power profile, and five **heart rate zones**, from your maximum heart rate, which you enter in **☰ → Settings → Zones**. The same dialog shows both tables and lets you change the boundaries. Without an FTP or a maximum heart rate, there are simply no zones of that kind.
+
+- During the ride, power and heart rate fields carry their zone (except the whole-ride averages and normalized power), and so does the target power of a workout step. The zone of the power now comes from the 3 s average, so it does not flicker.
+- After the ride, the ride dialog shows the time in each zone. A ride keeps the zones it started with, so a new FTP does not change old rides.
+- If a ride held a higher heart rate than your stored maximum for 5 s, the ride dialog offers to use it.
+- The default boundaries are Strava’s. The zones agree with Strava only if your FTP and maximum heart rate are the same there; Strava may estimate your FTP by itself.
 
 With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
 
@@ -116,7 +126,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ride fields, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ride fields, the zones, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.

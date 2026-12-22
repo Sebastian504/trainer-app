@@ -49,6 +49,7 @@ import {
   type ResolvedWorkout,
   type Step,
 } from './workout';
+import type { RideZones } from './zones';
 import { keepScreenOn } from './wakelock';
 
 export const MIN_SEND_INTERVAL_MS = 250; // at most 4 commands per second
@@ -230,6 +231,7 @@ export class Controller {
     this.state = new RideState(this.settings);
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
+    this.recorder.getZones = () => this.currentZones;
     this.recorder.getPosition = () => {
       const r = this.route;
       const d = this.routePosition;
@@ -270,6 +272,25 @@ export class Controller {
   subscribe(cb: () => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  }
+
+  /** The zones from the settings and the FTP as they are now */
+  get currentZones(): RideZones {
+    const ftp = this.profile.profile.ftp?.value;
+    const { maxHr, zones } = this.settings;
+    return {
+      ...(ftp ? { ftp } : {}),
+      ...(maxHr ? { maxHr } : {}),
+      power: [...zones.power],
+      hr: [...zones.hr],
+    };
+  }
+
+  /** The zones that count now: those of the ride that is on, else the current ones (FR-22.9) */
+  get zones(): RideZones {
+    const s = this.recorder.status;
+    const on = s === 'running' || s === 'paused';
+    return (on && this.recorder.ride?.zones) || this.currentZones;
   }
 
   // ---- shifting and gradient (FR-3, FR-4) ----

@@ -272,8 +272,20 @@ button.primary {
   font-size: var(--l);
   line-height: 1.25;
   white-space: nowrap;
+}
+.tile > .label {
+  display: flex;
+  gap: 8px;
+}
+.lname {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* never cut off with the name: the label, not the color, carries the zone (FR-22.7) */
+.zlabel {
+  flex: none;
+  color: var(--fg);
+  font-weight: 700;
 }
 .tile .sub {
   font-size: var(--s);
@@ -2677,4 +2689,89 @@ select.chip:disabled {
   .topbar.mock {
     --edge: 6px;
   }
+}
+
+/* Zones (FR-22). Their colors stay on the zone boxes and bars. */
+/* inside the top padding, so it takes no room from the label and value */
+.tile > .zscale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--p) * 0.7);
+  display: flex;
+  gap: 2px;
+}
+.zscale span {
+  flex: 1;
+  background: #4d6158;
+}
+.panel.zones-panel {
+  width: min(520px, 100%);
+}
+.zones {
+  border-collapse: collapse;
+  width: 100%;
+}
+.zones th {
+  text-align: left;
+  white-space: nowrap;
+}
+.zones td {
+  padding: 2px 0 2px 8px;
+  white-space: nowrap;
+}
+.zones label {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+.zones input {
+  width: 4.5em;
+}
+.zones .abs {
+  color: var(--dim);
+  text-align: right;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.zone-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.zone-sets h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.zone-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+.zone-bars li {
+  display: grid;
+  grid-template-columns: 2em 6.5em 1fr 4em;
+  align-items: center;
+  gap: 8px;
+}
+.zone-bars .range {
+  color: var(--dim);
+}
+.zone-bars .track span {
+  display: block;
+  height: 10px;
+  border-radius: 2px;
+}
+.zone-bars .time {
+  text-align: right;
+}
+.max-hr {
+  align-items: center;
 }

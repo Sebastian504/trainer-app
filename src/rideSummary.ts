@@ -1,3 +1,4 @@
+import { boundaries, timeInZone, type RideZones } from './zones';
 import { climbOf, fileBase, totals } from './fit';
 
 export { fileBase };
@@ -55,6 +56,33 @@ export interface SummaryOptions {
   csvFile?: string;
   /** Tested FTP in watts, to derive intensity factor and TSS */
   ftp?: number;
+}
+
+/** The time in each zone and what it was computed with (FR-22.10) */
+function zoneSummary(ride: Ride, z: RideZones) {
+  const power = timeInZone(ride.samples, 'power', z);
+  const heartRate = timeInZone(ride.samples, 'hr', z);
+  if (!power && !heartRate) return undefined;
+  return {
+    ...(power
+      ? {
+          power: {
+            ftpW: z.ftp!,
+            upToW: boundaries(z.ftp!, z.power),
+            seconds: power,
+          },
+        }
+      : {}),
+    ...(heartRate
+      ? {
+          heartRate: {
+            maxHeartRate: z.maxHr!,
+            upToBpm: boundaries(z.maxHr!, z.hr),
+            seconds: heartRate,
+          },
+        }
+      : {}),
+  };
 }
 
 /** The ride as a small JSON document for people and harnesses. See the coach folder SKILL.md. */
@@ -144,6 +172,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     workout,
     route,
     ftpUsedW: ftp,
+    zones: ride.zones && zoneSummary(ride, ride.zones),
     setup: {
       gearing: ride.gearing ?? 'virtual',
       ...(ride.gearing === 'physical'

@@ -1,6 +1,7 @@
 import type { RideState } from './state';
 import type { RideStore } from './storage';
 import type { Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
+import type { RideZones } from './zones';
 
 export const SAVE_EVERY_S = 10;
 export const AUTO_PAUSE_S = 5;
@@ -19,6 +20,8 @@ export class Recorder {
   onChange?: () => void;
   /** Target power in effect right now, for the sample about to be recorded (FR-10.10) */
   getTarget?: () => number | undefined;
+  /** The zones in force, stored with a ride at Start (FR-22.9) */
+  getZones?: () => RideZones;
   /** Altitude and position at a virtual distance, while a route is ridden (FR-11.9) */
   getPosition?: (distance: number) => { altitude: number; lat: number; lon: number } | undefined;
 
@@ -52,6 +55,7 @@ export class Recorder {
       status: 'running',
       ...(workout ? { workout } : {}),
       ...(route ? { route } : {}),
+      ...(this.getZones ? { zones: this.getZones() } : {}),
       ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };
     this.begin(now);

@@ -7,6 +7,8 @@ import type { ConnectionStatus } from '../types';
 import { clock, dash, km, num } from './format';
 import { FieldsDialog } from './FieldsDialog';
 import { RideTiles, useFit } from './RideTiles';
+import { ZonesDialog } from './ZonesDialog';
+import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -98,6 +100,7 @@ export function App({
   const [showCoach, setShowCoach] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showFields, setShowFields] = useState(false);
+  const [showZones, setShowZones] = useState(false);
   const [fit, setFit] = useFit();
   /** Start the picker at this workout's parameters */
   const [pickId, setPickId] = useState<string>();
@@ -267,6 +270,7 @@ export function App({
   const active = rec.status === 'running' || rec.status === 'paused';
   const startLabel =
     rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
+  const targetZone = powerZone(c.currentTarget, c.zones);
   const ergMissing =
     c.status.trainer === 'connected' &&
     !c.ergAvailable &&
@@ -481,9 +485,14 @@ export function App({
             </div>
             <div class="ratio">
               {c.ergActive
-                ? c.nudgeWatts
-                  ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
-                  : 'ERG'
+                ? [
+                    c.nudgeWatts
+                      ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
+                      : 'ERG',
+                    targetZone && `Z${targetZone}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
                 : live.ratio.toFixed(2)}
             </div>
           </div>
@@ -673,6 +682,10 @@ export function App({
             setShowSettings(false);
             setShowFields(true);
           }}
+          onZones={() => {
+            setShowSettings(false);
+            setShowZones(true);
+          }}
           onCalibrate={() => {
             setShowSettings(false);
             setShowCal(true);
@@ -696,6 +709,23 @@ export function App({
           }}
           onChange={(s) => c.updateSettings(s)}
           onClose={() => setShowFields(false)}
+        />
+      )}
+
+      {showZones && (
+        <ZonesDialog
+          settings={c.settings}
+          ftp={c.profile.profile.ftp?.value}
+          readOnly={active}
+          onProfile={() => {
+            setShowZones(false);
+            setShowProfile(true);
+          }}
+          onSave={(s) => {
+            c.updateSettings(s);
+            setShowZones(false);
+          }}
+          onClose={() => setShowZones(false)}
         />
       )}
 

@@ -4,7 +4,7 @@ Dec 22, 2026 · @You
 
 Extends the [ride fields PRD](FR-21%20Ride%20fields%20PRD.md) and the power profile of the [workout library PRD](FR-13%20Workout%20library%20PRD.md). Requirement IDs continue the numbering (FR-22, after FR-21 in the ride fields PRD).
 
-**Status: written, not implemented. Planned for version 0.14, after the ride fields.**
+**Status: implemented in 0.14 (FR-22.1 to FR-22.10). The tests on a phone and against Strava with a real ride are still to do.**
 
 ## Overview
 
@@ -37,7 +37,7 @@ Out of scope:
 
 | Zone | Power, % of FTP | Heart rate, % of maximum | Color |
 | --- | --- | --- | --- |
-| Z1 | up to 55 | up to 65 | Grey |
+| Z1 | up to 55 | up to 65 | Light grey |
 | Z2 | up to 75 | up to 81 | Blue |
 | Z3 | up to 90 | up to 89 | Green |
 | Z4 | up to 105 | up to 97 | Yellow |
@@ -52,9 +52,9 @@ Out of scope:
    2. **FR-22.2 Anchors.** Power zones use the FTP of the power profile (FR-13.8), whatever its source. Heart rate zones use the maximum heart rate, 100 to 230 bpm, which the rider enters. It is not estimated from age. Without its anchor, a kind of zone does not exist: no mark, no time in zone, and no prompt to set it up.
    3. **FR-22.3 Settings.** **☰ → Settings → Zones** shows the maximum heart rate, a link to the FTP in the power profile, and both tables with the boundaries in percent and in watts or bpm. The rider edits the percentages, which must rise from zone to zone, and can restore the defaults. A new FTP or maximum heart rate moves the watts and bpm with it. During a ride the dialog is read-only.
    4. **FR-22.4 A higher maximum.** When a ride holds a heart rate above the stored maximum for at least 5 s, the ride dialog offers to store it ("Maximum heart rate 187, yours is 183. Use 187?"). It is never changed without a click. With no maximum stored, nothing is offered.
-   5. **FR-22.5 Zone mark.** A tile whose value is in W, W/kg, % of FTP, or bpm (FR-21) shows the zone of its value as a label, such as "Z4", and a stripe in the zone's color. The one exception is **Power now** and **W/kg now**, which take their zone from the 3 s average, so that the mark does not flicker. A tile showing "—" has no mark. The marks also show before the ride starts and in the climb view.
+   5. **FR-22.5 Zone mark.** A tile whose value is in W, W/kg, % of FTP, or bpm (FR-21) shows the zone of its value as a label, such as "Z4", and a row of boxes across its top, one per zone (7 for power, 5 for heart rate). The boxes up to the current zone are filled in its color, and the higher ones are grey. The one exception is **Power now** and **W/kg now**, which take their zone from the 3 s average, so that the mark does not flicker. Whole-ride figures (the ride averages and normalized power) have no mark, since they mix hard and easy riding. A tile showing "—" has no mark. The marks also show before the ride starts and in the climb view.
    6. **FR-22.6 Target zone.** Where the target power is shown, during a workout step that has one, its zone is shown beside it.
-   7. **FR-22.7 Colors.** The zone colors are used only on stripes and bars, never as a tile background or as the color of a value. They are their own set, apart from the meanings of green and purple and from the gradient scale in the style guide. The label carries the zone, so color is never the only sign.
+   7. **FR-22.7 Colors.** The zone colors are used only on the zone boxes and bars, never as a tile background or as the color of a value. They are their own set, apart from the meanings of green and purple and from the gradient scale in the style guide. The label and the number of filled boxes carry the zone, so color is never the only sign.
    8. **FR-22.8 Time in zone.** The ride dialog shows one bar per zone, for power and for heart rate, with the time in each. It counts the recorded per-second values, not the 3 s average. Power at 0 W counts in Z1. Seconds with no reading are not counted, and pauses are not part of the ride.
    9. **FR-22.9 Zones of a ride.** At Start, the ride stores the FTP, maximum heart rate, and boundaries in force, and its time in zone is always computed from these. A later change does not alter old rides. A ride without a stored anchor, including every ride from before this feature, shows no time in that kind of zone.
    10. **FR-22.10 Coach folder.** `profile.json` gains the maximum heart rate and the boundaries. A ride summary gains the time in each zone and the values it was computed with. The coach folder skill documents both.
@@ -70,7 +70,7 @@ Out of scope:
 
 | Area | Requirement |
 | --- | --- |
-| Readability | Text keeps a contrast of at least 7:1. The stripe and label fit the smallest field size (FR-21.9) without shrinking the value. |
+| Readability | Text keeps a contrast of at least 7:1. The boxes and label fit the smallest field size (FR-21.9) without shrinking the value. |
 | Privacy | Nothing leaves the device except through the coach folder the rider has chosen. |
 | Compatibility | Rides and profiles from before this feature load unchanged. |
 | Code | TypeScript in strict mode. Boundaries, the zone of a value, and time in zone are pure functions with unit tests. |
@@ -95,7 +95,7 @@ The feature is done when every item below passes in Chrome on Linux and on Andro
 - [ ] The mark follows the effort and is absent on a "—" tile.
 - [ ] Changing the FTP after a ride leaves that ride's time in zone unchanged.
 - [ ] A ride above the stored maximum heart rate offers the new value, and a single spike does not.
-- [ ] Every zone label and stripe is readable on a phone at the small field size.
+- [ ] Every zone label and row of boxes is readable on a phone at the small field size.
 - [ ] Unit tests pass.
 
 Test plan:

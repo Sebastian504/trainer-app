@@ -6,7 +6,7 @@ import { AboutDialog } from './AboutDialog';
 import { backdrop } from './backdrop';
 
 type NumKey = {
-  [K in keyof Settings]: Settings[K] extends number ? K : never;
+  [K in keyof Settings]-?: Settings[K] extends number ? K : never;
 }[keyof Settings];
 
 interface NumField {
@@ -82,6 +82,8 @@ export function SettingsPanel(props: {
   onClose: () => void;
   /** Closes the settings and opens the list of ride fields */
   onFields: () => void;
+  /** Closes the settings and opens the zones */
+  onZones: () => void;
   /** Closes the settings and opens the calibration ride */
   onCalibrate: () => void;
   debugShown: boolean;
@@ -179,6 +181,9 @@ export function SettingsPanel(props: {
                 </header>
                 <button type="button" disabled={!unchanged} onClick={props.onFields}>
                   Ride fields…
+                </button>
+                <button type="button" disabled={!unchanged} onClick={props.onZones}>
+                  Zones…
                 </button>
                 {!unchanged && <p class="hint">Save or cancel your changes first.</p>}
               </section>

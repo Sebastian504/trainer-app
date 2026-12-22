@@ -3,6 +3,7 @@ import { defaultFields, type FieldPref } from './fields';
 import type { GearPreset } from './gearing';
 import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
+import { DEFAULT_ZONES, type RideZones, type ZoneBounds } from './zones';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
@@ -63,6 +64,9 @@ export interface Settings {
   fieldSize: FieldSize;
   /** Leave out fields that have nothing to show (FR-21.13) */
   hideEmptyFields: boolean;
+  /** Entered by the rider; without it there are no heart rate zones (FR-22.2) */
+  maxHr?: number;
+  zones: ZoneBounds;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fields: defaultFields(),
   fieldSize: 'medium',
   hideEmptyFields: true,
+  zones: DEFAULT_ZONES,
 };
 
 export interface TimerEvent {
@@ -154,6 +159,8 @@ export interface Ride {
   workout?: RideWorkout;
   route?: RideRoute;
   ftpResults?: RideFtpResult[];
+  /** The zones in force at Start (FR-22.9); rides from before have none */
+  zones?: RideZones;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
 }
