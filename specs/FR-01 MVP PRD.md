@@ -4,12 +4,12 @@ Dec 19, 2026 · @You
 
 **Status: built, then extended.** This is the first version of the app. Later PRDs extend or change parts of it, and where they do, this document says so in place:
 
-- [Ride history graphs](Ride%20history%20graphs%20PRD.md) (FR-9): graphs behind the tiles.
-- [Structured workouts](Structured%20workouts%20PRD.md) (FR-10): ERG and workouts, laps per step.
-- [Climbs](Climbs%20PRD.md) (FR-11): GPX routes, altitude and position in the .fit file.
-- [Handlebar shifter](Handlebar%20shifter%20PRD.md) (FR-12): two buttons over USB serial (prototype, on a branch).
-- [Workout library](Workout%20library%20PRD.md) (FR-13): more workouts, types, FTP, and critical power.
-- [Coach folder](Coach%20folder%20PRD.md) (FR-14): a shared folder with a coach, and ride files.
+- [Ride history graphs](FR-09%20Ride%20history%20graphs%20PRD.md) (FR-9): graphs behind the tiles.
+- [Structured workouts](FR-10%20Structured%20workouts%20PRD.md) (FR-10): ERG and workouts, laps per step.
+- [Climbs](FR-11%20Climbs%20PRD.md) (FR-11): GPX routes, altitude and position in the .fit file.
+- [Handlebar shifter](FR-12%20Handlebar%20shifter%20PRD.md) (FR-12): two buttons over USB serial (prototype, on a branch).
+- [Workout library](FR-13%20Workout%20library%20PRD.md) (FR-13): more workouts, types, FTP, and critical power.
+- [Coach folder](FR-14%20Coach%20folder%20PRD.md) (FR-14): a shared folder with a coach, and ride files.
 
 ## Overview
 
@@ -43,8 +43,8 @@ Out of scope:
 
 - Zwift Click, Play or Ride controllers, and Zwift’s own virtual-shifting protocol
 - The Strava API, OAuth, or any network calls after the page loads (the page may check for and apply its own update, see Non-functional requirements)
-- Routes, GPX files, maps, and scripted gradient profiles (added later: [Climbs PRD](Climbs%20PRD.md))
-- ERG mode and structured workouts (added later: [Structured workouts PRD](Structured%20workouts%20PRD.md))
+- Routes, GPX files, maps, and scripted gradient profiles (added later: [Climbs PRD](FR-11%20Climbs%20PRD.md))
+- ERG mode and structured workouts (added later: [Structured workouts PRD](FR-10%20Structured%20workouts%20PRD.md))
 - ANT+, multiplayer, accounts, cloud sync
 - iOS, Safari and Firefox (no Web Bluetooth)
 
@@ -71,7 +71,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    3. FR-1.3 Show each device’s status: disconnected, connecting, connected, or reconnecting.
    4. FR-1.4 When a device disconnects (`gattserverdisconnected`), reconnect automatically with backoff (1, 2, 4, 8 s, then every 10 s). Recording keeps running, and samples with no data stay empty rather than being made up.
    5. FR-1.5 After reconnecting, take trainer control again and resend the current simulation settings.
-   6. FR-1.6 A failed connection shows one readable message: which device, at which stage it failed (opening the connection, finding the expected service, or starting data and control), advice for the common causes (another app such as Zwift or a phone app already holds the connection, Bluetooth is off, the wrong device was picked, the browser blocked Bluetooth), the services the device did offer when they are known, and the browser's own error text at the end. Cancelling the device chooser is not an error. Each message has a Dismiss button, which hides it until the same problem happens again, and a Show details button that opens the debug drawer, whose session log section shows the latest connection events. The same text, with the connection events of the session, goes into the session log of the [coach folder](Coach%20folder%20PRD.md).
+   6. FR-1.6 A failed connection shows one readable message: which device, at which stage it failed (opening the connection, finding the expected service, or starting data and control), advice for the common causes (another app such as Zwift or a phone app already holds the connection, Bluetooth is off, the wrong device was picked, the browser blocked Bluetooth), the services the device did offer when they are known, and the browser's own error text at the end. Cancelling the device chooser is not an error. Each message has a Dismiss button, which hides it until the same problem happens again, and a Show details button that opens the debug drawer, whose session log section shows the latest connection events. The same text, with the connection events of the session, goes into the session log of the [coach folder](FR-14%20Coach%20folder%20PRD.md).
 2. **FR-2 Trainer control (FTMS)**
    1. FR-2.1 On connect, read Fitness Machine Feature (0x2ACC) and Supported Inclination Range (0x2AD5). Subscribe to Indoor Bike Data (0x2AD2), Fitness Machine Status (0x2ADA), and indications on the Control Point (0x2AD9).
    2. FR-2.2 Request Control (opcode 0x00), then Start or Resume (0x07). Show a clear error if the trainer refuses.
@@ -94,14 +94,14 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    2. FR-6.2 Take a sample once per second, based on wall-clock time, with: timestamp, power, cadence, heart rate, virtual speed, distance, gear index and base gradient.
    3. FR-6.3 Optional auto-pause, on by default: pause after 5 s with power and cadence both at 0, and resume as soon as either is above 0.
    4. FR-6.4 Save the ride in progress to IndexedDB at least every 10 s. After a reload, offer to resume the ride, export it, or discard it.
-   5. FR-6.5 Start with no ride on first asks what to ride: a free ride, a structured workout ([FR-10.3](Structured%20workouts%20PRD.md)), or a route ([FR-11.4](Climbs%20PRD.md)). Space does the same. The title bar names the choice.
+   5. FR-6.5 Start with no ride on first asks what to ride: a free ride, a structured workout ([FR-10.3](FR-10%20Structured%20workouts%20PRD.md)), or a route ([FR-11.4](FR-11%20Climbs%20PRD.md)). Space does the same. The title bar names the choice.
    6. FR-6.6 With no ride on and the trainer connected, if power stays above 80 W for 10 s, the app opens the same question once per launch, because the rider is probably about to start. It does not come back after a Stop, and it does not open over another dialog.
 7. **FR-7 Export**
    1. FR-7.1 On Stop, build a .fit file (FIT file output section) and download it as `YYYY-MM-DD-HHmm-<route or workout name>.fit` (`ride` for a free ride; see the Ride image PRD).
    2. FR-7.2 Keep the last 10 rides in IndexedDB, available to download again from a History list.
-   3. FR-7.3 When a coach folder is set up, every finished ride is also written to it as .fit, .csv, and a .json summary ([FR-14](Coach%20folder%20PRD.md)). The download in FR-7.1 is unchanged.
+   3. FR-7.3 When a coach folder is set up, every finished ride is also written to it as .fit, .csv, and a .json summary ([FR-14](FR-14%20Coach%20folder%20PRD.md)). The download in FR-7.1 is unchanged.
 8. **FR-8 Settings**
-   1. FR-8.1 Settings: chainring teeth, cog teeth, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, the FIT sport type, and the window of the history graphs ([FR-9.3](Ride%20history%20graphs%20PRD.md)).
+   1. FR-8.1 Settings: chainring teeth, cog teeth, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, the FIT sport type, and the window of the history graphs ([FR-9.3](FR-09%20Ride%20history%20graphs%20PRD.md)).
    2. FR-8.2 Settings are saved in localStorage and stay the same between sessions.
    3. FR-8.3 On the first run (no saved settings), a dialog asks for the chainring and cog the rider will leave the bike in, the rider's weight and the bike's weight. Everything else stays at its default; a rider who sees oddities runs the calibration ride. The dialog can be skipped, and Settings can open it again.
    4. FR-8.4 A calibration ride (☰ → Calibration ride) helps tune the trainer's assumed mass and the choice between mode A and mode B, and checks the gear steps. After a 30 s lead-in, the rider holds 90 rpm (±5) while the app steps through gears 1 to 24, 25 s each, dropping the first 10 s of each step while the trainer settles. The rider picks the gradient for the ride (0, 1, 2, 3, or 5 %). Seconds below 20 rpm are left out, and a step needs at least 5 pedalling seconds to count. The result is a table with, for each gear, the measured power, the change from the step before, the power the model predicts, and the ratio of the two. It flags steps outside 5 to 20 %, steps where resistance was limited, and steps that were freewheeling or off cadence, and it summarises how many steps were in range, whether power rises with every gear, and the median of measured over model. A short text explains how to read the ratio: near 1.00 means the model fits, far below 1 in the high gears suggests mode B, a steady offset suggests changing the trainer's assumed mass. The rider makes the change in Settings. Shifting is locked during the ride.
@@ -208,7 +208,7 @@ One full-screen ride view, readable from 2 m away on a laptop or a phone in land
 ### Ride view layout
 
 - **Top bar:** Connect Trainer and Connect HR (optional) buttons with status dots, a “resistance limited” indicator, Start/Pause, Skip (when a workout or route is chosen), Stop, the name of the chosen ride (free ride, workout, or route), and a ☰ menu with Settings, History, Controls (the keys), Coach folder, Calibration ride, Debug drawer, and Full screen.
-- **Left:** the gradient in large type with − and + buttons. With a workout, the workout card sits above it. With a route, the route card takes its place and shows the gradient on the elevation profile ([Climbs PRD](Climbs%20PRD.md)).
+- **Left:** the gradient in large type with − and + buttons. With a workout, the workout card sits above it. With a route, the route card takes its place and shows the gradient on the elevation profile ([Climbs PRD](FR-11%20Climbs%20PRD.md)).
 - **Milestones:** below the gradient, or on a route stacked to the right of the map, how much is left: distance and climbing on a route, time and steps in a workout, and the next round distance and time in a free ride.
 - **Right:** power, 3 s power, cadence, heart rate, speed, distance, and time in a grid of tiles, with power the largest.
 - **Bottom bar:** large Easier and Harder buttons on either side of the current gear and its ratio.
@@ -224,8 +224,8 @@ One full-screen ride view, readable from 2 m away on a laptop or a phone in land
 | Down arrow | Gradient −0.5% |
 | Space | Start, pause or resume |
 | D | Show or hide the debug drawer |
-| N | Skip: the next workout step, or on a route the next gradient change ([FR-10.5](Structured%20workouts%20PRD.md), [FR-11.13](Climbs%20PRD.md)) |
-| V | On a route, switch between the ride view and the climb view ([FR-11.14](Climbs%20PRD.md)) |
+| N | Skip: the next workout step, or on a route the next gradient change ([FR-10.5](FR-10%20Structured%20workouts%20PRD.md), [FR-11.13](FR-11%20Climbs%20PRD.md)) |
+| V | On a route, switch between the ride view and the climb view ([FR-11.14](FR-11%20Climbs%20PRD.md)) |
 
 Stop is a button only, with a confirmation, so it can’t be hit by accident. Dark theme by default.
 
@@ -240,11 +240,11 @@ Each ride produces one FIT activity file, built with the app’s own FIT encoder
 | 3 | event | timer start |
 | 4 | record (one per sample) | timestamp, power, cadence, heart\_rate, enhanced\_speed (m/s, virtual), distance (m, virtual). Fields with no reading are left out, so a ride with no strap has no heart\_rate field anywhere, and the lap and session leave out average and max heart rate. |
 | 5 | event | timer stop on each pause, timer start on each resume |
-| 6 | lap | one lap for the whole ride: start time, elapsed and timer time, distance, average and max power, cadence and heart rate. With a workout, one lap per step instead ([FR-10.11](Structured%20workouts%20PRD.md)). With a route, altitude and position are added to the records and ascent and descent to lap and session ([FR-11.10](Climbs%20PRD.md)). |
+| 6 | lap | one lap for the whole ride: start time, elapsed and timer time, distance, average and max power, cadence and heart rate. With a workout, one lap per step instead ([FR-10.11](FR-10%20Structured%20workouts%20PRD.md)). With a route, altitude and position are added to the records and ascent and descent to lap and session ([FR-11.10](FR-11%20Climbs%20PRD.md)). |
 | 7 | session | sport cycling, sub-sport from Settings, same totals as the lap |
 | 8 | activity | 1 session, local timestamp, total timer time |
 
-- The sub-sport defaults to `virtual_activity`, so Strava shows the ride as a Virtual Ride. The first version defaulted to `indoor_cycling`, but Strava drops the altitude and position of an `indoor_cycling` ride, which a route ride needs ([Climbs PRD](Climbs%20PRD.md)). The rider can switch back in Settings.
+- The sub-sport defaults to `virtual_activity`, so Strava shows the ride as a Virtual Ride. The first version defaulted to `indoor_cycling`, but Strava drops the altitude and position of an `indoor_cycling` ride, which a route ride needs ([Climbs PRD](FR-11%20Climbs%20PRD.md)). The rider can switch back in Settings.
 - The file has no GPS. Strava takes distance from the record and session fields.
 - Pauses are written as timer events, so moving time is right on Strava.
 - Check: decode each exported file with the SDK’s decoder in tests and check it reports no errors. Before release, upload a 60-minute ride by hand to strava.com/upload.
@@ -256,7 +256,7 @@ Each ride produces one FIT activity file, built with the app’s own FIT encoder
 | Shift latency | Key press to command sent: under 100 ms. Felt resistance change depends on the trainer; target under 1 s. |
 | Recording | Once per second, no gaps over 2 s during a 2-hour ride while devices are connected. |
 | Resilience | Survives a Bluetooth disconnect, a page reload and a closed tab without losing saved samples (at most 10 s lost). |
-| Privacy | No network requests from the app's own code after the page loads, and no analytics. All data stays on the device, apart from files the rider chooses to write to a folder ([coach folder](Coach%20folder%20PRD.md)). The service worker may fetch a new version of the page itself. |
+| Privacy | No network requests from the app's own code after the page loads, and no analytics. All data stays on the device, apart from files the rider chooses to write to a folder ([coach folder](FR-14%20Coach%20folder%20PRD.md)). The service worker may fetch a new version of the page itself. |
 | Offline | A PWA with a service worker; works with no connection after the first visit. A new version is applied at launch with one reload, and never while a ride is on. |
 | Code | TypeScript in strict mode. Unit tests with Vitest for the parsers, gearing, recorder and FIT encoding. ESLint and Prettier. |
 | Bundle | Under 300 KB gzipped, including the FIT encoder. |

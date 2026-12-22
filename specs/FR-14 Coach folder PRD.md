@@ -2,7 +2,7 @@
 
 Dec 20, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-14, after FR-13 in the [workout library PRD](Workout%20library%20PRD.md)).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md). Requirement IDs continue the numbering (FR-14, after FR-13 in the [workout library PRD](FR-13%20Workout%20library%20PRD.md)).
 
 **Status: built, written after the fact.** This PRD describes what the app does today (commits 51a9eec to 79a244d), so that the other PRDs can point at it. Where the code does not yet do what this document says is needed, the gap is listed under "Known gaps". It supersedes the MVP's line that the app has no network or file output beyond one downloaded .fit file: the app now also writes ride files to a folder the rider chooses.
 

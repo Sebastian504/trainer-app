@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-18, after FR-17 in the [Physical gears PRD](Physical%20gears%20PRD.md)).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md). Requirement IDs continue the numbering (FR-18, after FR-17 in the [Physical gears PRD](FR-17%20Physical%20gears%20PRD.md)).
 
 **Status: implemented (FR-18.1 to FR-18.15). The Strava crop test and the manual tests on a phone are still to do.**
 

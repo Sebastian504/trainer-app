@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md). Requirement IDs continue the numbering (FR-17, after FR-16 in the [Coach links PRD](Coach%20links%20PRD.md)).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md). Requirement IDs continue the numbering (FR-17, after FR-16 in the [Coach links PRD](FR-16%20Coach%20links%20PRD.md)).
 
 **Status: implemented, tested with unit tests and the mock trainer only, not yet ridden on a real trainer.**
 
@@ -34,7 +34,7 @@ Out of scope:
 - Detecting the rider's real gear, or reading it from the bike (no Di2 or cadence-and-speed inference)
 - Computing speed from power and the road model. The trainer's reported speed is used.
 - Changing how coach links work (the setting is personal, see FR-17.12)
-- Any change to the [Handlebar shifter](Handlebar%20shifter%20PRD.md) prototype
+- Any change to the [Handlebar shifter](FR-12%20Handlebar%20shifter%20PRD.md) prototype
 - Switching mode in the middle of a ride
 
 ## Design

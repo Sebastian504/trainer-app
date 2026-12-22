@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @You
 
-Extends the [climbs PRD](Climbs%20PRD.md), which draws the route as a line on an empty background and lists map tiles as future work. Requirement IDs continue the numbering (FR-20, after FR-19 in the [Strava hand-off PRD](Strava%20hand-off%20PRD.md)).
+Extends the [climbs PRD](FR-11%20Climbs%20PRD.md), which draws the route as a line on an empty background and lists map tiles as future work. Requirement IDs continue the numbering (FR-20, after FR-19 in the [Strava hand-off PRD](FR-19%20Strava%20hand-off%20PRD.md)).
 
 **Status: implemented (FR-20.1 to FR-20.9). Tuning the filter on the device and the manual tests on a phone and a real ride are still to do.**
 
@@ -33,7 +33,7 @@ Out of scope:
 - Panning and zooming by hand, and other zoom levels for the follow view
 - Satellite images, a 3D view, and vector maps
 - A choice of map sources in the app
-- Maps in the route list thumbnails, the [ride image](Ride%20image%20PRD.md), and the `.fit` file
+- Maps in the route list thumbnails, the [ride image](FR-18%20Ride%20image%20PRD.md), and the `.fit` file
 
 ## Map source
 
@@ -75,7 +75,7 @@ It is run on donations and gives no guarantee of availability. Its terms allow u
 When the feature lands:
 
 - `CLAUDE.md`: the rule "Nothing is downloaded, stored, or sent without the rider's click" gets one named exception: map tiles for a route, which the rider can turn off.
-- [Climbs PRD](Climbs%20PRD.md): FR-11.8, the scope lines on tiles, the privacy row, and the future work point to this PRD.
+- [Climbs PRD](FR-11%20Climbs%20PRD.md): FR-11.8, the scope lines on tiles, the privacy row, and the future work point to this PRD.
 - `README.md` and the user guide: the statements that nothing is sent to a server, and a short description of the map and the setting.
 - `RELEASE_HISTORY.md` (0.12), which also says that the map is on by default and where to turn it off, `package.json` (MINOR), and the status line here.
 

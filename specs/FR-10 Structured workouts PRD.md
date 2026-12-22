@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md), which lists "ERG mode and structured workouts" as out of scope. This feature adds them. Requirement IDs continue the numbering (FR-10, after FR-9 in the [ride history graphs PRD](Ride%20history%20graphs%20PRD.md)). The [workout library PRD](Workout%20library%20PRD.md) extends the format and the library described here: ramp segments, notes, workout types, parameter sources, and a rider FTP.
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md), which lists "ERG mode and structured workouts" as out of scope. This feature adds them. Requirement IDs continue the numbering (FR-10, after FR-9 in the [ride history graphs PRD](FR-09%20Ride%20history%20graphs%20PRD.md)). The [workout library PRD](FR-13%20Workout%20library%20PRD.md) extends the format and the library described here: ramp segments, notes, workout types, parameter sources, and a rider FTP.
 
 ## Overview
 
@@ -40,20 +40,20 @@ In scope:
 
 Out of scope:
 
-- An FTP setting in this feature. A workout can still ask for FTP as a parameter and derive its targets from it (FR-10.14). The [workout library PRD](Workout%20library%20PRD.md) adds the rider's FTP and pre-fills matching parameters.
+- An FTP setting in this feature. A workout can still ask for FTP as a parameter and derive its targets from it (FR-10.14). The [workout library PRD](FR-13%20Workout%20library%20PRD.md) adds the rider's FTP and pre-fills matching parameters.
 - An in-app workout editor
 - `.zwo` import, ramp segments, distance-based segments
 - Power nudging (±5% during a segment)
 - Audio cues
 - A guard against stalling in ERG at very low cadence
 - FIT workout messages (the file has laps, not a structured workout definition)
-- Showing the stored FTP anywhere in the app, or using it to fill parameters (the [workout library PRD](Workout%20library%20PRD.md) does both)
+- Showing the stored FTP anywhere in the app, or using it to fill parameters (the [workout library PRD](FR-13%20Workout%20library%20PRD.md) does both)
 
 ## Workout format
 
 A workout is a JSON object. Times are whole seconds, power is whole watts. Wherever a segment takes a whole number (`seconds`, `watts`, `count`), it can instead take a parameter reference, so the same file works for different riders (see Parameters below).
 
-The [workout library PRD](Workout%20library%20PRD.md#format-changes) adds to this format: `category`, a per-segment `note`, `ramp` segments, `gradient` on `steady`, `cpEffort` on `max`, and parameter `source` and `scale`. They are described there and in `docs/workout-format.md`, not repeated here.
+The [workout library PRD](FR-13%20Workout%20library%20PRD.md#format-changes) adds to this format: `category`, a per-segment `note`, `ramp` segments, `gradient` on `steady`, `cpEffort` on `max`, and parameter `source` and `scale`. They are described there and in `docs/workout-format.md`, not repeated here.
 
 ```json
 {
@@ -143,7 +143,7 @@ Segment seconds 1 to 21 600, whole workout at most 6 hours, `watts` 1 to 2000, `
    10. **FR-10.10 Recording.** Each recorded sample carries the target power in effect (none if there was none). The ride stores the resolved workout with the parameter values used, the position of every skip and the start time of every step, so laps and the workout position can be rebuilt.
    11. **FR-10.11 FIT export.** The .fit file has one lap per executed step. Each iteration of a repeat is its own lap, and a skipped step is a shorter lap. Every lap carries start time, elapsed and timer time, distance, and average and maximum power, cadence and heart rate, with the same "leave out what has no reading" rule as the session (FR-7.1 and the MVP FIT section). The session message keeps the totals for the whole ride. The workout name is not written into the file. The target power is not written to the records (the FIT record message has no field for it).
    12. **FR-10.12 Recovery.** After a page reload, resuming a ride that had a workout restores the workout at the right place, rebuilt from the saved resolved workout (the parameters are not asked again), the timer seconds already ridden and the recorded skips. The time away counts as a pause (as in FR-6.4). If the reload happened during an ERG step, the target power is sent again on resume.
-   13. **FR-10.13 FTP estimate.** A `max` step with `ftpEstimate` set shows, when it ends, a result card with its duration, average power, maximum power and the estimate, which is 95% of the average power, rounded to whole watts. The estimate is shown only if the step ran for its full length, otherwise the card says it was not completed. Seconds with no power reading are left out of the average. When the ride is stopped, the app keeps the estimate as the rider's tested FTP, with the date, so that ride summaries can give intensity and training stress and the coach folder's `profile.json` can show it ([coach folder PRD](Coach%20folder%20PRD.md)). The first version of this feature did not store it. The [workout library PRD](Workout%20library%20PRD.md) (FR-13.12) changes the rule again: the rider is asked before a new value replaces the old one.
+   13. **FR-10.13 FTP estimate.** A `max` step with `ftpEstimate` set shows, when it ends, a result card with its duration, average power, maximum power and the estimate, which is 95% of the average power, rounded to whole watts. The estimate is shown only if the step ran for its full length, otherwise the card says it was not completed. Seconds with no power reading are left out of the average. When the ride is stopped, the app keeps the estimate as the rider's tested FTP, with the date, so that ride summaries can give intensity and training stress and the coach folder's `profile.json` can show it ([coach folder PRD](FR-14%20Coach%20folder%20PRD.md)). The first version of this feature did not store it. The [workout library PRD](FR-13%20Workout%20library%20PRD.md) (FR-13.12) changes the rule again: the rider is asked before a new value replaces the old one.
    14. **FR-10.14 Parameters.** When the rider selects a workout that declares parameters, a dialog asks for them before the ride can start.
       - One field per parameter, in file order, showing the label, the unit, the allowed range and a number input that respects `min`, `max` and `step`. The field is pre-filled with the value last used for this workout on this device, or the file's `default` if there is none, and a "Reset to defaults" button restores the file's defaults.
       - A live preview of the target graph, the number of steps and the total time updates as values change.
@@ -209,14 +209,14 @@ Open questions:
 
 - [ ] Does this trainer support Set Target Power, and what is its supported power range (0x2AD8)? To be read from the debug log on the first connect.
 - [ ] The default parameter values and factors of the built-in workouts (warm-up power for the FTP test, FTP and the percentages for the interval ride). These are placeholders until you choose them for your own fitness. The rider can change them before every ride.
-- [x] Should a parameter be able to name a setting it takes its default from, for example an FTP parameter filled from an FTP setting? Not in this version. Answered by the [workout library PRD](Workout%20library%20PRD.md) (parameter `source`).
+- [x] Should a parameter be able to name a setting it takes its default from, for example an FTP parameter filled from an FTP setting? Not in this version. Answered by the [workout library PRD](FR-13%20Workout%20library%20PRD.md) (parameter `source`).
 - [ ] Should the rider be able to change the gradient in a `max` step, or should that be locked for a fair test? FR-10.7 allows it.
 - [ ] How does the trainer behave when it changes between target-power mode and simulation mode (a pause in the resistance, a jump)? To be seen on the trainer.
 
 Future work, after this feature:
 
 - Power nudging of ±5% during a segment
-- An FTP setting that pre-fills matching parameters and receives the FTP test's estimate (specified in the [workout library PRD](Workout%20library%20PRD.md))
+- An FTP setting that pre-fills matching parameters and receives the FTP test's estimate (specified in the [workout library PRD](FR-13%20Workout%20library%20PRD.md))
 - Audio cues, ramp segments, `.zwo` import, an in-app editor
 - A guard against stalling in ERG at very low cadence
 - FIT workout messages, so Strava and other tools see the structure

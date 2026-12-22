@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md) and sits beside the [structured workouts PRD](Structured%20workouts%20PRD.md), which lists "distance-based segments" as out of scope. Requirement IDs continue the numbering (FR-11, after FR-10).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md) and sits beside the [structured workouts PRD](FR-10%20Structured%20workouts%20PRD.md), which lists "distance-based segments" as out of scope. Requirement IDs continue the numbering (FR-11, after FR-10).
 
 ## Overview
 
@@ -28,7 +28,7 @@ In scope:
 - A route library: built-in routes shipped with the app, imported routes on the device, preview, delete, export
 - Selecting a route as the ride mode, and starting it
 - Gradient from the profile, scaled by a difficulty setting that the rider changes with the gradient keys
-- A marker moving on an elevation profile and on a map drawn from the route's coordinates (map tiles came later, with the [route map PRD](Route%20map%20PRD.md))
+- A marker moving on an elevation profile and on a map drawn from the route's coordinates (map tiles came later, with the [route map PRD](FR-20%20Route%20map%20PRD.md))
 - Altitude, position, ascent and descent in the .fit file
 - Recovery after a page reload
 
@@ -36,10 +36,10 @@ Out of scope:
 
 - Riding part of a route by choice at the start, or scaling its length. A ride always starts at the first point of the whole file; for half a climb, import half a GPX. (Skip, FR-11.13, jumps ahead during the ride.)
 - Combining a route with workout steps, targets, parameters or ERG
-- Satellite images. Map tiles were out of scope here and are specified in the [route map PRD](Route%20map%20PRD.md)
+- Satellite images. Map tiles were out of scope here and are specified in the [route map PRD](FR-20%20Route%20map%20PRD.md)
 - Editing a route in the app
 - Per-kilometre laps
-- Physics-based speed. The virtual speed and distance stay as today (virtual ratio × real speed, see the gearing model in the [MVP PRD](MVP%20PRD.md)), so how long the climb takes depends on the trainer's response to the gradient and on the rider.
+- Physics-based speed. The virtual speed and distance stay as today (virtual ratio × real speed, see the gearing model in the [MVP PRD](FR-01%20MVP%20PRD.md)), so how long the climb takes depends on the trainer's response to the gradient and on the rider.
 - Downhill-specific behaviour, such as coasting or braking cues. Negative gradients are simulated like any other.
 - Other file formats (.fit, .tcx, .kml) and importing from Strava or other services
 
@@ -100,7 +100,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
    7. **FR-11.7 Difficulty.** A percentage from 10 to 100 in steps of 5, default 100, which multiplies every gradient of the route (so 50 % turns a 10 % ramp into 5 %, and a descent into a gentler descent). While a route is active, the gradient keys and buttons (↑ ↓, FR-4) change the difficulty instead of the gradient. The value is shown and can be changed during the ride, and a change applies at the next second. The last value is stored on the device (FR-8.2 style) and used for the next route; it is also stored with the ride (FR-11.9).
    8. **FR-11.8 Display.** The ride view gains, while a route is active, in the free area below the gear tile (as in FR-10.9):
       - an elevation profile of the whole route, filled and coloured by gradient band, with the part already ridden dimmed, skipped stretches greyed out, and a marker at the current position. The profile is coloured in sections of one gradient band (below 0 %, 0 to 4 %, 4 to 8 %, 8 to 12 %, above). A section is at least 200 m long, or 1/150 of the route on a long one; a shorter stretch joins the neighbour with the closer gradient, and a section takes the colour of its average gradient.
-      - a map: the route drawn as a line from its coordinates, north up, scaled to fit, with the ridden part highlighted and a dot at the current position. No tiles, no network, no background. The [route map PRD](Route%20map%20PRD.md) (FR-20) later puts map tiles behind the line, which the rider can turn off.
+      - a map: the route drawn as a line from its coordinates, north up, scaled to fit, with the ridden part highlighted and a dot at the current position. No tiles, no network, no background. The [route map PRD](FR-20%20Route%20map%20PRD.md) (FR-20) later puts map tiles behind the line, which the rider can turn off.
       - the numbers: distance ridden and remaining, ascent remaining, current elevation, the current gradient (profile times difficulty, as sent) and the difficulty
 
       Free ride and workouts look as before. The difficulty control reads "Difficulty" in place of "Gradient" during a route.
@@ -108,7 +108,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
    10. **FR-11.10 FIT export.** For a ride with a route, each record gets altitude and position (latitude and longitude in semicircles), and the lap and the session get total ascent and descent. There is one lap for the whole ride, as in FR-7. The rider's setting for the sport type (FR-8) stays as it is. Strava places the ride on the real road, as it does for virtual rides elsewhere; this is expected.
    11. **FR-11.11 Recovery.** After a reload, resuming a ride that had a route restores the route, the difficulty, and the skipped distance from the saved ride; the position follows from the restored distance plus the skipped distance. The time away counts as a pause (FR-6.4). The base gradient for the current position is sent on resume.
    12. **FR-11.12 Built-in routes.** Route files in the repository's `routes/` folder (GPX or route files) are processed at build time into route files and served with the page. The page lists them from a small index and loads a route when it is previewed or selected, so the main bundle does not grow with each route. They are available offline like the rest of the page. The processing is the same code as the import (FR-11.1), so a route looks the same whether it was imported or shipped.
-   13. **FR-11.13 Skip to the next gradient change.** While a route is running, the Skip control (button, and `N`) jumps the route position to the start of the next section of the profile (FR-11.8), which is where its colour changes. It is disabled in the last section and when the route is complete. The skipped distance is added to the route position, and nothing is added to the ride's distance, so the recorded distance has no jump. The gradient for the new position is sent at once. The skipped total and the skipped stretches are stored with the ride (FR-11.9), and the total is shown in the ride summary of the [coach folder](Coach%20folder%20PRD.md) as `skippedM`. The skipped stretches are greyed out in the profile. The altitude jumped over does not count as climbed or descended, in the ride summary, the ride picture, and the totals of the .fit file. The altitude samples themselves do jump.
+   13. **FR-11.13 Skip to the next gradient change.** While a route is running, the Skip control (button, and `N`) jumps the route position to the start of the next section of the profile (FR-11.8), which is where its colour changes. It is disabled in the last section and when the route is complete. The skipped distance is added to the route position, and nothing is added to the ride's distance, so the recorded distance has no jump. The gradient for the new position is sent at once. The skipped total and the skipped stretches are stored with the ride (FR-11.9), and the total is shown in the ride summary of the [coach folder](FR-14%20Coach%20folder%20PRD.md) as `skippedM`. The skipped stretches are greyed out in the profile. The altitude jumped over does not count as climbed or descended, in the ride summary, the ride picture, and the totals of the .fit file. The altitude samples themselves do jump.
    14. **FR-11.14 Climb view.** The route card has a toggle, "Climb view" and "Ride view" (button, and `V`), whose last choice is stored on the device. The ride view is as in FR-11.8. The climb view makes the route card the main item: the elevation profile with the current gradient and the difficulty control over it, and the map filling the rest of the card, with the distance ridden and remaining, the ascent remaining, and the current elevation in the map's free corners. The tiles for power, cadence, and the others shrink to make room.
 
 ## Behaviour details
@@ -127,7 +127,7 @@ The gradient at distance `d` is interpolated linearly between the gradients of n
 | ---------- | -------------------------------------------------------------------------------------------------------------------- |
 | Timing     | The gradient for a new second is sent within 250 ms of that second (it goes through the 4 commands per second limit). |
 | Resilience | A reload, a Bluetooth drop and a closed tab lose at most 10 s of the ride (FR-6.4) and never lose the route or position. |
-| Privacy    | No change. GPX files and rides stay on the device; map tiles: see the [route map PRD](Route%20map%20PRD.md).           |
+| Privacy    | No change. GPX files and rides stay on the device; map tiles: see the [route map PRD](FR-20%20Route%20map%20PRD.md).           |
 | Offline    | No change. Built-in routes are served with the page and cached for offline use.                                      |
 | Size       | The code adds under 10 KB gzipped. A route is under 100 KB stored, a 300 km route included. The ride holds its route (FR-11.9), so saving a ride every 10 s stays under 100 ms for a route of 24 km. |
 | Code       | TypeScript in strict mode. Parsing, processing and the lookups are pure and unit-tested. No new runtime dependency; the GPX is read with the browser's XML parser. |
@@ -182,6 +182,6 @@ Future work, after this feature:
 - Riding a part of a route, or scaling its length
 - A route mixed with workout steps (a warm-up, the climb, a cool-down) and ERG on a route (hold a power while the speed comes from physics)
 - A speed model based on power and gradient
-- Map tiles: done in the [route map PRD](Route%20map%20PRD.md)
+- Map tiles: done in the [route map PRD](FR-20%20Route%20map%20PRD.md)
 - Laps per kilometre
 - Other file formats and sharing routes between devices

@@ -2,7 +2,7 @@
 
 Dec 20, 2026 · @You
 
-Extends the [coach folder PRD](Coach%20folder%20PRD.md). Requirement IDs continue the numbering (FR-16, after FR-15 in the [route library PRD](Route%20library%20PRD.md)).
+Extends the [coach folder PRD](FR-14%20Coach%20folder%20PRD.md). Requirement IDs continue the numbering (FR-16, after FR-15 in the [route library PRD](FR-15%20Route%20library%20PRD.md)).
 
 **Status: built.** Decisions taken while building:
 

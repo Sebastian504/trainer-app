@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md) and the [Ride image PRD](Ride%20image%20PRD.md). Requirement IDs continue the numbering (FR-19, after FR-18 in the Ride image PRD).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md) and the [Ride image PRD](FR-18%20Ride%20image%20PRD.md). Requirement IDs continue the numbering (FR-19, after FR-18 in the Ride image PRD).
 
 **Status: implemented (FR-19.1 to FR-19.10). The manual tests on Chrome and Android are still to do.**
 

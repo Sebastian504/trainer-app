@@ -2,13 +2,13 @@
 
 Dec 20, 2026 · @You
 
-Extends the [climbs PRD](Climbs%20PRD.md), which gave the app routes, a route chooser, and a library of built-in and imported routes in a flat list. Requirement IDs continue the numbering (FR-15, after FR-14 in the [coach folder PRD](Coach%20folder%20PRD.md)). The picker follows the design of the [workout library PRD](Workout%20library%20PRD.md) (FR-13.15 to FR-13.17), so that the two choosers look and work alike.
+Extends the [climbs PRD](FR-11%20Climbs%20PRD.md), which gave the app routes, a route chooser, and a library of built-in and imported routes in a flat list. Requirement IDs continue the numbering (FR-15, after FR-14 in the [coach folder PRD](FR-14%20Coach%20folder%20PRD.md)). The picker follows the design of the [workout library PRD](FR-13%20Workout%20library%20PRD.md) (FR-13.15 to FR-13.17), so that the two choosers look and work alike.
 
 ## Overview
 
 The route chooser is a plain list: one line per route with its length and ascent, and the buttons Preview, Export, Delete, and Select on every line. That was enough for three built-in routes. It does not scale to a rider who imports a dozen climbs, or whose coach drops new GPX files into the coach folder, and it does not answer the question a rider asks before every route ride: "how long will this take me?"
 
-This feature gives the route chooser the same structure as the workout picker (search, filters, favorites, recents, a thumbnail on every row, an expandable row with the actions) and adds an estimate of the ride time. The estimate uses the resistance model the app already has (the virtual gearing model of the [MVP PRD](MVP%20PRD.md)) and the rider's FTP, so it exists only when an FTP is set.
+This feature gives the route chooser the same structure as the workout picker (search, filters, favorites, recents, a thumbnail on every row, an expandable row with the actions) and adds an estimate of the ride time. The estimate uses the resistance model the app already has (the virtual gearing model of the [MVP PRD](FR-01%20MVP%20PRD.md)) and the rider's FTP, so it exists only when an FTP is set.
 
 Goals:
 
@@ -136,7 +136,7 @@ A row has the thumbnail, the name (with "yours" for an imported route), then "21
    9. **FR-15.9 Rows and thumbnails.** Each row has the thumbnail, name, length, ascent, average gradient, the estimate (when an FTP is set), and the favorite star, and expands as described. The thumbnails are plain SVG, drawn once per route and reused.
    10. **FR-15.10 Favorites and recents.** The star toggles a favorite, stored on the device as a list of ids. The last-ridden time per route id is stored when a route ride starts. Deleting a route removes its favorite and its last-ridden time. Built-in routes keep stable ids across versions of the app (FR-11.12 ids are already their file names).
    11. **FR-15.11 Start dialog.** The start dialog shows the estimate next to the chosen route's name, with "≈ 1 h 12 min at 225 W".
-   12. **FR-15.12 Import.** After an import (FR-11.2), the new route appears in the list, expanded, and the message names the route's length, ascent, and, with an FTP, the estimate. Imports through the coach folder (see the [coach folder PRD](Coach%20folder%20PRD.md)) are classified the same way and need no extra step.
+   12. **FR-15.12 Import.** After an import (FR-11.2), the new route appears in the list, expanded, and the message names the route's length, ascent, and, with an FTP, the estimate. Imports through the coach folder (see the [coach folder PRD](FR-14%20Coach%20folder%20PRD.md)) are classified the same way and need no extra step.
    13. **FR-15.13 Existing behaviour.** Selecting, starting, exporting, deleting with confirmation, the Back button, and the built-in routes loading on demand all work as in the climbs PRD. A route that fails to load on selection shows the message as today.
    14. **FR-15.14 Documentation and skill.** The README, and `skills/trainer-coach-folder/SKILL.md` describe the time estimate (so that the coach can judge whether a route fits the time the rider has) and the facts used for it. The coach is told that the estimate is for a steady power and is a planning aid, and how to compute it by hand from a route's length and ascent only as a rough check.
 

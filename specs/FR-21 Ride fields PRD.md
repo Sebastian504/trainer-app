@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · @You
 
-Extends the [MVP PRD](MVP%20PRD.md), which fixes the values shown during a ride (FR-5). Requirement IDs continue the numbering (FR-21, after FR-20 in the [route map PRD](Route%20map%20PRD.md)).
+Extends the [MVP PRD](FR-01%20MVP%20PRD.md), which fixes the values shown during a ride (FR-5). Requirement IDs continue the numbering (FR-21, after FR-20 in the [route map PRD](FR-20%20Route%20map%20PRD.md)).
 
 **Status: written, not implemented. Planned for version 0.13.**
 
@@ -30,7 +30,7 @@ In scope:
 
 Out of scope:
 
-- Power and heart rate zones, and time in zone. They follow in their own PRD and add fields to the same list.
+- Power and heart rate zones, and time in zone. They follow in their own [zones PRD](FR-22%20Zones%20PRD.md).
 - Separate lists per kind of ride, or several screens to switch between
 - Arranging tiles freely by dragging them on the ride view, or sizing single tiles
 - Changes to the gear box, the gradient panel, milestones, and the workout graph
@@ -127,9 +127,9 @@ Each pair of metric and span is one field, such as "Power 15 s" or "Heart rate r
 
 ## Changes to other documents
 
-- [MVP PRD](MVP%20PRD.md): FR-5 and FR-8.1 point here.
-- [Ride history graphs PRD](Ride%20history%20graphs%20PRD.md): FR-9.4 names the fields that have a graph.
-- [Workout library PRD](Workout%20library%20PRD.md): the W′ balance is no longer out of scope.
+- [MVP PRD](FR-01%20MVP%20PRD.md): FR-5 and FR-8.1 point here.
+- [Ride history graphs PRD](FR-09%20Ride%20history%20graphs%20PRD.md): FR-9.4 names the fields that have a graph.
+- [Workout library PRD](FR-13%20Workout%20library%20PRD.md): the W′ balance is no longer out of scope.
 - [User guide](../docs/user-guide.md): the fields, the field list, the field size, and what W′ colors mean.
 - [Coach folder skill](../skills/trainer-coach-folder/SKILL.md): average cadence leaves out zeros.
 - [Style guide](styleguide.md): the field sizes, and amber and red on the W′ tile.
