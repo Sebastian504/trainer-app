@@ -22,7 +22,7 @@ export default defineConfig({
       // Built-in routes are cached with the page, so they work offline (FR-11.12)
       workbox: {
         navigateFallbackDenylist: [/\.html$/],
-        globPatterns: ['**/*.{js,css,html,svg,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,json,woff2}'],
         // version.json is how a running app learns the number of a new version: never from the cache
         globIgnores: ['version.json'],
       },
@@ -31,8 +31,8 @@ export default defineConfig({
         short_name: 'Trainer',
         display: 'fullscreen',
         orientation: 'landscape',
-        background_color: '#0b0d10',
-        theme_color: '#0b0d10',
+        background_color: '#0c1512',
+        theme_color: '#0c1512',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
     }),

@@ -161,7 +161,7 @@ describe('ride card', () => {
     const h = +/height="([\d.]+)"/.exec(max)![1]!;
     const others = [
       ...svg.matchAll(
-        /<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="([\d.]+)" fill="(#4ade80|#60a5fa)"/g,
+        /<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="([\d.]+)" fill="(#b58cff|#60a5fa)"/g,
       ),
     ];
     expect(h).toBeGreaterThan(Math.max(...others.map((m) => +m[1]!)));

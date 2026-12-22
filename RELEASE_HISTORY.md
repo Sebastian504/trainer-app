@@ -19,6 +19,9 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - The title bar is shorter once your devices are connected, and the route filters fit on a phone.
 - **Stop ride** in **Workout complete** stops at once.
 - The route **Camino de St Jacques** is spelled correctly, and the synthetic sample climb is no longer among the built-in routes.
+- A new look: pine and chalk colors with green, a narrow typeface from road signs, contour lines that are drawn anew at every launch (closer together when the road is steeper), the gradient in its road color, slanted buttons, and a new logo and app icon.
+- **Milestones** show how much is left: distance and climbing on a route, time and steps in a workout, and the next 5 km and 10 minutes in a free ride.
+- ERG is now violet everywhere, so green means you.
 - The **Start a ride** dialog shows three equal choices, each with its own picture and colour, and closes with **×**.
 - In mock mode (`?mock`), **Skip** fills the skipped step or the way to the next climb with the data it would have recorded, to make test rides quickly.
 - The frames of buttons, dialogs, and fields are brighter, so they stand out against the dark background.

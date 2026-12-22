@@ -20,12 +20,13 @@ const ROW_PITCH = 130;
 const MAX_PER_ROW = 3;
 const MAX_SEGMENTS = 150;
 
-const BG = '#0b0d10';
-const FG = '#e8eaed';
-const DIM = '#8b94a3';
+const BG = '#0c1512';
+const FG = '#eef5f0';
+const DIM = '#93aa9e';
 const ACCENT = '#4ade80';
 const SIM = '#60a5fa';
 const ERR = '#f87171';
+const ERG = '#b58cff';
 const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 
 export type CardKind = 'route' | 'workout';
@@ -264,7 +265,7 @@ function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
   const y = (w: number) => base - (w / top) * L.gh;
   for (const s of steps) {
     const fill =
-      s.kind === 'max' ? ERR : s.watts === undefined ? DIM : s.control === 'sim' ? SIM : ACCENT;
+      s.kind === 'max' ? ERR : s.watts === undefined ? DIM : s.control === 'sim' ? SIM : ERG;
     const opacity = unreached.has(s.index)
       ? 0.25
       : s.kind !== 'max' && s.watts === undefined

@@ -51,7 +51,7 @@ export function RouteProfile({
       ))}
       {px !== undefined && (
         <>
-          <rect x="0" y="0" width={px} height={H} fill="#0b0d10" opacity="0.6" />
+          <rect x="0" y="0" width={px} height={H} fill="var(--bg)" opacity="0.6" />
           <line
             x1={px}
             x2={px}
@@ -139,7 +139,9 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
           vector-effect="non-scaling-stroke"
         />
       )}
-      {dot && <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="#0b0d10" stroke-width="1" />}
+      {dot && (
+        <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="var(--bg)" stroke-width="1" />
+      )}
     </svg>
   );
 }

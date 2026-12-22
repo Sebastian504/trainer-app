@@ -4,7 +4,7 @@ import { marked } from 'marked';
 import { builtInTables, injectTables } from './skillTable.mjs';
 
 const CSS = `
-:root{color-scheme:dark;--bg:#0b0d10;--panel:#161a20;--line:#2a303a;--fg:#e8eaed;--dim:#8b94a3;--accent:#4ade80}
+:root{color-scheme:dark;--bg:#0c1512;--panel:#14211c;--line:#2a3c33;--fg:#eef5f0;--dim:#93aa9e;--accent:#4ade80}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:16px 16px 64px}
 a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.2em}

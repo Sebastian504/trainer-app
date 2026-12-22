@@ -24,6 +24,9 @@ import { CoachFolderPanel } from './CoachFolderPanel';
 import { InboxDialog } from './InboxDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
+import { Logo } from './Logo';
+import { Milestones } from './Milestones';
+import { Relief } from './Relief';
 import { markOnboarded, needsOnboarding, wasOnboarded } from '../settings';
 import { loadEffort, type RouteLibrary } from '../routeLibrary';
 import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts';
@@ -300,6 +303,7 @@ export function App({
       )}
 
       <header class={`topbar${labels ? '' : ' nolabels'}`} ref={bar}>
+        <Logo />
         <DeviceButton
           label="Trainer"
           status={c.status.trainer}
@@ -437,6 +441,7 @@ export function App({
 
       <section class={`centre${c.route && climbFocus ? ' climb' : ''}`}>
         <div class="left">
+          <Relief gradientPct={c.state.gradient * 100} />
           {c.route ? (
             <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
           ) : (
@@ -445,6 +450,8 @@ export function App({
               <GradientPanel c={c} />
             </>
           )}
+          {/* on a route they stand beside the map, inside the route card */}
+          {!c.route && <Milestones c={c} />}
         </div>
         <div class="tiles">
           <Tile

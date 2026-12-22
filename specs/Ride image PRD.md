@@ -59,7 +59,7 @@ Top to bottom, in a dark theme like the app:
 ### Workout card
 
 - The workout name, and the date
-- The **workout's segments** as the target graph the app already draws: green for ERG, blue for simulation, grey for free steps, and a full-height red bar for a max effort. It shows the planned workout, not the ridden power. When the rider stopped early, the segments that were not reached are shown dimmed.
+- The **workout's segments** as the target graph the app already draws: violet for ERG, blue for simulation, grey for free steps, and a full-height red bar for a max effort. It shows the planned workout, not the ridden power. When the rider stopped early, the segments that were not reached are shown dimmed.
 - A row of figures (below), and for a test (FTP effort, ramp, or critical power effort) the result line the app already works out, for example "Estimated FTP 232 W"
 
 ### Figures

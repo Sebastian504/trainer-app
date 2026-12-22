@@ -17,6 +17,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@garmin/fitsdk": "^21.223.0",
     "preact": "^11.3.0"
   },

@@ -1,12 +1,19 @@
+@import '@fontsource/barlow-semi-condensed/500.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
+@import '@fontsource/barlow-semi-condensed/700.css';
+
 :root {
   color-scheme: dark;
-  --bg: #0b0d10;
-  --panel: #161a20;
-  --line: #3a414d;
-  --frame: #6b7686;
-  --fg: #e8eaed;
-  --dim: #8b94a3;
+  /* pine and chalk; green is the rider, violet is the trainer in control (ERG), blue is free */
+  --bg: #0c1512;
+  --panel: #14211c;
+  --line: #2a3c33;
+  --frame: #5a7568;
+  --fg: #eef5f0;
+  --dim: #93aa9e;
   --accent: #4ade80;
+  --erg: #b58cff;
+  --free: #60a5fa;
   --warn: #fbbf24;
   --err: #f87171;
 }
@@ -44,7 +51,9 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, sans-serif;
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 #app,
 main {
@@ -181,19 +190,19 @@ button.primary {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 1px;
+  background: var(--line);
 }
 .tile {
-  background: var(--panel);
-  border-radius: 12px;
+  background: var(--bg);
   padding: 8px 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
 }
-/* History graphs (FR-9.7). Opaque, pre-mixed colours: the brightest pixel (#374767) keeps
-   the value text at 7:1 or better on the tile background (#161a20). */
+/* History graphs (FR-9.7). Opaque, pre-mixed colours: the brightest pixel (#2b5640) keeps
+   the value text at 7:1 or better on the tile background (#0c1512). */
 .tile {
   position: relative;
   /* keeps the z-index of the value text inside the tile, below dialogs */
@@ -218,15 +227,15 @@ button.primary {
   stroke-linecap: round;
 }
 .graph .area {
-  fill: #242d3e;
+  fill: #14251d;
   stroke: none;
 }
 .graph .line {
-  stroke: #374767;
+  stroke: #2b5640;
   stroke-width: 2px;
 }
 .graph .line.raw {
-  stroke: #2a354b;
+  stroke: #1f3b2e;
   stroke-width: 1.5px;
 }
 .tile.big {
@@ -243,9 +252,7 @@ button.primary {
 }
 .label {
   color: var(--dim);
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 18px;
 }
 .sub {
   color: var(--dim);
@@ -413,7 +420,7 @@ button.primary {
   min-width: 0;
 }
 .gear-num.erg {
-  color: var(--accent);
+  color: var(--erg);
 }
 .wcard {
   background: var(--panel);
@@ -430,7 +437,7 @@ button.primary {
   gap: 6px;
   padding: 10px 14px;
   background: var(--bg);
-  border: 2px solid var(--accent);
+  border: 2px solid var(--erg);
   border-radius: 12px;
 }
 .wnow.free {
@@ -470,7 +477,7 @@ button.primary {
   height: 90px;
 }
 .wgraph .bar {
-  fill: var(--accent);
+  fill: var(--erg);
 }
 .wgraph .bar.sim {
   fill: #60a5fa;
@@ -506,12 +513,10 @@ button.primary {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .wmode.erg {
-  background: var(--accent);
-  color: #04130a;
+  background: var(--erg);
+  color: #1b0b3a;
 }
 .wmode.free {
   background: #60a5fa;
@@ -625,8 +630,6 @@ button.primary {
 .rnums dt {
   color: var(--dim);
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .rnums dd {
   margin: 0;
@@ -727,8 +730,6 @@ button.primary {
 .rnums dt {
   color: var(--dim);
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 .rside .gval {
@@ -790,12 +791,12 @@ button.primary {
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--accent);
-  color: #0b0d10;
+  color: var(--bg);
 }
 .banner button {
-  background: #0b0d10;
+  background: var(--bg);
   color: var(--fg);
-  border-color: #0b0d10;
+  border-color: var(--bg);
 }
 
 /* Settings: sections in two columns, buttons always in reach */
@@ -840,8 +841,6 @@ button.primary {
   margin: 4px 0 0;
   color: var(--dim);
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .set-section .hint {
   margin: 0;
@@ -973,7 +972,7 @@ button.link {
   stroke: #f0abfc;
 }
 .art .erg {
-  fill: var(--accent);
+  fill: var(--erg);
 }
 .art .sim {
   fill: #60a5fa;
@@ -1024,35 +1023,13 @@ button.link {
   top: 76px;
   transform: translateX(-50%);
   z-index: 40;
-  background: #e8eaed;
-  color: #0b0d10;
+  background: var(--fg);
+  color: var(--bg);
   padding: 10px 18px;
   border-radius: 10px;
   box-shadow: 0 6px 20px #000a;
 }
 
-/* Gradient / difficulty control on the left (replaces the strip above the shift buttons) */
-.gpanel {
-  flex: 1;
-  min-height: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.gp-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-.gp-val {
-  font-size: clamp(56px, 14vh, 150px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  min-width: 3.2ch;
-  text-align: center;
-}
 .dctl {
   display: flex;
   flex-direction: column;
@@ -1098,7 +1075,7 @@ button.link {
   gap: 14px;
   padding: 4px 10px;
   border-radius: 10px;
-  background: #0b0d10aa;
+  background: #0c1512cc;
 }
 .pover.at-l {
   left: 6px;
@@ -1137,7 +1114,7 @@ button.link {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 10px;
-  background: #0b0d10aa;
+  background: #0c1512cc;
 }
 .rblock.tl {
   top: 6px;
@@ -1170,8 +1147,6 @@ button.link {
 .rstat .glabel {
   color: var(--dim);
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -1222,7 +1197,7 @@ kbd {
   border: 1px solid var(--frame);
   border-bottom-width: 3px;
   border-radius: 8px;
-  background: #1c2129;
+  background: #1b2b24;
   text-align: center;
   font: inherit;
   font-weight: 700;
@@ -1412,7 +1387,7 @@ select.chip.on {
   font-size: 12px;
 }
 .badge.erg {
-  color: var(--accent);
+  color: var(--erg);
 }
 .badge.sim {
   color: #60a5fa;
@@ -1696,7 +1671,7 @@ select.chip:disabled {
   font-size: clamp(36px, min(8vw, 10vh), 100px);
   font-weight: 600;
   line-height: 1.05;
-  color: var(--accent);
+  color: var(--erg);
   font-variant-numeric: tabular-nums;
 }
 .sub {
@@ -1747,8 +1722,7 @@ select.chip:disabled {
     overflow-y: auto;
     gap: 6px;
   }
-  .left,
-  .tiles {
+  .left {
     gap: 6px;
   }
 
@@ -1807,14 +1781,6 @@ select.chip:disabled {
     font-size: 36px;
   }
 
-  /* gradient: label, then - value + on one short row */
-  .gpanel {
-    min-height: auto;
-    gap: 2px;
-  }
-  .gp-val {
-    font-size: 32px;
-  }
   .step {
     width: 48px;
     height: 44px;
@@ -1863,9 +1829,6 @@ select.chip:disabled {
   }
   .wcard .wnext {
     display: none;
-  }
-  .gpanel {
-    flex-direction: row;
   }
   .rcard:not(.cv) .route-map {
     display: none;
@@ -1944,19 +1907,10 @@ select.chip:disabled {
   .centre {
     overflow-y: auto;
   }
-  .gpanel {
-    gap: 2px;
-  }
-  .gp-val {
-    font-size: 48px;
-  }
 }
 @media (max-height: 500px), (max-width: 500px) {
   .tile:not(.big) .value.mid {
     font-size: min(clamp(28px, min(9vw, 10vh), 48px), 36cqw);
-  }
-  .gp-val {
-    font-size: 32px;
   }
   .rhead > span {
     min-width: 0;
@@ -1985,4 +1939,487 @@ select.chip:disabled {
   .choice span {
     font-size: 12px;
   }
+}
+
+/* ---- visual identity: contour lines, milestones, one slant ---- */
+.relief {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--accent);
+  pointer-events: none;
+}
+.relief .thin {
+  stroke-opacity: 0.16;
+}
+.relief .strong {
+  stroke-opacity: 0.32;
+  stroke-width: 1.6;
+}
+.left {
+  position: relative;
+  isolation: isolate;
+  justify-content: safe center;
+}
+.left > :not(.relief) {
+  position: relative;
+}
+.left .wcard {
+  background: #0c1512e6;
+  border: 1px solid var(--line);
+}
+.left .rcard {
+  background: #0c1512e6;
+}
+
+.gpanel {
+  background: #0c1512e6;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'label btns' 'value btns' 'wedge wedge';
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 18px 14px;
+}
+.gpanel .glabel {
+  grid-area: label;
+  color: var(--dim);
+  font-size: 20px;
+}
+.gp-val {
+  grid-area: value;
+  font-size: clamp(56px, min(16vh, 10vw), 140px);
+  font-weight: 700;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.gp-val small {
+  font-size: 0.4em;
+  font-weight: 600;
+  margin-left: 4px;
+}
+.gp-btns {
+  grid-area: btns;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gp-btns .step {
+  width: 60px;
+  height: 56px;
+}
+.wedge {
+  grid-area: wedge;
+  width: 100%;
+  height: clamp(16px, 5vh, 44px);
+  margin-top: 4px;
+}
+.gpanel.off {
+  opacity: 0.55;
+}
+/* with a workout card above it, the gradient panel takes less room */
+.wcard ~ .gpanel {
+  padding: 6px 18px 8px;
+}
+.wcard ~ .gpanel .gp-val {
+  font-size: clamp(40px, 7vh, 72px);
+}
+.wcard ~ .gpanel .wedge {
+  display: none;
+}
+.wcard ~ .gpanel .gp-btns {
+  flex-direction: row-reverse;
+}
+.wcard ~ .gpanel .step {
+  height: 48px;
+}
+
+/* every slanted edge leans the same way, like "/" */
+.controls .icon,
+.menu > button,
+.topbar .badge.erg {
+  --s: 12px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.controls .icon,
+.menu > button {
+  padding: 0 20px;
+  width: auto;
+}
+.controls .icon:not(.primary),
+.menu > button {
+  background: var(--panel);
+}
+/* an outline would be clipped away */
+.controls .icon:focus-visible,
+.menu > button:focus-visible,
+.shift:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -5px 0 var(--fg);
+}
+.topbar .badge.erg {
+  background: var(--erg);
+  color: #1b0b3a;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 2px 18px;
+  margin-left: 0;
+}
+.bottombar {
+  gap: 6px;
+}
+.shift {
+  --s: 18px;
+  border: 0;
+  border-radius: 0;
+  font-weight: 600;
+}
+.shift:first-child {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.shift:last-child {
+  clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%);
+}
+.gear {
+  border-radius: 0;
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  padding: 2px 30px;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.logo .ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+.logo .peak {
+  fill: var(--accent);
+}
+
+/* small screens: no logo, a flat gradient panel and stones */
+@media (max-height: 500px), (max-width: 500px) {
+  .logo {
+    display: none;
+  }
+  .gpanel {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'label value btns';
+    padding: 2px 8px;
+    column-gap: 8px;
+  }
+  .gpanel .glabel {
+    font-size: 13px;
+  }
+  .gp-val,
+  .wcard ~ .gpanel .gp-val {
+    font-size: 32px;
+  }
+  .gp-btns,
+  .wcard ~ .gpanel .gp-btns {
+    flex-direction: row-reverse;
+  }
+  .gp-btns .step,
+  .wcard ~ .gpanel .step {
+    width: 44px;
+    height: 40px;
+    min-height: 0;
+    padding: 0;
+  }
+  .wedge {
+    display: none;
+  }
+  .controls .icon,
+  .menu > button {
+    --s: 8px;
+    padding: 0 12px;
+    min-width: 48px;
+  }
+  .shift {
+    --s: 12px;
+  }
+  .gear {
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    padding: 0 16px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .rcard:not(.cv) .rnums {
+    display: none;
+  }
+  .rcard:not(.cv) .rside {
+    justify-content: center;
+  }
+}
+
+/* the gradient on the profile of a route */
+.pover .gval {
+  font-size: clamp(30px, 8vh, 76px);
+}
+.pover .glabel,
+.rstat .glabel,
+.rside .glabel,
+.rnums dt {
+  font-size: 15px;
+}
+@media (max-height: 500px), (max-width: 500px) {
+  .pover .gval {
+    font-size: 26px;
+  }
+  .pover .glabel,
+  .rstat .glabel,
+  .rside .glabel,
+  .rnums dt {
+    font-size: 11px;
+  }
+}
+
+.gear-num.erg + .ratio {
+  color: var(--erg);
+}
+/* low windows: the column with a workout card has to fit */
+@media (max-height: 700px) and (min-height: 501px) {
+  .left .wcard {
+    padding: 6px 12px;
+    gap: 4px;
+  }
+  .wcard .wnext {
+    display: none;
+  }
+  .wnow {
+    padding: 4px 12px;
+    gap: 2px;
+  }
+  .wcount {
+    font-size: 48px;
+  }
+  .wgraph {
+    height: 48px;
+  }
+}
+@media (max-height: 500px), (max-width: 500px) {
+  .wcard ~ .gpanel {
+    padding: 2px 8px;
+  }
+}
+
+/* Milestones, after the stones on French mountain roads: a coloured head with its heading,
+   a straight edge, and a chalk body; taller than wide */
+.stones {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+.stone {
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 56px 56px 6px 6px;
+  overflow: hidden;
+  text-align: center;
+}
+.stone dt {
+  background: var(--cap);
+  padding: 30px 6px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  border-bottom: 3px solid var(--bg);
+}
+.stone dd {
+  margin: 0;
+  padding: 14px 4px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.stone b {
+  font-size: clamp(30px, 4.6vh, 38px);
+  font-weight: 700;
+  line-height: 1;
+}
+.stone span {
+  font-size: 16px;
+  font-weight: 600;
+}
+/* a workout card needs the height */
+@media (min-height: 641px) and (max-height: 900px) and (min-width: 501px) {
+  .wcard .wgraph {
+    height: 56px;
+  }
+  .wcard .wcount {
+    font-size: 60px;
+  }
+  .wcard ~ .stones .stone {
+    width: 98px;
+    border-radius: 49px 49px 6px 6px;
+  }
+  .wcard ~ .stones .stone dt {
+    padding: 24px 4px 6px;
+  }
+  .wcard ~ .stones .stone dd {
+    padding: 10px 2px 14px;
+  }
+  .wcard ~ .stones .stone b {
+    font-size: 28px;
+  }
+}
+/* low or narrow screens: no stones, just the figures, as large as they fit */
+@media (max-height: 640px), (max-width: 500px) {
+  .stones {
+    gap: 6px;
+    justify-content: stretch;
+  }
+  .stone,
+  .wcard ~ .stones .stone {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    background: none;
+    color: var(--fg);
+    border-radius: 0;
+    text-align: left;
+    padding: 0 4px;
+  }
+  .stone dt {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--dim);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .stone dd {
+    padding: 0;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .stone b {
+    font-size: 26px;
+  }
+  .stone span {
+    font-size: 13px;
+    color: var(--dim);
+  }
+}
+
+/* On a route the milestones stand on top of each other, to the right of the map */
+.rrow .stones,
+.mapbox .stones {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.mapbox .stones {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 112px;
+}
+.mapbox .route-map {
+  right: 120px;
+  width: calc(100% - 120px);
+}
+.mapbox .stones {
+  align-items: center;
+}
+/* as wide as the route's shape needs, leaving room for the numbers and the stones */
+.rrow .route-map {
+  width: max(100px, min(52cqw, 100cqh * var(--aspect, 1), 100cqw - 250px));
+}
+/* a very wide route keeps the full width, with the stones side by side below */
+.rcard.wide .rrow .route-map {
+  width: 100%;
+}
+.rcard.wide .rrow .stones {
+  flex-direction: row;
+}
+/* in the ride view the two stones share the height of the map row */
+@media (min-height: 641px) and (min-width: 501px) {
+  .rcard.tall .rrow .stone {
+    width: 98px;
+    border-radius: 49px 49px 6px 6px;
+  }
+  .rcard.tall .rrow .stone dt {
+    padding: clamp(8px, 4cqh, 26px) 4px 4px;
+  }
+  .rcard.tall .rrow .stone dd {
+    padding: clamp(2px, 2cqh, 12px) 2px clamp(4px, 3cqh, 16px);
+  }
+  .rcard.tall .rrow .stone b {
+    font-size: clamp(24px, 11cqh, 34px);
+  }
+  .rcard.tall .rrow .stone span {
+    font-size: 14px;
+  }
+}
+@media (max-height: 640px), (max-width: 500px) {
+  .rrow .stones {
+    align-self: center;
+  }
+  .rrow .stone {
+    flex: 0 0 auto;
+  }
+  .mapbox .route-map {
+    right: 130px;
+    width: calc(100% - 130px);
+  }
+  .mapbox .stones {
+    width: 124px;
+    align-items: flex-start;
+  }
+  .mapbox .stone {
+    flex: 0 0 auto;
+  }
+}
+/* the two small numbers stack too, so that they never run under the stones */
+.rcard.tall .rnums {
+  grid-template-columns: max-content;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .rrow .stones {
+    gap: 2px;
+  }
+}
+/* the climb view on a phone: smaller numbers over the profile and the map */
+@media (max-height: 500px), (max-width: 500px) {
+  .rcard.cv .pover .gval {
+    font-size: 30px;
+  }
+  .rcard.cv .glabel {
+    font-size: 11px;
+  }
+  .rcard.cv .rval {
+    font-size: 22px;
+  }
+  .rcard.cv .rblock {
+    gap: 0;
+    padding: 2px 6px;
+  }
+  .rcard.cv .dc-val {
+    font-size: 20px;
+  }
+}
+
+/* the two signs of the route card share their left (or right) edge */
+.pover.at-l {
+  left: 0;
+}
+.pover.at-r {
+  right: 0;
 }

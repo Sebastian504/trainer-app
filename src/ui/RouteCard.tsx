@@ -4,6 +4,7 @@ import type { Controller } from '../controller';
 import { ascentRemaining, elevationAt, gradientAt, type Route } from '../route';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
+import { Milestones } from './Milestones';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
 
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
@@ -152,18 +153,12 @@ export function RouteCard({
       {climb ? (
         <div class="mapbox" ref={boxRef}>
           <RouteMap route={r} at={at} />
-          {corners && (
-            <>
-              <Block corner={corners[0]}>
-                <Stat {...(stats[0] as (typeof stats)[number])} />
-                <Stat {...(stats[1] as (typeof stats)[number])} />
-              </Block>
-              <Block corner={corners[1]}>
-                <Stat {...(stats[2] as (typeof stats)[number])} />
-                <Stat {...(stats[3] as (typeof stats)[number])} />
-              </Block>
-            </>
-          )}
+          {/* the milestones take the right side, so the other numbers go to a corner on the left */}
+          <Block corner={corners?.find((k) => k.endsWith('l')) ?? 'tl'}>
+            <Stat {...(stats[0] as (typeof stats)[number])} />
+            <Stat {...(stats[3] as (typeof stats)[number])} />
+          </Block>
+          <Milestones c={c} />
         </div>
       ) : (
         <div class="rrow">
@@ -171,7 +166,8 @@ export function RouteCard({
           <div class="rside">
             <DifficultyControl c={c} />
             <dl class="rnums">
-              {stats.map((s) => (
+              {/* what is left stands on the milestones beside the map */}
+              {[stats[0]!, stats[3]!].map((s) => (
                 <div key={s.label}>
                   <dt>{s.label}</dt>
                   <dd>{s.value}</dd>
@@ -179,6 +175,7 @@ export function RouteCard({
               ))}
             </dl>
           </div>
+          <Milestones c={c} />
         </div>
       )}
     </div>
