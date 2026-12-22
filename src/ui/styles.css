@@ -191,14 +191,32 @@ button.primary {
 }
 .tiles {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  min-width: 0;
+  /* room for the large tile, whatever stands above */
+  min-height: 150px;
+}
+/* laid over the area, so the tiles never change the size they are fitted to (FR-21.10) */
+.tgrid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   gap: 1px;
   background: var(--line);
+  overflow: hidden;
+}
+.trow {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 1px;
 }
 .tile {
   background: var(--bg);
-  padding: 8px 12px;
+  padding: var(--p);
+  flex: 1 1 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -241,17 +259,35 @@ button.primary {
   stroke: #1f3b2e;
   stroke-width: 1.5px;
 }
-.tile.big {
-  grid-column: span 3;
-}
 .tile .value {
-  font-size: clamp(48px, min(9vw, 9vh), 96px);
+  font-size: var(--v);
   font-weight: 600;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 .tile.big .value {
-  font-size: clamp(64px, min(13vw, 14vh), 140px);
+  font-size: var(--vb);
+}
+.tile .label {
+  font-size: var(--l);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile .sub {
+  font-size: var(--s);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+/* W′ running short (FR-21.17); a red light enough for 7:1 */
+.tile.w-tight .value,
+.tile.w-tight .sub {
+  color: var(--warn);
+}
+.tile.w-empty .value,
+.tile.w-empty .sub {
+  color: #fca5a5;
 }
 .label {
   color: var(--dim);
@@ -680,19 +716,12 @@ button.primary {
 
 .climb .tiles {
   flex: 0 0 clamp(150px, 22vw, 260px);
-  grid-template-columns: 1fr;
 }
-.climb .tile.big {
-  grid-column: auto;
-}
-.climb .tile.opt,
-.climb .tile .graph,
-.climb .tile .sub {
-  display: none;
-}
-.climb .tile .value,
-.climb .tile.big .value {
-  font-size: clamp(28px, 6vh, 56px);
+/* held upright, the tiles are a strip under the route: give it height for a few */
+@media (orientation: portrait) {
+  .climb .tiles {
+    flex-basis: 32%;
+  }
 }
 
 .rhead {
@@ -1052,6 +1081,20 @@ button.link {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/* Not the real road: say so in red (FR-11.7). A border inside the box, so no edge is clipped;
+   it is always there, clear, so nothing moves. */
+.dctl {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 2px 5px 4px;
+}
+.dctl.eased {
+  border-color: var(--err);
+}
+.dctl.eased .glabel,
+.dctl.eased .dc-val {
+  color: var(--err);
 }
 .dc-row {
   display: flex;
@@ -1680,7 +1723,10 @@ select.chip:disabled {
   container-type: inline-size;
 }
 .tile .value.long {
-  font-size: min(clamp(32px, min(9vw, 9vh), 96px), 25cqw);
+  font-size: min(var(--v), 25cqw);
+}
+.tile.big .value.long {
+  font-size: min(var(--vb), 25cqw);
 }
 .vrow {
   display: flex;
@@ -1692,14 +1738,14 @@ select.chip:disabled {
   text-align: right;
 }
 .tval {
-  font-size: clamp(36px, min(8vw, 10vh), 100px);
+  font-size: calc(var(--v) * 0.75);
   font-weight: 600;
   line-height: 1.05;
   color: var(--erg);
   font-variant-numeric: tabular-nums;
 }
-.sub {
-  font-size: clamp(16px, 2.4vh, 22px);
+.tile.big .tval {
+  font-size: calc(var(--vb) * 0.75);
 }
 
 .ride-figures {
@@ -1750,26 +1796,11 @@ select.chip:disabled {
     gap: 6px;
   }
 
-  .tile {
-    padding: 4px 8px;
-  }
-  .tile .value {
-    font-size: clamp(28px, min(9vw, 10vh), 48px);
-  }
-  .tile.big .value {
-    font-size: clamp(40px, min(14vw, 15vh), 72px);
-  }
   .label {
     font-size: 12px;
   }
   .sub {
     font-size: 13px;
-  }
-  .tval {
-    font-size: 32px;
-  }
-  .tile .value.long {
-    font-size: min(32px, 25cqw);
   }
 
   .wcard {
@@ -1842,15 +1873,8 @@ select.chip:disabled {
   }
 }
 
-/* Short screens (a phone in landscape): 3 s power and distance make way, and on a route the
-   small map does too (the climb view still has it). */
+/* Short screens (a phone in landscape): on a route the small map makes way (the climb view still has it). */
 @media (max-height: 500px) and (orientation: landscape) {
-  .tile.opt {
-    display: none;
-  }
-  .tile.big {
-    grid-column: span 2;
-  }
   .wcard .wnext {
     display: none;
   }
@@ -1895,17 +1919,6 @@ select.chip:disabled {
   .rcard .rnums dd {
     font-size: 16px;
   }
-  .climb .tiles {
-    flex-basis: 200px;
-    grid-template-columns: 1fr 1fr;
-  }
-  .climb .tile.big {
-    grid-column: span 2;
-  }
-  .climb .tile .value,
-  .climb .tile.big .value {
-    font-size: 26px;
-  }
 }
 
 /* The title bar stays on one row on narrower windows */
@@ -1924,7 +1937,7 @@ select.chip:disabled {
 
 /* Five characters ("00:14") in a narrow tile */
 .tile:not(.big) .value.mid {
-  font-size: min(clamp(48px, min(9vw, 9vh), 96px), 36cqw);
+  font-size: min(var(--v), 36cqw);
 }
 /* Low windows that are not phones: the gradient panel shrinks, and the middle part scrolls */
 @media (max-height: 640px) {
@@ -1933,9 +1946,6 @@ select.chip:disabled {
   }
 }
 @media (max-height: 500px), (max-width: 500px) {
-  .tile:not(.big) .value.mid {
-    font-size: min(clamp(28px, min(9vw, 10vh), 48px), 36cqw);
-  }
   .rhead > span {
     min-width: 0;
     white-space: nowrap;
@@ -2607,4 +2617,64 @@ select.chip:disabled {
 }
 .bottombar.erg .shift {
   flex: 0 1 220px;
+}
+
+/* The list of ride fields (FR-21.7) */
+.panel.fields {
+  gap: 8px;
+  max-height: 100%;
+}
+.field-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 160px;
+}
+.field-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line);
+}
+.field-list li label {
+  flex: 1;
+  flex-direction: row;
+  justify-content: flex-start;
+}
+.field-list li button {
+  min-width: 44px;
+}
+.field-list small {
+  color: var(--dim);
+}
+.field-list li.cut {
+  border-top: 2px dashed var(--warn);
+}
+.cut-note {
+  flex: 0 0 100%;
+  color: var(--warn);
+  font-size: 14px;
+}
+
+/* Mock mode cannot be mistaken for the real thing: a pink title bar, out to the screen's edges */
+.topbar.mock {
+  --edge: 8px;
+  margin: calc(-1 * var(--edge)) calc(-1 * var(--edge)) 0;
+  padding: var(--edge);
+  /* a hot pink on purpose outside the app's colors */
+  background: #ff1fa2;
+}
+.topbar.mock .ridemode,
+.topbar.mock .badge {
+  color: var(--bg);
+  border-color: var(--bg);
+  font-weight: 700;
+}
+@media (max-height: 500px), (max-width: 500px) {
+  .topbar.mock {
+    --edge: 6px;
+  }
 }

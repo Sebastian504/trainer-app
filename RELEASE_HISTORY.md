@@ -2,6 +2,16 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.13: Ride fields
+
+- Choose what you see while riding: **☰ → Settings → Ride fields** switches fields on and off and puts them in your order.
+- New fields: power, W/kg, cadence, and heart rate averaged over a few seconds or the ride, normalized power, % of FTP, the power of the current workout step, average speed, VAM and metres climbed on routes, work in kJ, energy in kcal, **W′ left**, and the work above critical power.
+- The screen shows as many fields as fit, so a large screen shows more. **Field size** sets how big they are.
+- **Hide fields without data** leaves out what there is nothing to show for.
+- **W′ left** turns amber or red when it will not comfortably last to the end of your route or workout.
+- On a route, the difficulty is outlined in red when it is not 100 %, as the gradient shown is then not the road’s.
+- Average cadence now leaves out the time you are not pedaling, everywhere, including the `.fit` file and earlier rides.
+
 ## 0.12: Route map
 
 - Fixed: climbs felt far too light and were ridden far too fast, because the app never sent more than about a tenth of the trainer’s highest gradient (2.7 % on a Decathlon RCR). Descents are now sent to the trainer too.

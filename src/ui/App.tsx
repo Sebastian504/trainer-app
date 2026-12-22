@@ -1,13 +1,12 @@
-import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
 import { NUDGE_W } from '../controller';
 import type { ConnectionStatus } from '../types';
-import { cadence, heartRate, power, power3s, SCALE_RULES, speedKmh } from '../graph';
-import { HistoryGraph } from './HistoryGraph';
-import { clock, dash, km, kmh, num } from './format';
+import { clock, dash, km, num } from './format';
+import { FieldsDialog } from './FieldsDialog';
+import { RideTiles, useFit } from './RideTiles';
 import { CalibrationPanel } from './CalibrationPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -98,6 +97,8 @@ export function App({
   const [showKeys, setShowKeys] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showFields, setShowFields] = useState(false);
+  const [fit, setFit] = useFit();
   /** Start the picker at this workout's parameters */
   const [pickId, setPickId] = useState<string>();
   const coachMessage = sync.message;
@@ -266,33 +267,10 @@ export function App({
   const active = rec.status === 'running' || rec.status === 'paused';
   const startLabel =
     rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
-  const hist = c.graphHistory;
-  const win = c.settings.historyWindowMin;
-  const graph = (
-    layers: Parameters<typeof HistoryGraph>[0]['layers'],
-    rule: Parameters<typeof HistoryGraph>[0]['rule'],
-    scaleFrom?: Parameters<typeof HistoryGraph>[0]['scaleFrom'],
-  ) => (
-    <HistoryGraph
-      history={hist}
-      windowMin={win}
-      layers={layers}
-      rule={rule}
-      scaleFrom={scaleFrom}
-    />
-  );
-  const powerLayers = [
-    { get: power, cls: 'raw' as const },
-    { get: power3s, cls: 'main' as const, fill: true },
-  ];
   const ergMissing =
     c.status.trainer === 'connected' &&
     !c.ergAvailable &&
     !!c.workout?.steps.some((s) => s.control === 'erg');
-  const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
-  // Averages and maxima cover the recorded ride, so they only show while one is on (running or paused)
-  const stats = (s: { avg?: number; max?: number }) => `avg ${avg(s.avg)} · max ${avg(s.max)}`;
-
   return (
     <main>
       {!hasWebBluetooth() && !mock && (
@@ -307,7 +285,7 @@ export function App({
         <LinkBanner notice={linkNotice} onDismiss={() => links.dismiss()} />
       )}
 
-      <header class={`topbar${labels ? '' : ' nolabels'}`} ref={bar}>
+      <header class={`topbar${labels ? '' : ' nolabels'}${mock ? ' mock' : ''}`} ref={bar}>
         <Logo />
         <DeviceButton
           label="Trainer"
@@ -469,52 +447,7 @@ export function App({
           {/* on a route they stand beside the map, inside the route card */}
           {!c.route && <Milestones c={c} />}
         </div>
-        <div class="tiles">
-          <Tile
-            label="Power W"
-            value={num(live.power)}
-            sub={active ? stats(c.state.power) : undefined}
-            target={
-              active && c.currentTarget !== undefined
-                ? { watts: c.currentTarget, easing: c.softStarting }
-                : undefined
-            }
-            graph={graph(powerLayers, SCALE_RULES.power)}
-            big
-          />
-          <Tile
-            opt
-            label="3 s power W"
-            value={num(live.power3s)}
-            graph={graph([{ get: power3s, cls: 'main', fill: true }], SCALE_RULES.power, [
-              power,
-              power3s,
-            ])}
-          />
-          <Tile
-            label="Cadence rpm"
-            value={num(live.cadence)}
-            sub={active ? stats(c.state.cadence) : undefined}
-            graph={graph([{ get: cadence, cls: 'main', fill: true }], SCALE_RULES.cadence)}
-          />
-          <Tile
-            label="Heart rate bpm"
-            value={num(live.heartRate)}
-            sub={active ? stats(c.state.heartRate) : undefined}
-            graph={graph([{ get: heartRate, cls: 'main', fill: true }], SCALE_RULES.heartRate)}
-          />
-          <Tile
-            label="Speed km/h"
-            value={kmh(live.speed)}
-            graph={graph([{ get: speedKmh, cls: 'main', fill: true }], SCALE_RULES.speed)}
-          />
-          <Tile opt label="Distance km" value={km(live.distance)} />
-          <Tile
-            label="Time"
-            value={clock(rec.timerSeconds)}
-            sub={rec.autoPaused ? 'auto-paused' : rec.status}
-          />
-        </div>
+        <RideTiles c={c} climb={!!c.route && climbFocus} onFit={setFit} />
       </section>
 
       {confirmStop && (
@@ -736,6 +669,10 @@ export function App({
             setShowSettings(false);
           }}
           onClose={() => setShowSettings(false)}
+          onFields={() => {
+            setShowSettings(false);
+            setShowFields(true);
+          }}
           onCalibrate={() => {
             setShowSettings(false);
             setShowCal(true);
@@ -745,6 +682,20 @@ export function App({
             setShowSettings(false);
             setShowDebug((v) => !v);
           }}
+        />
+      )}
+
+      {showFields && (
+        <FieldsDialog
+          settings={c.settings}
+          fit={fit}
+          needsCp={!c.profile.profile.cp || !c.profile.profile.wprime}
+          onProfile={() => {
+            setShowFields(false);
+            setShowProfile(true);
+          }}
+          onChange={(s) => c.updateSettings(s)}
+          onClose={() => setShowFields(false)}
         />
       )}
 
@@ -798,40 +749,6 @@ function DeviceButton(props: {
         <small>{STATUS_LABEL[props.status]}</small>
       )}
     </button>
-  );
-}
-
-function Tile(props: {
-  label: string;
-  value: string;
-  sub?: string;
-  /** The power to hold now, shown large beside the value */
-  target?: { watts: number; easing: boolean };
-  big?: boolean;
-  /** Left out in the climb view */
-  opt?: boolean;
-  graph?: ComponentChildren;
-}) {
-  return (
-    <div class={`tile${props.big ? ' big' : ''}${props.opt ? ' opt' : ''}`}>
-      {props.graph}
-      <div class="label">{props.label}</div>
-      <div class="vrow">
-        {/* 5: a clock past one hour is too wide for the normal size */}
-        <div
-          class={`value${props.value.length > 5 ? ' long' : props.value.length === 5 ? ' mid' : ''}`}
-        >
-          {props.value}
-        </div>
-        {props.target && (
-          <div class="target">
-            <div class="label">{props.target.easing ? 'Target W, easing in' : 'Target W'}</div>
-            <div class="tval">{props.target.watts}</div>
-          </div>
-        )}
-      </div>
-      {props.sub && <div class="sub">{props.sub}</div>}
-    </div>
   );
 }
 

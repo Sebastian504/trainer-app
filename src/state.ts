@@ -1,4 +1,5 @@
 import { clampGear, gearFactor, gearTable, realRatio, virtualSpeed } from './gearing';
+import type { Source } from './fields';
 import type { BikeData, Settings } from './types';
 
 /** A reading older than this is treated as "no data" (device silent or disconnected). */
@@ -34,6 +35,13 @@ export class Stat {
   }
 }
 
+/** Cadence: every average leaves out the seconds spent not pedaling (FR-21.3). */
+export class CadenceStat extends Stat {
+  override add(v: number | undefined): void {
+    if (v !== 0) super.add(v);
+  }
+}
+
 interface Timed<T> {
   t: number;
   v: T;
@@ -46,8 +54,10 @@ export class RideState {
   gradient = 0;
   distance = 0;
   power = new Stat();
-  cadence = new Stat();
+  cadence: Stat = new CadenceStat();
   heartRate = new Stat();
+  /** The readings received since the app was opened; kept over `reset` (FR-21.13) */
+  readonly seen = new Set<Source>();
 
   private bike: { t: number; data: BikeData } | undefined;
   private hr: Timed<number> | undefined;
@@ -79,12 +89,15 @@ export class RideState {
     this.gradient = 0;
     this.distance = 0;
     this.power = new Stat();
-    this.cadence = new Stat();
+    this.cadence = new CadenceStat();
     this.heartRate = new Stat();
   }
 
   /** Merge fields present in this notification; others keep their last value. */
   updateBike(data: BikeData, now = Date.now()): void {
+    if (data.powerW !== undefined) this.seen.add('power');
+    if (data.cadenceRpm !== undefined) this.seen.add('cadence');
+    if (data.speedMps !== undefined) this.seen.add('speed');
     this.bike = { t: now, data: { ...this.fresh(this.bike, now), ...data } };
     if (data.powerW !== undefined) {
       this.powerWindow.push({ t: now, v: data.powerW });
@@ -92,6 +105,7 @@ export class RideState {
   }
 
   updateHeartRate(bpm: number, now = Date.now()): void {
+    this.seen.add('heartRate');
     this.hr = { t: now, v: bpm };
   }
 
@@ -125,6 +139,11 @@ export class RideState {
 
   /** Fold one recorded sample's values into the ride averages and maxima. */
   addToStats(live: Live): void {
+    // a resumed ride counts what it had recorded
+    if (live.power !== undefined) this.seen.add('power');
+    if (live.cadence !== undefined) this.seen.add('cadence');
+    if (live.heartRate !== undefined) this.seen.add('heartRate');
+    if (live.distance > 0) this.seen.add('speed');
     this.power.add(live.power);
     this.cadence.add(live.cadence);
     this.heartRate.add(live.heartRate);

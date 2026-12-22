@@ -1,3 +1,5 @@
+import type { FieldSize } from './fieldLayout';
+import { defaultFields, type FieldPref } from './fields';
 import type { GearPreset } from './gearing';
 import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
@@ -56,6 +58,11 @@ export interface Settings {
   fitSubSport: 'indoor_cycling' | 'virtual_activity';
   /** Window of the tile history graphs in minutes (FR-9.3) */
   historyWindowMin: HistoryWindowMin;
+  /** The ride fields, in the rider's order (FR-21.7) */
+  fields: FieldPref[];
+  fieldSize: FieldSize;
+  /** Leave out fields that have nothing to show (FR-21.13) */
+  hideEmptyFields: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -73,6 +80,9 @@ export const DEFAULT_SETTINGS: Settings = {
   mapBackground: true,
   fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
+  fields: defaultFields(),
+  fieldSize: 'medium',
+  hideEmptyFields: true,
 };
 
 export interface TimerEvent {

@@ -42,7 +42,7 @@ Out of scope:
    1. **FR-9.1 History buffer.** Keep a rolling buffer of one point per second. Each point has a wall-clock timestamp and five values: power, 3 s power, cadence, heart rate and virtual speed. A value with no reading is stored as missing, never as 0 and never copied from the previous second. The buffer holds 10 minutes, the longest window, so changing the window needs no refill.
    2. **FR-9.2 Source and timing.** Points come from the same live snapshot the tiles use, so a graph can never disagree with its number. Sampling does not depend on recording. It runs while at least one device is connected, so the warm-up before Start is visible. Time keeps moving during a pause and while a device is disconnected: those seconds appear as gaps, so the horizontal axis always means real time.
    3. **FR-9.3 Window.** Default 5 minutes, newest data at the right edge. The rider can choose 1, 3, 5 or 10 minutes. The choice is a setting (FR-8.2 applies: saved in localStorage). All graphs use the same window.
-   4. **FR-9.4 Tiles with a graph.** Power, 3 s power, cadence, heart rate and speed. Distance and time have none.
+   4. **FR-9.4 Tiles with a graph.** Power, 3 s power, cadence, heart rate and speed. Distance and time have none. Since [FR-21](FR-21%20Ride%20fields%20PRD.md), these are the Power now, Power 3 s, Cadence now, Heart rate now, and Speed now fields.
       - Power: a faint line of the raw per-second values with the 3 s average drawn over it.
       - 3 s power: the 3 s average only.
       - Cadence, heart rate, speed: the per-second values.

@@ -33,13 +33,13 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 
 ## The ride view
 
-| Part     | What it shows                                                                                                              |
-| -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Tiles    | Power, 3 s power, cadence, heart rate, speed, distance, and ride time, with average and maximum.                           |
-| Graphs   | Behind most tiles, the last 1, 3, 5, or 10 minutes (set in the settings). A missing reading is a gap, never 0.             |
-| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears. |
-| Gradient | The base gradient, from −5 % to +15 %.                                                                                     |
-| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                       |
+| Part     | What it shows                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.   |
+| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0. |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.     |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                                         |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                           |
 
 | Key   | Action                                                                   |
 | ----- | ------------------------------------------------------------------------ |
@@ -48,6 +48,21 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 | Space | Start, pause, or resume                                                  |
 | N     | Skip to the next workout step, or on a route to the next gradient change |
 | D     | Show or hide the debug drawer                                            |
+
+### Choosing your fields
+
+**☰ → Settings → Ride fields** lists every field. Switch them on and off and move them up and down; the top one is shown large. The screen shows as many as fit, from the top of the list, and the list marks where the room ends. **Field size** (small, medium, or large) sets how big the numbers are. With **Hide fields without data** on, a field appears once there is something to show, such as heart rate once your strap sends it.
+
+| Field                                  | What it is                                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Power, W/kg                            | Now, over 3, 15, or 60 s, or the ride average. W/kg uses your own weight, without the bike.                             |
+| Normalized power, % of FTP, step power | Step power is the average of the current workout step.                                                                  |
+| Cadence, heart rate, speed             | Now or averaged. Cadence averages leave out the time you are not pedaling.                                              |
+| VAM, climbed                           | On routes only, from the route’s elevation. VAM is metres climbed per hour.                                             |
+| Work, energy                           | Work in kJ. Energy in kcal assumes that 24 % of what you burn reaches the pedals, so it is approximate.                 |
+| W′ left, above CP                      | How much you have left above your critical power, and how much you have used. They need CP and W′ in the power profile. |
+
+**W′ left** also says whether it will last to the end of a route or workout. **Amber** means you finish with less than 20 % to spare, and **red** means you run out before the end, with a line saying where. On a route it assumes that you keep the power and speed of the last minute. It is a rough guide, only as good as your CP and W′. A free ride has no end, so it shows the time until W′ is empty, without a color.
 
 With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
 
@@ -101,7 +116,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ride fields, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.

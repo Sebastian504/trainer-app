@@ -1,5 +1,5 @@
 import { FitEncoder } from './fitEncoder';
-import { Stat } from './state';
+import { CadenceStat, Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
 import type { Ride, RouteGap, Sample, Settings } from './types';
 
@@ -43,7 +43,7 @@ export function totals(ride: Ride): Totals {
   const start = intervals[0]?.[0] ?? ride.startedAt;
   const end = intervals.at(-1)?.[1] ?? start;
   const power = new Stat();
-  const cadence = new Stat();
+  const cadence = new CadenceStat();
   const heartRate = new Stat();
   let maxSpeed: number | undefined;
   for (const s of ride.samples) {
@@ -72,7 +72,7 @@ function lapTotals(ride: Ride, whole: Totals, a: number, b: number): Totals | un
   const last = slice.at(-1);
   if (!first || !last) return undefined;
   const power = new Stat();
-  const cadence = new Stat();
+  const cadence = new CadenceStat();
   const heartRate = new Stat();
   let maxSpeed: number | undefined;
   for (const s of slice) {

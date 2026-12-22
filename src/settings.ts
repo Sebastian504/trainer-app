@@ -1,3 +1,5 @@
+import { FIELD_SIZES } from './fieldLayout';
+import { normalizeFields } from './fields';
 import { isGearPreset } from './gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from './types';
 
@@ -9,6 +11,8 @@ export function loadSettings(): Settings {
     if (!HISTORY_WINDOWS_MIN.includes(s.historyWindowMin)) {
       s.historyWindowMin = DEFAULT_SETTINGS.historyWindowMin;
     }
+    s.fields = normalizeFields(s.fields);
+    if (!FIELD_SIZES.includes(s.fieldSize)) s.fieldSize = DEFAULT_SETTINGS.fieldSize;
     // no longer a setting; drop it from older saved copies
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;

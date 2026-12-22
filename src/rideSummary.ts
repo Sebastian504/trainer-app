@@ -1,7 +1,7 @@
 import { climbOf, fileBase, totals } from './fit';
 
 export { fileBase };
-import { Stat } from './state';
+import { CadenceStat, Stat } from './state';
 import type { Ride, RideFtpResult, Sample, Settings } from './types';
 import { expandWorkout, lapsFor } from './workout';
 
@@ -40,8 +40,11 @@ export function ascentRidden(ride: Ride): number {
 
 const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
 
-function statOf(samples: readonly Sample[], pick: (s: Sample) => number | undefined) {
-  const s = new Stat();
+function statOf(
+  samples: readonly Sample[],
+  pick: (s: Sample) => number | undefined,
+  s: Stat = new Stat(),
+) {
   for (const x of samples) s.add(pick(x));
   return stat(s);
 }
@@ -87,7 +90,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
           targetEndWatts: step?.rampTo,
           targetGradientPct: step?.gradient,
           power: statOf(slice, (s) => s.power),
-          cadence: statOf(slice, (s) => s.cadence),
+          cadence: statOf(slice, (s) => s.cadence, new CadenceStat()),
           heartRate: statOf(slice, (s) => s.heartRate),
         };
       }),

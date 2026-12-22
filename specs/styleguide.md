@@ -26,6 +26,8 @@ The tokens and components live in `src/ui/styles.css`.
 - The **gradient scale** (`bandColor` in `src/route.ts`) is used for gradients only: blue downhill, green below 4 %, amber below 8 %, orange below 12 %, red from 12 %.
 - The three tiles of the Start dialog have their own tints (purple, green, orange), so that they read as three equal choices.
 - Text on a tile keeps a contrast of at least 7:1, also over the history graph.
+- Tile type sizes and padding follow the rider’s field size (FR-21.9), not the window.
+- On the **W′ left** tile, `--warn` means tight and a light red (`#fca5a5`, for the contrast) means it will run out, always with a line of text.
 
 ## Type
 

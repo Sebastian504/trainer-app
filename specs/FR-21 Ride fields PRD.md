@@ -4,7 +4,7 @@ Dec 22, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md), which fixes the values shown during a ride (FR-5). Requirement IDs continue the numbering (FR-21, after FR-20 in the [route map PRD](FR-20%20Route%20map%20PRD.md)).
 
-**Status: written, not implemented. Planned for version 0.13.**
+**Status: implemented in 0.13 (FR-21.1 to FR-21.17). Tuning the field sizes and the tests on a phone and a real ride are still to do.**
 
 ## Overview
 
@@ -72,7 +72,7 @@ Each pair of metric and span is one field, such as "Power 15 s" or "Heart rate r
        - **Climbed** is the sum of all rises ridden. Skipped stretches do not count.
        - **VAM 60 s** is the rises of the last 60 recorded seconds, scaled to an hour. Descents count as zero, not as negative. It shows "—" for the first 15 s.
        - **VAM ride** is the climbed metres divided by the time spent climbing (the seconds in which the elevation rose), scaled to an hour. Flats and descents do not lower it.
-   7. **FR-21.7 Field list.** **☰ → Settings → Ride fields** opens a list of all fields. Each has a switch and buttons to move it up and down, which work by touch and keyboard. The list is one for all kinds of ride. A button restores the default list. **Power now** can be moved but not switched off, because it carries the target power. The list is stored on the device. A field added in a later version appears at the end, switched off, and the rider's order is kept.
+   7. **FR-21.7 Field list.** **☰ → Settings → Ride fields** opens a list of all fields. Each has a switch and buttons to move it up and down, which work by touch and keyboard. The list is one for all kinds of ride. A button restores the default list. **Power now** can be moved but not switched off or hidden, because it carries the target power. It is shown even when its place in the list does not fit, in the last tile. The list is stored on the device. A field added in a later version appears at the end, switched off, and the rider's order is kept.
    8. **FR-21.8 Default list.** Switched on, in this order: Power now, Power 3 s, Cadence now, Heart rate now, Speed now, Distance, Time, Power ride, W/kg 3 s, Heart rate ride, Cadence ride, VAM 60 s, W′ left, Work. The first seven are what the app shows today. All others are off. The rest appear only where the screen has room.
    9. **FR-21.9 Field size.** A setting **Small**, **Medium** (default), or **Large** fixes the type size and padding of the tiles:
 

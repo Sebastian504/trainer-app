@@ -10,6 +10,8 @@ const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 export function useGradientControl(c: Controller) {
   const route = c.routeActive;
   return {
+    /** A route ridden easier than it is: the shown gradient is less than the road's */
+    eased: route && c.difficulty !== 100,
     label: route ? 'Difficulty %' : 'Gradient %',
     value: route ? String(c.difficulty) : signed(c.state.gradient * 100),
     down: () => c.changeGradient(-1),
@@ -53,7 +55,7 @@ export function GradientPanel({ c }: { c: Controller }) {
 export function DifficultyControl({ c }: { c: Controller }) {
   const g = useGradientControl(c);
   return (
-    <div class="dctl">
+    <div class={`dctl${g.eased ? ' eased' : ''}`}>
       <div class="glabel">{g.label}</div>
       <div class="dc-row">
         <button class="step" aria-label={g.downLabel} disabled={g.disabled} onClick={g.down}>

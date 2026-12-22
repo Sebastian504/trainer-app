@@ -280,6 +280,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 
 - `kind` is `"free"`, `"workout"`, or `"route"`. `workout` and `route` are only present for that kind. `workout.origin` is `"link"` when the workout came in a coach link and is not in the library.
 - Times and distances are in seconds, metres, and km/h as named. Powers are in watts. Gradients in the CSV are percent.
+- Every average `cadence` leaves out the seconds at 0 rpm; average power keeps its zeros. Summaries written before version 0.13 count them in cadence too.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
 - **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear and the route, not the flywheel. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.

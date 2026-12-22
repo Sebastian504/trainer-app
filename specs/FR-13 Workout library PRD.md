@@ -52,7 +52,7 @@ Out of scope:
 - Cadence targets as a controlled quantity (a note can suggest a cadence, the app does not check it)
 - A gradient that comes from a parameter
 - Adjusting the intensity during a ride (see open questions)
-- Showing zones, intensity factor, training-load scores, or the W′ balance in the app (the coach folder's ride summaries already carry normalised power, intensity factor, and TSS, from the stored FTP)
+- Showing zones, intensity factor, training-load scores, or the W′ balance in the app (the balance has since come with [FR-21](FR-21%20Ride%20fields%20PRD.md)) (the coach folder's ride summaries already carry normalised power, intensity factor, and TSS, from the stored FTP)
 - Test series other than CP
 - Sharing workouts between devices other than through files and the coach folder
 

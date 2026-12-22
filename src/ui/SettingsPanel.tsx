@@ -80,6 +80,8 @@ export function SettingsPanel(props: {
   /** A ride is on: the gearing waits until it ends */
   lockGearing?: boolean;
   onClose: () => void;
+  /** Closes the settings and opens the list of ride fields */
+  onFields: () => void;
   /** Closes the settings and opens the calibration ride */
   onCalibrate: () => void;
   debugShown: boolean;
@@ -171,6 +173,15 @@ export function SettingsPanel(props: {
                   {PHYSICAL.map(number)}
                 </Section>
               )}
+              <section class="set-section">
+                <header>
+                  <h3>Ride view</h3>
+                </header>
+                <button type="button" disabled={!unchanged} onClick={props.onFields}>
+                  Ride fields…
+                </button>
+                {!unchanged && <p class="hint">Save or cancel your changes first.</p>}
+              </section>
               <Section title="App" onReset={() => reset('app')}>
                 <label class="check">
                   <input
