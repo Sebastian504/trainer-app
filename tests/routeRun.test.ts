@@ -2,7 +2,8 @@ import { Decoder, Stream } from '@garmin/fitsdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
-import { buildFit } from '../src/fit';
+import { buildFit, climbOf } from '../src/fit';
+import { ascentRidden } from '../src/rideSummary';
 import { routeFromFile, type Route } from '../src/route';
 import { MemoryStore } from '../src/storage';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -262,7 +263,7 @@ describe('a route against the mock trainer', () => {
     c.dispose();
   });
 
-  describe('skipping to the next climb', () => {
+  describe('skipping to the next gradient change', () => {
     it('jumps the route position over a descent and records no gap', async () => {
       const { c } = await rig();
       const route = makeRollingRoute();
@@ -274,6 +275,9 @@ describe('a route against the mock trainer', () => {
       const ridden = c.state.distance;
       c.skip();
       expect(c.routePosition).toBe(600);
+      const gaps = c.recorder.ride!.route!.gaps!;
+      expect(gaps).toHaveLength(1);
+      expect(gaps[0]!.to).toBe(600);
       expect(c.state.distance).toBe(ridden); // what was ridden is not changed
       await run(2);
       expect(c.state.gradient).toBeCloseTo(0.06, 2); // the climb after the gap
@@ -287,16 +291,33 @@ describe('a route against the mock trainer', () => {
       c.dispose();
     });
 
-    it('does nothing on a climb, or when no climb follows', async () => {
+    it('skips up a climb without counting it as climbed', async () => {
+      const { c } = await rig();
+      c.selectRoute(makeRoute());
+      c.toggleRecording();
+      await ride(c, 100); // on the 4 % half
+      c.skip();
+      expect(c.routePosition).toBe(500);
+      await run(5);
+      const r = c.recorder.ride!;
+      const [gap] = r.route!.gaps!;
+      expect(gap!.rise).toBeCloseTo(20 - gap!.from * 0.04, 0);
+      const altitudes = r.samples.map((x) => x.altitude!);
+      const climbed = altitudes.at(-1)! - altitudes[0]!;
+      expect(ascentRidden(r)).toBeCloseTo(climbed - gap!.rise, 5);
+      expect(climbOf(r.samples, r.route!.gaps)!.descent).toBe(0);
+      c.dispose();
+    });
+
+    it('does nothing in the last section', async () => {
       const { c } = await rig();
       c.selectRoute(makeRollingRoute());
       c.toggleRecording();
-      await ride(c, 100);
+      await ride(c, 700); // on the last climb
       expect(c.canSkipRoute).toBe(false);
       c.skip();
       expect(c.routePosition).toBe(c.state.distance);
-      await ride(c, 700); // on the last climb
-      expect(c.canSkipRoute).toBe(false);
+      expect(c.recorder.ride!.route!.gaps).toBeUndefined();
       c.dispose();
     });
 
@@ -327,5 +348,70 @@ describe('a route against the mock trainer', () => {
       expect(b.c.state.distance).toBeLessThan(route.length - 200);
       b.c.dispose();
     });
+  });
+});
+
+describe('checks on the resistance during a ride', () => {
+  async function climb(maxPct: number) {
+    const trainer = new MockTrainer({ cadence: 90, inclinationRange: { minPct: -10, maxPct } });
+    const { c } = await rig(new MemoryStore(), trainer);
+    c.toggleRecording();
+    c.state.gradient = 0.08;
+    c.changeGradient(1);
+    await run(90);
+    return c;
+  }
+
+  it('warns and logs when the trainer is held far below the road', async () => {
+    const c = await climb(2.7);
+    expect(c.massWarning?.text).toMatch(/your settings say 85 kg/);
+    expect(c.sessionLog.some((l) => /resistance limited: wanted .* sent 2\.7 %/.test(l))).toBe(
+      true,
+    );
+    c.dispose();
+  });
+
+  it('stays quiet when the resistance fits', async () => {
+    const c = await climb(27);
+    expect(c.massWarning).toBeUndefined();
+    expect(c.sessionLog.some((l) => l.includes('resistance limited'))).toBe(false);
+    c.dispose();
+  });
+});
+
+describe('a route ridden easier than it is', () => {
+  const subSports = (bytes: Uint8Array) => {
+    const { messages } = new Decoder(Stream.fromByteArray(bytes)).read();
+    return [...messages.sessionMesgs!, ...messages.lapMesgs!].map((m) => m.subSport);
+  };
+
+  it('is saved as indoor cycling, also when the difficulty was set back', async () => {
+    const { c } = await rig();
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(3);
+    expect(subSports(buildFit(c.recorder.ride!, c.settings))).toEqual([
+      'virtualActivity',
+      'virtualActivity',
+    ]);
+    c.changeDifficulty(-2);
+    await run(3);
+    c.changeDifficulty(2);
+    await run(3);
+    const done = (await c.stop())!;
+    expect(done.route!.difficulty).toBe(100);
+    expect(subSports(buildFit(done, c.settings))).toEqual(['indoorCycling', 'indoorCycling']);
+  });
+
+  it('is saved as indoor cycling after a skip', async () => {
+    const { c } = await rig();
+    c.selectRoute(makeRoute());
+    c.toggleRecording();
+    await run(3);
+    c.skip();
+    await run(3);
+    const done = (await c.stop())!;
+    expect(done.route!.skipped).toBeGreaterThan(0);
+    expect(subSports(buildFit(done, c.settings))).toEqual(['indoorCycling', 'indoorCycling']);
   });
 });

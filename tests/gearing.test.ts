@@ -20,18 +20,31 @@ describe('gearing', () => {
     expect(clampGear(0)).toBe(1);
     expect(clampGear(99)).toBe(24);
   });
-  it('mode A: k=1, m=M reduces to the base gradient', () => {
+  it('k=1, m=M reduces to the base gradient at rest', () => {
     const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 65, bikeMass: 10 };
     // gear 12 ratio 2.00 == real ratio 2.00 -> k = 1, m = M = 75
     const r = simulationParams({ settings, gear: 12, baseGradient: 0.05, range });
     expect(r.params.gradientPct).toBeCloseTo(5, 6);
-    expect(r.params.cw).toBeCloseTo(0.5 * 1.2 * 0.32, 6);
+    expect(r.params.cw).toBe(0);
     expect(r.limited).toBe(false);
   });
   it('limits to the inclination range', () => {
     const r = simulationParams({ settings: DEFAULT_SETTINGS, gear: 24, baseGradient: 0.15, range });
     expect(r.params.gradientPct).toBe(20);
     expect(r.limited).toBe(true);
+  });
+  it('sends descents even if the range starts at 0 %, down to -10 %', () => {
+    const at = (baseGradient: number) =>
+      simulationParams({
+        settings: { ...DEFAULT_SETTINGS, gearing: 'physical' },
+        gear: 12,
+        baseGradient,
+        range: { minPct: 0, maxPct: 27 },
+      });
+    expect(at(-0.05).params.gradientPct).toBeLessThan(-5);
+    expect(at(-0.05).limited).toBe(false);
+    expect(at(-0.15).params.gradientPct).toBe(-10);
+    expect(at(-0.15).limited).toBe(true);
   });
   it('encodes to FTMS units', () => {
     expect(encodeSimulation({ windSpeed: 0, gradientPct: 5.5, crr: 0.004, cw: 0.19 })).toEqual({

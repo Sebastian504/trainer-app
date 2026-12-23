@@ -48,6 +48,7 @@ async function rig(store = new MemoryStore(), trainer = new MockTrainer({ cadenc
       throw new Error('no strap');
     },
   });
+  c.softStart = false;
   await c.connect('trainer');
   await vi.advanceTimersByTimeAsync(300);
   return { c, trainer, store };

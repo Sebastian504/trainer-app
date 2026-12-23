@@ -1,10 +1,11 @@
 import type { CoachSync } from '../coachSync';
+import { backdrop } from './backdrop';
 
 /** ☰ → Coach folder: the folder shared with a local harness (coach or agent) */
 export function CoachFolderPanel({ sync, onClose }: { sync: CoachSync; onClose: () => void }) {
   const s = sync.state;
   return (
-    <div class="overlay" role="dialog" aria-label="Coach folder">
+    <div class="overlay" role="dialog" aria-label="Coach folder" {...backdrop(onClose)}>
       <div class="panel">
         <h2>Coach folder</h2>
         <p class="hint">

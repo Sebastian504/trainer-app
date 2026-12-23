@@ -1,0 +1,56 @@
+{
+  "name": "Critical power test",
+  "category": "test",
+  "description": "One all-out effort between a warm-up and a cool-down. The critical power series needs three efforts of different lengths (about 3, 12, and 7 min) on separate days: the app suggests the next length and works out your critical power and W′ when it has enough. Pace each effort evenly and go as hard as you can hold for the whole time.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP (for easy riding only)",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "effort",
+      "label": "Effort length",
+      "unit": "min",
+      "default": 3,
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "source": "cpNextEffort"
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.5
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "max",
+      "name": "All-out effort",
+      "seconds": {
+        "param": "effort",
+        "factor": 60
+      },
+      "gradient": 0,
+      "cpEffort": true,
+      "note": "Start evenly and give everything for the whole effort."
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 600,
+      "gradient": 0
+    }
+  ]
+}

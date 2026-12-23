@@ -1,9 +1,10 @@
 import { buildFit } from './fit';
-import { buildProfile, type TestedFtp } from './profile';
+import { buildProfile } from './profile';
+import type { PowerProfile } from './powerProfile';
 import { fileBase, samplesCsv, summarizeRide } from './rideSummary';
-import { parseRouteText } from './route';
+import { parseRouteText, windLabel, type Route } from './route';
 import type { Ride, Settings } from './types';
-import { defaultValues, parseWorkout, planWorkout, totalSeconds, type Result } from './workout';
+import { CATEGORIES, parseWorkout, type Result } from './workout';
 import type { RouteLibrary } from './routeLibrary';
 import type { WorkoutLibrary } from './workoutLibrary';
 
@@ -83,9 +84,9 @@ export class CoachFolder {
   }
 
   /** Create the folders and put the instructions for the harness next to them */
-  async setup(skill: string): Promise<void> {
+  async setup(skill: string, linksSkill?: string): Promise<void> {
     await this.layout();
-    await write(this.root, 'SKILL.md', skill);
+    await this.writeSkill(skill, linksSkill);
   }
 
   // ---- inbox: workouts and routes dropped by a coach or agent ----
@@ -95,9 +96,7 @@ export class CoachFolder {
     const items: InboxItem[] = [];
     const bad: ScanResult['rejected'] = [];
     const known = workouts.list().map((w) => JSON.stringify(w.source));
-    const knownRoutes = routes
-      .list()
-      .map((r) => `${r.route.name}|${r.route.length}|${r.route.ascent}`);
+    const knownRoutes = routes.list().map((r) => routeKey(r.route));
 
     for await (const e of inbox.values()) {
       if (e.kind !== 'file' || e.name.startsWith('.')) continue;
@@ -169,13 +168,13 @@ export class CoachFolder {
     }
   }
 
-  async writeRide(ride: Ride, settings: Settings, ftp?: TestedFtp): Promise<string> {
+  async writeRide(ride: Ride, settings: Settings, ftp?: number): Promise<string> {
     const { rides } = await this.layout();
     const { base } = await this.slot(rides, ride);
     const summary = summarizeRide(ride, settings, {
       fitFile: `${base}.fit`,
       csvFile: `${base}.csv`,
-      ftp: ftp?.watts,
+      ftp,
     });
     await write(rides, `${base}.fit`, buildFit(ride, settings));
     await write(rides, `${base}.csv`, samplesCsv(ride));
@@ -185,7 +184,7 @@ export class CoachFolder {
   }
 
   /** Rides not in the folder yet (by file name), oldest first. Returns how many were written. */
-  async writeMissing(list: Ride[], settings: Settings, ftp?: TestedFtp): Promise<number> {
+  async writeMissing(list: Ride[], settings: Settings, ftp?: number): Promise<number> {
     const { rides } = await this.layout();
     let n = 0;
     for (const ride of [...list].reverse()) {
@@ -218,14 +217,42 @@ export class CoachFolder {
     }
   }
 
-  async writeProfile(settings: Settings, ftp?: TestedFtp): Promise<void> {
-    await write(
-      this.root,
-      'profile.json',
-      `${JSON.stringify(buildProfile(settings, ftp), null, 2)}\n`,
-    );
+  /** logs/<session>.log: connection events and errors of one app session. Keeps the newest 20. */
+  async writeLog(name: string, text: string): Promise<void> {
+    const logs = await this.root.getDirectoryHandle('logs', { create: true });
+    await write(logs, name, text);
+    const names: string[] = [];
+    for await (const e of logs.values())
+      if (e.kind === 'file' && e.name.endsWith('.log')) names.push(e.name);
+    for (const old of names.sort().slice(0, -20))
+      await logs.removeEntry(old).catch(() => undefined);
+  }
+
+  async writeProfile(settings: Settings, profile: PowerProfile, appUrl?: string): Promise<void> {
+    const body = `${JSON.stringify(buildProfile(settings, profile, new Date(), appUrl), null, 2)}\n`;
+    const prev = await this.read('profile.json');
+    if (prev !== undefined && stripStamp(prev) === stripStamp(body)) return;
+    await write(this.root, 'profile.json', body);
+  }
+
+  /** SKILL.md and coach-links/SKILL.md, rewritten when the app's copy has changed */
+  async writeSkill(skill: string, linksSkill?: string): Promise<void> {
+    if ((await this.read('SKILL.md')) !== skill) await write(this.root, 'SKILL.md', skill);
+    if (linksSkill === undefined) return;
+    const dir = await this.root.getDirectoryHandle('coach-links', { create: true });
+    let prev: string | undefined;
+    try {
+      prev = await (await (await dir.getFileHandle('SKILL.md')).getFile()).text();
+    } catch {
+      prev = undefined;
+    }
+    if (prev !== linksSkill) await write(dir, 'SKILL.md', linksSkill);
   }
 }
+
+/** What makes two routes the same: with another wind it is a route of its own (FR-24) */
+const routeKey = (r: Route) =>
+  `${r.name}|${r.length}|${r.ascent}|${r.wind?.from ?? ''}|${r.wind?.speed ?? ''}`;
 
 /** Decide what a dropped file is. Workouts and routes are checked by the same code as the importers. */
 export function classify(
@@ -252,19 +279,22 @@ export function classify(
       value: {
         kind: 'route',
         title: x.name,
-        detail: `${(x.length / 1000).toFixed(1)} km, +${Math.round(x.ascent)} m`,
-        key: `${x.name}|${x.length}|${x.ascent}`,
+        detail:
+          `${(x.length / 1000).toFixed(1)} km, +${Math.round(x.ascent)} m` +
+          (x.wind ? `, ${windLabel(x.wind)}` : ''),
+        key: routeKey(x),
       },
     };
   }
   const w = parseWorkout(text);
   if (!w.ok) return { ok: false, error: `Workout: ${w.error}` };
+  const type = CATEGORIES.find((c) => c.id === w.value.category)?.label ?? 'Other';
   return {
     ok: true,
     value: {
       kind: 'workout',
       title: w.value.name,
-      detail: w.value.description ?? 'Structured workout',
+      detail: `${type}: ${w.value.description ?? 'Structured workout'}`,
       key: w.value.name,
     },
   };
@@ -279,41 +309,48 @@ export async function buildLibrary(
   routes: RouteLibrary,
   now = new Date(),
 ) {
-  const w = workouts.list().map((e) => {
-    const steps = planWorkout(e.def, defaultValues(e.def));
-    return {
-      name: e.def.name,
-      description: e.def.description,
-      builtIn: e.builtIn,
-      /** Length with the default parameter values */
-      minutes: steps.ok ? Math.round(totalSeconds(steps.value) / 60) : undefined,
-      parameters: e.def.parameters.map((p) => ({
-        id: p.id,
-        label: p.label,
-        unit: p.unit,
-        default: p.default,
-        min: p.min,
-        max: p.max,
-      })),
-    };
-  });
+  const w = workouts.list().map((e) => ({
+    id: e.id,
+    name: e.def.name,
+    description: e.def.description,
+    type: e.category,
+    builtIn: e.builtIn,
+    /** Length with the default parameter values */
+    minutes: e.seconds === undefined ? undefined : Math.round(e.seconds / 60),
+    control: e.control,
+    /** Uses the rider's FTP, CP, or W′ from the power profile */
+    needsRidersNumbers: e.needsNumbers,
+    parameters: e.def.parameters.map((p) => ({
+      id: p.id,
+      label: p.label,
+      unit: p.unit,
+      default: p.default,
+      min: p.min,
+      max: p.max,
+      source: p.source,
+    })),
+  }));
   const built = (await routes.builtIns()).map((b) => ({
+    id: b.id,
     name: b.name,
     builtIn: true,
     lengthKm: r1(b.length / 1000),
     ascentM: Math.round(b.ascent),
     averageGradientPct: r1((b.ascent / b.length) * 100),
+    wind: b.wind,
   }));
-  const mine = routes.list().map(({ route: x }) => ({
+  const mine = routes.list().map(({ id, route: x }) => ({
+    id,
     name: x.name,
     builtIn: false,
     lengthKm: r1(x.length / 1000),
     ascentM: Math.round(x.ascent),
     averageGradientPct: r1((x.ascent / x.length) * 100),
+    wind: x.wind,
   }));
   return {
     format: 'trainer-app-library',
-    version: 1,
+    version: 2,
     updatedAt: now.toISOString(),
     workouts: w,
     routes: [...built, ...mine],

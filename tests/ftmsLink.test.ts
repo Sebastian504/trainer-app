@@ -20,10 +20,16 @@ describe('FTMS protocol helpers', () => {
     expect(Array.from(neg.slice(3, 5))).toEqual([0x06, 0xff]);
   });
   it('parses the inclination range', () => {
-    // -10.00 %, +20.00 %, step 0.50 %
-    expect(parseInclinationRange(dv(0x18, 0xfc, 0xd0, 0x07, 0x32, 0x00))).toEqual({
+    // -10.0 %, +20.0 %, step 0.5 %
+    expect(parseInclinationRange(dv(0x9c, 0xff, 0xc8, 0x00, 0x05, 0x00))).toEqual({
       minPct: -10,
       maxPct: 20,
+    });
+  });
+  it('reads the range in 0.1 % steps, as the Decathlon RCR sends 0 to 27 %', () => {
+    expect(parseInclinationRange(dv(0x00, 0x00, 0x0e, 0x01, 0x01, 0x00))).toEqual({
+      minPct: 0,
+      maxPct: 27,
     });
   });
   it('reads the simulation bit of the feature field', () => {
@@ -137,7 +143,7 @@ function fakeTrainerDevice(opts: { refuse?: boolean; notPermittedOnce?: boolean 
   });
   const chars: Record<number, FakeChar> = {
     0x2acc: new FakeChar(dv(0, 0, 0, 0, 0x00, 0x20, 0, 0)),
-    0x2ad5: new FakeChar(dv(0x18, 0xfc, 0xd0, 0x07, 0x32, 0x00)),
+    0x2ad5: new FakeChar(dv(0x9c, 0xff, 0xc8, 0x00, 0x05, 0x00)),
     0x2ad2: bike,
     0x2ada: new FakeChar(),
     0x2ad9: cp,
@@ -186,6 +192,19 @@ describe('FtmsTrainer', () => {
     const t = new FtmsTrainer({ requestDevice: async () => f.device });
     await expect(t.connect()).rejects.toThrow(/refused control.*operation failed/);
     expect(t.status).toBe('disconnected');
+  });
+
+  it('says in which stage a connect failed and keeps the original error', async () => {
+    const f = fakeTrainerDevice();
+    (f.device.gatt as unknown as { connect: () => Promise<never> }).connect = async () => {
+      throw Object.assign(new Error('Connection attempt failed.'), { name: 'NetworkError' });
+    };
+    const t = new FtmsTrainer({ requestDevice: async () => f.device });
+    const logs: string[] = [];
+    t.onLog((l) => logs.push(l));
+    const err = await t.connect().catch((e: unknown) => e);
+    expect(err).toMatchObject({ stage: 'gatt', name: 'NetworkError' });
+    expect(logs.join('\n')).toMatch(/connect failed at gatt/);
   });
 
   it('takes control back once if a command is "not permitted"', async () => {

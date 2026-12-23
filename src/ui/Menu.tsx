@@ -5,8 +5,13 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
+export interface MenuGroup {
+  title: string;
+  items: MenuItem[];
+}
+
 /** The ☰ button with its drop-down list in the title bar */
-export function Menu({ items }: { items: MenuItem[] }) {
+export function Menu({ groups }: { groups: MenuGroup[] }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -36,21 +41,27 @@ export function Menu({ items }: { items: MenuItem[] }) {
         ☰
       </button>
       {open && (
-        <ul class="menu-list" role="menu">
-          {items.map((i) => (
-            <li key={i.label} role="none">
-              <button
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  i.onSelect();
-                }}
-              >
-                {i.label}
-              </button>
-            </li>
+        <div class="menu-list" role="menu">
+          {groups.map((g) => (
+            <div key={g.title} class="menu-group" role="group" aria-label={g.title}>
+              <div class="menu-title" aria-hidden="true">
+                {g.title}
+              </div>
+              {g.items.map((i) => (
+                <button
+                  key={i.label}
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    i.onSelect();
+                  }}
+                >
+                  {i.label}
+                </button>
+              ))}
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

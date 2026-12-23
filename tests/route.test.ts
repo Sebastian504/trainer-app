@@ -7,6 +7,9 @@ import {
   elevationAt,
   gradientAt,
   haversine,
+  MIN_SECTION_M,
+  nextSectionStart,
+  routeSections,
   parseGpx,
   parseRouteText,
   routeFromFile,
@@ -249,5 +252,54 @@ describe('difficulty', () => {
     const route = { gradient: [10, 10], step: 25, elevation: [0, 0, 0] } as unknown as Route;
     expect(baseGradient(route, 10, 100)).toBeCloseTo(0.1);
     expect(baseGradient(route, 10, 50)).toBeCloseTo(0.05);
+  });
+});
+
+describe('sections of one gradient colour', () => {
+  const route = (slopes: number[]) => {
+    const elevation = [1000];
+    for (const g of slopes) elevation.push((elevation.at(-1) as number) + (25 * g) / 100);
+    const r = routeFromFile({
+      format: 'trainer-app-route',
+      version: 1,
+      name: 'S',
+      step: 25,
+      elevation,
+      lat: elevation.map((_, i) => 47 + i * 0.000225),
+      lon: elevation.map(() => 8),
+    });
+    if (!r.ok) throw new Error(r.error);
+    return r.value.route;
+  };
+  const of = (n: number, g: number) => Array<number>(n).fill(g);
+
+  it('cuts where the colour changes', () => {
+    const r = route([...of(12, 2), ...of(12, 6), ...of(12, -3)]);
+    expect(routeSections(r).map((s) => [s.from, s.to])).toEqual([
+      [0, 300],
+      [300, 600],
+      [600, 900],
+    ]);
+    expect(nextSectionStart(r, 0)).toBe(300);
+    expect(nextSectionStart(r, 300)).toBe(600);
+    expect(nextSectionStart(r, 600)).toBeUndefined();
+  });
+
+  it('joins short stretches to a neighbour, also where the road hovers at a limit', () => {
+    const hovering = Array.from({ length: 40 }, (_, i) => (i % 2 ? 4.3 : 3.7));
+    expect(routeSections(route(hovering))).toHaveLength(1);
+    const blip = route([...of(12, 2), ...of(2, 10), ...of(12, 2)]);
+    expect(routeSections(blip)).toEqual([{ from: 0, to: 650, gradient: expect.any(Number) }]);
+  });
+
+  it('covers the whole route with sections of the shortest length or more', () => {
+    const r = route(Array.from({ length: 400 }, (_, i) => 8 * Math.sin(i / 3) + (i % 5)));
+    const list = routeSections(r);
+    expect(list[0]!.from).toBe(0);
+    expect(list.at(-1)!.to).toBe(r.length);
+    for (const [i, s] of list.entries()) {
+      expect(s.to - s.from).toBeGreaterThanOrEqual(MIN_SECTION_M);
+      if (i) expect(s.from).toBe(list[i - 1]!.to);
+    }
   });
 });

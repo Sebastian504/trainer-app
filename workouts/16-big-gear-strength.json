@@ -1,0 +1,73 @@
+{
+  "name": "Big-gear strength",
+  "category": "strength",
+  "description": "Warm-up, then 5 min blocks in simulation at a 4 % gradient, in a hard gear at 50 to 60 rpm, with the target of 85 % of FTP shown. Easy ERG between.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "repeats",
+      "label": "Repeats",
+      "default": 5,
+      "min": 2,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Big gear",
+          "seconds": 300,
+          "watts": {
+            "param": "ftp",
+            "factor": 0.85
+          },
+          "control": "sim",
+          "gradient": 4,
+          "note": "50 to 60 rpm in a hard gear. Stay seated."
+        },
+        {
+          "type": "steady",
+          "name": "Easy",
+          "seconds": 180,
+          "watts": {
+            "param": "ftp",
+            "factor": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

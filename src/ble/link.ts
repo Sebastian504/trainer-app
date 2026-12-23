@@ -1,4 +1,5 @@
 import type { EncodedSim, InclinationRange } from '../gearing';
+import type { DeviceInfo } from '../trainerProfile';
 import type { BikeData, ConnectionStatus } from '../types';
 
 type Unsubscribe = () => void;
@@ -9,6 +10,8 @@ export interface TrainerLink {
   /** The name the device advertises, once chosen */
   readonly deviceName?: string;
   readonly inclinationRange: InclinationRange;
+  /** From the Device Information service, when the trainer offers it (FR-26.1) */
+  readonly deviceInfo?: DeviceInfo;
   /** From the feature field; undefined when unknown (FR-10.8) */
   readonly supportsTargetPower?: boolean;
   /** Supported Power Range, when the trainer reports it */
@@ -33,6 +36,7 @@ export interface StrapLink {
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
   connect(): Promise<void>;
   disconnect(): void;
+  onLog?(cb: (line: string) => void): Unsubscribe;
 }
 
 /** Two handlebar buttons. +1 shifts harder, -1 easier. */

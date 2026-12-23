@@ -100,19 +100,19 @@ describe('calibration ride with the mock trainer', () => {
     // the mock applies the model exactly, so measured/model is close to 1
     for (const r of cal.results) {
       expect(r.cadenceOk).toBe(true);
-      // c_w is sent in 0.01 kg/m steps, so the lowest gears (a few watts) can be off by ~15 %
+      // the gradient is sent in 0.01 % steps, so the lowest gears (a few watts) can be off
       const tol = r.gear >= 6 ? 0.1 : 0.25;
       expect(Math.abs(r.vsPredicted! - 1)).toBeLessThan(tol);
     }
   });
 
-  it('shows measured/model far below 1 in high gears when the trainer ignores c_w', async () => {
+  it('matches just as well on a trainer that applies only the gradient', async () => {
     const { c, trainer } = await rig();
     trainer.honourCrrAndCw = false;
     c.startCalibration();
     await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
     const last = c.calibration!.results.at(-1)!;
-    expect(last.vsPredicted).toBeLessThan(0.3);
+    expect(Math.abs(last.vsPredicted! - 1)).toBeLessThan(0.1);
   });
 
   it('cancel restores gear and gradient', async () => {
@@ -197,7 +197,7 @@ describe('calibration ride with the mock trainer', () => {
     c.startCalibration();
     await vi.advanceTimersByTimeAsync(24 * 25 * 1000 + 31_000);
     const lines = toCsv(c.calibration!.results, c.settings).trim().split('\n');
-    expect(lines[0]).toMatch(/^# calibration .* mode=A gradient=0.0% trainerMass=75/);
+    expect(lines[0]).toMatch(/^# calibration .* gradient=0.0% trainerMass=75/);
     expect(lines[1]).toMatch(/^gear,ratio,k,power_w/);
     expect(lines).toHaveLength(2 + 24);
     expect(lines[2]!.split(',')).toHaveLength(12);

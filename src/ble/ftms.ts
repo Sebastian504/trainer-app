@@ -11,6 +11,10 @@ export const CHAR = {
   controlPoint: 0x2ad9,
 } as const;
 
+export const DEVICE_INFO_SERVICE = 0x180a;
+/** Characteristics of the Device Information service; the serial number is blocked by browsers */
+export const INFO_CHAR = { manufacturer: 0x2a29, model: 0x2a24, firmware: 0x2a26 } as const;
+
 export const OP = {
   requestControl: 0x00,
   setTargetPower: 0x05,
@@ -82,9 +86,9 @@ export function supportsTargetPower(view: DataView): boolean {
   return (view.getUint32(4, true) & (1 << 3)) !== 0;
 }
 
-/** Supported Inclination Range (0x2AD5): min and max sint16, increment uint16, all 0.01 %. */
+/** Supported Inclination Range (0x2AD5): min and max sint16, increment uint16, all 0.1 %. */
 export function parseInclinationRange(view: DataView): InclinationRange {
-  return { minPct: view.getInt16(0, true) * 0.01, maxPct: view.getInt16(2, true) * 0.01 };
+  return { minPct: view.getInt16(0, true) / 10, maxPct: view.getInt16(2, true) / 10 };
 }
 
 /** Fitness Machine Feature (0x2ACC): does the trainer accept simulation parameters? */

@@ -1,6 +1,10 @@
-import { totals } from './fit';
-import { Stat } from './state';
-import type { Ride, RideFtpResult, Sample, Settings } from './types';
+import { boundaries, timeInZone, type RideZones } from './zones';
+import { climbOf, fileBase, totals } from './fit';
+
+export { fileBase };
+import { whyNotCounted } from './race';
+import { CadenceStat, Stat } from './state';
+import type { Ride, RideFtpResult, RideRoute, Sample, Settings } from './types';
 import { expandWorkout, lapsFor } from './workout';
 
 export const RIDE_FORMAT = 'trainer-app-ride';
@@ -31,27 +35,20 @@ export function normalizedPower(samples: readonly Sample[]): number | undefined 
   return sum > 0 ? (acc / n) ** 0.25 : undefined;
 }
 
-const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
-
-function statOf(samples: readonly Sample[], pick: (s: Sample) => number | undefined) {
-  const s = new Stat();
-  for (const x of samples) s.add(pick(x));
-  return stat(s);
+/** Metres climbed in the ride: what was skipped does not count */
+export function ascentRidden(ride: Ride): number {
+  return climbOf(ride.samples, ride.route?.gaps)?.ascent ?? 0;
 }
 
-export function fileBase(ride: Ride): string {
-  const d = new Date(ride.startedAt);
-  const p = (n: number) => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
-  const name = ride.route?.file.name ?? ride.workout?.resolved.name;
-  const slug = (name ?? 'ride')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  return `${stamp}-${slug || 'ride'}`;
+const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
+
+function statOf(
+  samples: readonly Sample[],
+  pick: (s: Sample) => number | undefined,
+  s: Stat = new Stat(),
+) {
+  for (const x of samples) s.add(pick(x));
+  return stat(s);
 }
 
 export interface SummaryOptions {
@@ -60,6 +57,42 @@ export interface SummaryOptions {
   csvFile?: string;
   /** Tested FTP in watts, to derive intensity factor and TSS */
   ftp?: number;
+}
+
+/** The race time and rank, or why the ride did not count (FR-25.7) */
+function raceSummary(rr: RideRoute) {
+  // a ride from before route races has neither
+  if (!rr.race) return {};
+  const why = whyNotCounted(rr);
+  if (why) return { race: { counted: false, reason: why } };
+  return { race: { counted: true, timeSeconds: rr.race.seconds, rank: rr.race.rank } };
+}
+
+/** The time in each zone and what it was computed with (FR-22.10) */
+function zoneSummary(ride: Ride, z: RideZones) {
+  const power = timeInZone(ride.samples, 'power', z);
+  const heartRate = timeInZone(ride.samples, 'hr', z);
+  if (!power && !heartRate) return undefined;
+  return {
+    ...(power
+      ? {
+          power: {
+            ftpW: z.ftp!,
+            upToW: boundaries(z.ftp!, z.power),
+            seconds: power,
+          },
+        }
+      : {}),
+    ...(heartRate
+      ? {
+          heartRate: {
+            maxHeartRate: z.maxHr!,
+            upToBpm: boundaries(z.maxHr!, z.hr),
+            seconds: heartRate,
+          },
+        }
+      : {}),
+  };
 }
 
 /** The ride as a small JSON document for people and harnesses. See the coach folder SKILL.md. */
@@ -80,6 +113,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     const laps = lapsFor(steps, ride.samples.length, ride.workout.skips);
     workout = {
       name: ride.workout.resolved.name,
+      ...(ride.workout.origin ? { origin: ride.workout.origin } : {}),
       values: ride.workout.values,
       skippedSteps: ride.workout.skips.length,
       steps: laps.map((l) => {
@@ -91,18 +125,22 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
           seconds: l.to - l.from,
           control: step?.control,
           targetWatts: step?.watts,
+          targetEndWatts: step?.rampTo,
           targetGradientPct: step?.gradient,
           power: statOf(slice, (s) => s.power),
-          cadence: statOf(slice, (s) => s.cadence),
+          cadence: statOf(slice, (s) => s.cadence, new CadenceStat()),
           heartRate: statOf(slice, (s) => s.heartRate),
         };
       }),
       ftpTests: (ride.ftpResults ?? []).map((f: RideFtpResult) => ({
         step: f.name,
+        kind: f.kind ?? 'ftp',
         seconds: f.seconds,
         plannedSeconds: f.plannedSeconds,
         avgPower: r1(f.avg),
         maxPower: f.max,
+        bestMinutePower: f.best60,
+        storedCpEffortW: f.cpWatts,
         estimatedFtp: f.estimate,
       })),
     };
@@ -111,18 +149,15 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
   let route;
   if (ride.route) {
     const f = ride.route.file;
-    const gain = ride.samples.reduce((a, s, i) => {
-      const prev = ride.samples[i - 1]?.altitude;
-      return (
-        a + (s.altitude !== undefined && prev !== undefined ? Math.max(0, s.altitude - prev) : 0)
-      );
-    }, 0);
+    const gain = ascentRidden(ride);
     route = {
       name: f.name,
+      ...(f.wind ? { wind: f.wind } : {}),
       difficultyPct: ride.route.difficulty,
       skippedM: Math.round(ride.route.skipped ?? 0),
       ascentRiddenM: Math.round(gain),
       endAltitudeM: r1(ride.samples.at(-1)?.altitude),
+      ...raceSummary(ride.route),
     };
   }
 
@@ -149,13 +184,18 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     workout,
     route,
     ftpUsedW: ftp,
+    zones: ride.zones && zoneSummary(ride, ride.zones),
     setup: {
-      chainringTeeth: settings.chainring,
-      cogTeeth: settings.cog,
+      gearing: ride.gearing ?? 'virtual',
+      ...(ride.gearing === 'physical'
+        ? {}
+        : {
+            chainringTeeth: settings.chainring,
+            cogTeeth: settings.cog,
+            gearPreset: settings.gearPreset,
+          }),
       riderMassKg: settings.riderMass,
       bikeMassKg: settings.bikeMass,
-      gearPreset: settings.gearPreset,
-      gearingMode: settings.gearingMode,
     },
     files: { fit: opts.fitFile, samplesCsv: opts.csvFile },
   };
@@ -165,6 +205,7 @@ export type RideSummary = ReturnType<typeof summarizeRide>;
 
 /** One row per second the timer ran. Empty cells for missing readings. */
 export function samplesCsv(ride: Ride): string {
+  const gear = ride.gearing !== 'physical';
   const head = [
     'elapsed_s',
     'time',
@@ -173,7 +214,7 @@ export function samplesCsv(ride: Ride): string {
     'heart_rate_bpm',
     'speed_kmh',
     'distance_m',
-    'gear',
+    ...(gear ? ['gear'] : []),
     'gradient_pct',
     'target_w',
     'altitude_m',
@@ -191,7 +232,7 @@ export function samplesCsv(ride: Ride): string {
       s.heartRate,
       kmh(s.speed),
       Math.round(s.distance),
-      s.gear,
+      ...(gear ? [s.gear] : []),
       r1(s.gradient * 100, 2),
       s.target,
       r1(s.altitude),

@@ -1,0 +1,75 @@
+{
+  "name": "Ramp test",
+  "category": "test",
+  "description": "The lowest-effort FTP test, about 15 to 20 minutes. A 5 min warm-up, then the power rises every minute until you can no longer hold the target: press Skip then. Your FTP estimate is 75 % of your best minute. With no FTP set it starts at 100 W and rises 20 W per minute.",
+  "parameters": [
+    {
+      "id": "start",
+      "label": "Start power",
+      "unit": "W",
+      "default": 100,
+      "min": 30,
+      "max": 400,
+      "step": 5,
+      "source": "ftp",
+      "scale": 0.4
+    },
+    {
+      "id": "rate",
+      "label": "Ramp rate",
+      "unit": "W per min",
+      "default": 20,
+      "min": 5,
+      "max": 60,
+      "step": 1,
+      "source": "ftp",
+      "scale": 0.08
+    },
+    {
+      "id": "minutes",
+      "label": "Longest ramp",
+      "unit": "min",
+      "default": 25,
+      "min": 5,
+      "max": 40,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 300,
+      "watts": {
+        "param": "start",
+        "factor": 1.25
+      },
+      "note": "Easy spinning."
+    },
+    {
+      "type": "ramp",
+      "name": "Ramp",
+      "seconds": {
+        "param": "minutes",
+        "factor": 60
+      },
+      "from": {
+        "param": "start",
+        "factor": 1
+      },
+      "perMinute": {
+        "param": "rate",
+        "factor": 1
+      },
+      "control": "erg",
+      "ftpEstimate": true,
+      "note": "Keep pedalling until you cannot hold the target, then press Skip."
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0
+    }
+  ]
+}

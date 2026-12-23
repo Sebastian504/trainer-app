@@ -1,3 +1,5 @@
+import type { Ride } from '../types';
+
 export const dash = '—';
 
 export function num(v: number | undefined, digits = 0): string {
@@ -23,4 +25,9 @@ export function km(m: number): string {
 export function pct(fraction: number): string {
   const v = fraction * 100;
   return `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+}
+
+/** What a ride is called on screen: the route or workout, else "Free ride" */
+export function rideTitle(ride: Ride): string {
+  return ride.route?.file.name ?? ride.workout?.resolved.name ?? 'Free ride';
 }

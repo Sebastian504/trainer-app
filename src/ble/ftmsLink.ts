@@ -5,7 +5,9 @@ import {
   CHAR,
   ControlError,
   ControlQueue,
+  DEVICE_INFO_SERVICE,
   FTMS_SERVICE,
+  INFO_CHAR,
   OP,
   buildSimulationCommand,
   buildTargetPowerCommand,
@@ -16,7 +18,9 @@ import {
   parseInclinationRange,
   supportsSimulation,
 } from './ftms';
+import { ConnectError, type ConnectStage } from './errors';
 import type { TrainerLink } from './link';
+import type { DeviceInfo } from '../trainerProfile';
 
 const DEFAULT_RANGE: InclinationRange = { minPct: -10, maxPct: 20 };
 const hex = (v: DataView) =>
@@ -39,6 +43,7 @@ export class FtmsTrainer implements TrainerLink {
   inclinationRange: InclinationRange = DEFAULT_RANGE;
   supportsTargetPower?: boolean;
   powerRange?: { min: number; max: number };
+  deviceInfo?: DeviceInfo;
 
   private device?: BluetoothDevice;
 
@@ -65,22 +70,36 @@ export class FtmsTrainer implements TrainerLink {
 
   async connect(): Promise<void> {
     this.setStatus('connecting');
+    let stage: ConnectStage = 'gatt';
+    let server: BluetoothRemoteGATTServer | undefined;
     try {
       if (!this.device) {
         this.device = await this.pickDevice();
         this.device.addEventListener('gattserverdisconnected', () => this.onDropped());
+        this.log(`chosen "${this.device.name ?? '(no name)'}" id ${this.device.id}`);
+        this.log(`browser ${navigator.userAgent}`);
       }
       const gatt = this.device.gatt;
       if (!gatt) throw new Error('Device has no GATT server');
-      const server = await gatt.connect();
+      server = await gatt.connect();
+      this.log('GATT connected');
+      stage = 'service';
       const service = await server.getPrimaryService(FTMS_SERVICE);
+      stage = 'setup';
       await this.setup(service);
+      await this.readDeviceInfo(server);
       this.setStatus('connected');
     } catch (e) {
+      const found = stage === 'service' ? await listServices(server) : undefined;
+      this.log(
+        `connect failed at ${stage}: ${errText(e)}${found ? ` (services: ${found.join(', ') || 'none'})` : ''}`,
+      );
       this.teardown();
       this.device?.gatt?.disconnect();
       this.setStatus('disconnected');
-      throw e;
+      throw e instanceof ConnectError || (stage === 'gatt' && !this.device)
+        ? e
+        : new ConnectError(stage, e, found);
     }
   }
 
@@ -124,8 +143,31 @@ export class FtmsTrainer implements TrainerLink {
     if (!('bluetooth' in navigator)) throw new Error('Web Bluetooth is not available');
     const device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [FTMS_SERVICE] }],
+      optionalServices: [DEVICE_INFO_SERVICE],
     });
     return device;
+  }
+
+  /** FR-26.1: who made it and what it runs. Everything works without it. */
+  private async readDeviceInfo(server: BluetoothRemoteGATTServer): Promise<void> {
+    const info: DeviceInfo = {};
+    try {
+      const service = await server.getPrimaryService(DEVICE_INFO_SERVICE);
+      for (const [key, id] of Object.entries(INFO_CHAR) as [keyof DeviceInfo, number][]) {
+        try {
+          const value = await (await service.getCharacteristic(id)).readValue();
+          const text = new TextDecoder().decode(value).replaceAll('\0', '').trim();
+          if (text) info[key] = text;
+        } catch {
+          // not every trainer has every value
+        }
+      }
+    } catch (e) {
+      this.log(`device information unavailable: ${errText(e)}`);
+    }
+    this.deviceInfo = info;
+    const found = Object.values(info);
+    if (found.length) this.log(`device ${found.join(', ')}`);
   }
 
   private onDropped(): void {
@@ -220,6 +262,15 @@ export class FtmsTrainer implements TrainerLink {
 
   private log(line: string): void {
     this.logs.emit(line);
+  }
+}
+
+/** Service UUIDs the device exposes to us; empty when the browser hides them or the read fails. */
+async function listServices(server?: BluetoothRemoteGATTServer): Promise<string[] | undefined> {
+  try {
+    return server ? (await server.getPrimaryServices()).map((x) => x.uuid) : undefined;
+  } catch {
+    return undefined;
   }
 }
 

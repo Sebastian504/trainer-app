@@ -1,20 +1,23 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
+import { NUDGE_W } from '../controller';
 import type { ConnectionStatus } from '../types';
-import { cadence, heartRate, power, power3s, SCALE_RULES, speedKmh } from '../graph';
-import { HistoryGraph } from './HistoryGraph';
-import { clock, dash, km, kmh, num } from './format';
+import { clock, dash, km, num } from './format';
+import { FieldsDialog } from './FieldsDialog';
+import { RideTiles, useFit } from './RideTiles';
+import { ZonesDialog } from './ZonesDialog';
+import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
+import { TrainerTestPanel } from './TrainerTestPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
-import { StartDialog } from './StartDialog';
+import { NoTrainer, StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
 import { KeysInfo } from './KeysInfo';
 import { Menu } from './Menu';
@@ -23,21 +26,40 @@ import { CoachFolderPanel } from './CoachFolderPanel';
 import { InboxDialog } from './InboxDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
-import { markOnboarded, needsOnboarding } from '../settings';
-import { RouteLibrary } from '../routeLibrary';
-import { WorkoutLibrary } from '../workoutLibrary';
+import { Logo } from './Logo';
+import { Milestones } from './Milestones';
+import { Relief } from './Relief';
+import { markOnboarded, needsOnboarding, wasOnboarded } from '../settings';
+import { loadEffort, type RouteLibrary } from '../routeLibrary';
+import { formatTime, makeEstimator, routeFacts, timeParams } from '../routeFacts';
+import type { WorkoutLibrary } from '../workoutLibrary';
+import { PowerProfileDialog } from './PowerProfileDialog';
+import { ResultCard } from './ResultCard';
+import { PostRideDialog } from './PostRideDialog';
+import { BestTime, RaceResult } from './RaceTimes';
+import type { CoachLinks } from '../coachLink';
+import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
+import { windLabel } from '../route';
+import type { UpdateNotice } from '../appUpdate';
 
 /** Power above this for this long, with no ride on, opens the Start dialog */
 const AUTO_PROMPT_W = 80;
 const AUTO_PROMPT_MS = 10_000;
 const FOCUS_KEY = 'trainer-app.focus';
+/** How long the first Enter keeps Skip armed for the second one */
+const SKIP_ARMED_MS = 3000;
 
 interface Props {
+  /** The message of a new version waiting to be installed, shown in the snack bar */
+  updates: UpdateNotice;
   controller: Controller;
   mock: boolean;
   getMock: () => MockTrainer | undefined;
   sync: CoachSync;
+  library: WorkoutLibrary;
+  routes: RouteLibrary;
+  links: CoachLinks;
 }
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
@@ -59,38 +81,99 @@ function useRefresh(c: Controller) {
   }, [c]);
 }
 
-export function App({ controller: c, mock, getMock, sync }: Props) {
+export function App({
+  controller: c,
+  mock,
+  getMock,
+  sync,
+  library,
+  routes: routeLibrary,
+  links,
+  updates,
+}: Props) {
   useRefresh(c);
+  const [, setLinkRev] = useState(0);
+  useEffect(() => links.subscribe(() => setLinkRev((n) => n + 1)), [links]);
+  // Waiting coach links are applied once no dialog is open (FR-16.7)
+  useEffect(() => void links.flush());
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
+  const [showTest, setShowTest] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const [showKeys, setShowKeys] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showFields, setShowFields] = useState(false);
+  const [showZones, setShowZones] = useState(false);
+  const [fit, setFit] = useFit();
+  /** Start the picker at this workout's parameters */
+  const [pickId, setPickId] = useState<string>();
   const coachMessage = sync.message;
   useEffect(() => {
     if (!coachMessage) return;
     const id = window.setTimeout(() => sync.clearMessage(), 8000);
     return () => window.clearTimeout(id);
   }, [coachMessage, sync]);
+  const rideOn = c.recorder.status === 'running' || c.recorder.status === 'paused';
+  const [snack, setSnack] = useState<string>();
+  /** The first Enter arms Skip for the step named here; a second Enter skips it */
+  const [skipArmed, setSkipArmed] = useState<string>();
+  const skipArmedRef = useRef<string | undefined>(undefined);
+  skipArmedRef.current = skipArmed;
+  useEffect(() => {
+    if (!skipArmed) return;
+    const t = setTimeout(() => setSkipArmed(undefined), SKIP_ARMED_MS);
+    return () => clearTimeout(t);
+  }, [skipArmed]);
+  /** What Skip would end now. Undefined while there is nothing to skip in a ride. */
+  const canSkip = rideOn && (c.route ? c.canSkipRoute : !!c.currentStep);
+  const skipAt = !canSkip ? undefined : c.route ? 'route' : `step ${c.position?.index}`;
+  const skipAtRef = useRef<string | undefined>(undefined);
+  skipAtRef.current = skipAt;
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
   startOpen.current = !!startStep;
+  /** A ride is chosen and waits for Start, so that the rider can get ready first */
+  const [prepared, setPrepared] = useState(false);
+  // a coach link chooses a ride too
+  const ready = !rideOn && (prepared || links.selected);
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const [climbFocus, setClimbFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === 'climb');
   const toggleFocus = () =>
     setClimbFocus((v) => {
       localStorage.setItem(FOCUS_KEY, v ? 'ride' : 'climb');
       return !v;
     });
-  const library = useMemo(() => new WorkoutLibrary(), []);
-  const routeLibrary = useMemo(() => new RouteLibrary(), []);
+
+  /** Switches the browser to full screen and says how to get out again. `quiet` hides failures. */
+  const enterFullscreen = (quiet = false) => {
+    if (document.fullscreenElement) return;
+    const el = document.documentElement;
+    if (!el.requestFullscreen) {
+      if (!quiet) setSnack('Full screen is not available in this browser.');
+      return;
+    }
+    el.requestFullscreen().then(
+      () => setSnack('Full screen. Press F or Esc to exit, or use the ☰ menu.'),
+      () => {
+        if (!quiet) setSnack('The browser did not allow full screen.');
+      },
+    );
+  };
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else enterFullscreen();
+  };
 
   /** Pause and resume as before; with no ride on, ask what to ride first */
   const play = () => {
     if (startOpen.current) return;
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
+    else if (readyRef.current) startRide();
     else openStart();
   };
   /** Ask what to ride, and meanwhile look in the coach folder's inbox (when one is set up) */
@@ -106,7 +189,14 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
     const id = window.setInterval(() => {
       const idle = c.recorder.status === 'idle';
       const power = c.state.snapshot().power ?? 0;
-      if (prompted.current || !idle || c.status.trainer !== 'connected' || power <= AUTO_PROMPT_W) {
+      // warming up before Start is not a reason to ask again
+      if (
+        prompted.current ||
+        readyRef.current ||
+        !idle ||
+        c.status.trainer !== 'connected' ||
+        power <= AUTO_PROMPT_W
+      ) {
         above.current = undefined;
         return;
       }
@@ -119,9 +209,36 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
     }, 500);
     return () => window.clearInterval(id);
   }, [c]);
+  /** The chosen route and its time, shown in the start dialog (FR-15.11) */
+  const startRoute = (() => {
+    if (!c.route) return undefined;
+    const p = timeParams(c.settings, c.profile.profile.ftp?.value, loadEffort(), c.difficulty);
+    const e = p && makeEstimator(p)(routeFacts(c.route));
+    return {
+      name: c.route.name,
+      wind: c.route.wind && windLabel(c.route.wind),
+      estimate: p && e ? `${formatTime(e.seconds)} at ${p.power} W` : undefined,
+      best: <BestTime c={c} route={c.route} />,
+    };
+  })();
   const startRide = () => {
+    // the browser allows this only straight from a click or a key press
+    enterFullscreen(true);
+    links.dismiss();
+    setPrepared(false);
     setStartStep(undefined);
     c.toggleRecording();
+  };
+  /** The ride is chosen: show it, and wait for Start */
+  const prepare = () => {
+    links.dismiss();
+    setPrepared(true);
+    setStartStep(undefined);
+  };
+  const cancelReady = () => {
+    links.dismiss();
+    setPrepared(false);
+    c.selectWorkout(undefined); // clears a route too
   };
 
   // Button labels in the title bar, only while it fits on one row
@@ -144,50 +261,71 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
     }
   });
 
-  const [snack, setSnack] = useState<string>();
+  useEffect(
+    () =>
+      updates.subscribe(() => {
+        setSnack(updates.message);
+      }),
+    [updates],
+  );
+  const massWarning = c.massWarning;
+  useEffect(() => {
+    if (massWarning) setSnack(massWarning.text);
+  }, [massWarning?.id]);
+  const testOffer = c.testOffer;
+  useEffect(() => {
+    if (testOffer) setSnack(testOffer.text);
+  }, [testOffer?.id]);
   useEffect(() => {
     if (!snack) return;
-    const t = setTimeout(() => setSnack(undefined), 6000);
+    // a warning has to be readable from the saddle
+    const long = snack === massWarning?.text || snack === testOffer?.text;
+    const t = setTimeout(() => setSnack(undefined), long ? 15000 : 6000);
     return () => clearTimeout(t);
   }, [snack]);
 
-  /** Switches the browser to full screen and says how to get out again */
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-      return;
-    }
-    const el = document.documentElement;
-    if (!el.requestFullscreen) {
-      setSnack('Full screen is not available in this browser.');
-      return;
-    }
-    el.requestFullscreen().then(
-      () => setSnack('Full screen. Press Esc to exit, or use the ☰ menu.'),
-      () => setSnack('The browser did not allow full screen.'),
-    );
-  };
-
   const [confirmStop, setConfirmStop] = useState(false);
   const stop = () => setConfirmStop(true);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const playRef = useRef(play);
   playRef.current = play;
+  const toggleFullscreenRef = useRef(toggleFullscreen);
+  toggleFullscreenRef.current = toggleFullscreen;
 
   useEffect(() => {
+    // `:focus-visible` cannot tell: a clicked button matches it as soon as a key is pressed
+    let tabbed = false;
+    const onPointer = () => {
+      tabbed = false;
+    };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
+      if (e.key === 'Tab') tabbed = true;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.overlay')) return; // a dialog is open: keys belong to it
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
+      if (e.key === 'Enter') {
+        // Enter on a control reached with the keyboard presses that control
+        if (tabbed && t.matches('a, button, summary, [tabindex]')) return;
+        const at = skipAtRef.current;
+        if (!at) return;
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        const second = skipArmedRef.current === at;
+        skipArmedRef.current = second ? undefined : at;
+        setSkipArmed(skipArmedRef.current);
+        if (second) c.skip();
+        return;
+      }
       const act: Record<string, () => void> = {
         ArrowRight: () => c.shift(1),
         ArrowLeft: () => c.shift(-1),
         ArrowUp: () => c.changeGradient(1),
         ArrowDown: () => c.changeGradient(-1),
         ' ': () => playRef.current(),
-        n: () => c.skip(),
-        N: () => c.skip(),
+        f: () => toggleFullscreenRef.current(),
+        F: () => toggleFullscreenRef.current(),
         v: () => c.route && toggleFocus(),
         V: () => c.route && toggleFocus(),
         d: () => setShowDebug((v) => !v),
@@ -197,44 +335,33 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
       if (!fn) return;
       e.preventDefault();
       (document.activeElement as HTMLElement | null)?.blur();
+      setSkipArmed(undefined);
       fn();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
   }, [c]);
 
+  const physical = c.settings.gearing === 'physical';
+  const linkNotice = links.notice;
   const live = c.state.snapshot();
   const rec = c.recorder;
   const active = rec.status === 'running' || rec.status === 'paused';
+  const openTest = () => {
+    c.closeTrainerTest();
+    setShowTest(true);
+  };
   const startLabel =
     rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
-  const hist = c.graphHistory;
-  const win = c.settings.historyWindowMin;
-  const graph = (
-    layers: Parameters<typeof HistoryGraph>[0]['layers'],
-    rule: Parameters<typeof HistoryGraph>[0]['rule'],
-    scaleFrom?: Parameters<typeof HistoryGraph>[0]['scaleFrom'],
-  ) => (
-    <HistoryGraph
-      history={hist}
-      windowMin={win}
-      layers={layers}
-      rule={rule}
-      scaleFrom={scaleFrom}
-    />
-  );
-  const powerLayers = [
-    { get: power, cls: 'raw' as const },
-    { get: power3s, cls: 'main' as const, fill: true },
-  ];
+  const targetZone = powerZone(c.currentTarget, c.zones);
   const ergMissing =
     c.status.trainer === 'connected' &&
     !c.ergAvailable &&
     !!c.workout?.steps.some((s) => s.control === 'erg');
-  const avg = (v: number | undefined) => (v === undefined ? dash : v.toFixed(0));
-  // Averages and maxima cover the recorded ride, so they only show while one is on (running or paused)
-  const stats = (s: { avg?: number; max?: number }) => `avg ${avg(s.avg)} · max ${avg(s.max)}`;
-
   return (
     <main>
       {!hasWebBluetooth() && !mock && (
@@ -245,7 +372,12 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         </p>
       )}
 
-      <header class={`topbar${labels ? '' : ' nolabels'}`} ref={bar}>
+      {linkNotice && linkNotice.kind !== 'error' && (
+        <LinkBanner notice={linkNotice} onDismiss={() => links.dismiss()} />
+      )}
+
+      <header class={`topbar${labels ? '' : ' nolabels'}${mock ? ' mock' : ''}`} ref={bar}>
+        <Logo />
         <DeviceButton
           label="Trainer"
           status={c.status.trainer}
@@ -262,7 +394,7 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
             c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
           }
         />
-        {c.hasShifter && (
+        {c.hasShifter && !physical && (
           <DeviceButton
             label="Shifter"
             status={c.status.shifter}
@@ -273,6 +405,11 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
           />
         )}
         {c.limited && <span class="limited">Resistance limited</span>}
+        {c.ergActive && (
+          <span class="badge erg" title="The trainer is holding the target power">
+            ERG
+          </span>
+        )}
         {mock && <span class="badge">mock</span>}
         <span class="spacer" />
         <div class="controls">
@@ -287,10 +424,17 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
           </button>
           {(c.workout || c.route) && (
             <button
-              class="icon"
-              aria-label={c.route ? 'Skip to the next climb' : 'Skip step'}
-              title={c.route ? 'Skip to the next climb (N)' : 'Skip step (N)'}
-              onClick={() => c.skip()}
+              class={`icon skip${skipAt && skipArmed === skipAt ? ' armed' : ''}`}
+              aria-label={c.route ? 'Skip to the next gradient change' : 'Skip step'}
+              title={
+                c.route
+                  ? 'Skip to the next gradient change (Enter twice)'
+                  : 'Skip step (Enter twice)'
+              }
+              onClick={() => {
+                setSkipArmed(undefined);
+                c.skip();
+              }}
               disabled={c.route ? !c.canSkipRoute : !c.currentStep}
             >
               <span aria-hidden="true">⏭</span>
@@ -316,35 +460,60 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
               : 'Free ride'}
         </span>
         <Menu
-          items={[
-            { label: 'Settings', onSelect: () => setShowSettings(true) },
-            { label: 'History', onSelect: () => setShowHistory(true) },
-            { label: 'Controls', onSelect: () => setShowKeys(true) },
+          groups={[
             {
-              label:
-                sync.state === 'needs-permission'
-                  ? 'Coach folder… (needs access)'
-                  : 'Coach folder…',
-              onSelect: () => setShowCoach(true),
+              title: 'Training',
+              items: [
+                { label: 'History', onSelect: () => setShowHistory(true) },
+                {
+                  label: c.profile.profile.ftp
+                    ? `Power profile · FTP ${c.profile.profile.ftp.value} W`
+                    : 'Power profile · set your FTP',
+                  onSelect: () => setShowProfile(true),
+                },
+                {
+                  label:
+                    sync.state === 'needs-permission'
+                      ? 'Coach folder… (needs access)'
+                      : 'Coach folder…',
+                  onSelect: () => setShowCoach(true),
+                },
+              ],
             },
-            { label: 'Calibration ride…', onSelect: () => setShowCal(true) },
             {
-              label: showDebug ? 'Hide debug drawer' : 'Debug drawer',
-              onSelect: () => setShowDebug((v) => !v),
+              title: 'App',
+              items: [
+                { label: 'Settings', onSelect: () => setShowSettings(true) },
+                {
+                  label: document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)',
+                  onSelect: toggleFullscreen,
+                },
+              ],
             },
             {
-              label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
-              onSelect: toggleFullscreen,
+              title: 'Help',
+              items: [
+                {
+                  label: 'User guide',
+                  onSelect: () =>
+                    window.open(`${import.meta.env.BASE_URL}user-guide.html`, '_blank'),
+                },
+                { label: 'Controls', onSelect: () => setShowKeys(true) },
+              ],
             },
           ]}
         />
       </header>
 
-      {c.error && (
-        <p class="error" role="alert">
-          {c.error}
-        </p>
-      )}
+      {c.errorEntries.map(([slot, m]) => (
+        <div class="error-row" role="alert" key={slot}>
+          <span class="error">{m}</span>
+          <span class="row">
+            {!showDebug && <button onClick={() => setShowDebug(true)}>Show details</button>}
+            <button onClick={() => c.dismissError(slot)}>Dismiss</button>
+          </span>
+        </div>
+      ))}
 
       {c.routeMessage && (
         <div class="banner" role="status">
@@ -356,19 +525,26 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
             <button onClick={stop}>Stop ride</button>
             <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
           </span>
+          {c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />}
         </div>
+      )}
+
+      {active && c.status.trainer === 'disconnected' && (
+        <NoTrainer onConnect={() => void c.connect('trainer')} />
       )}
 
       {c.notice && <p class="warn">{c.notice}</p>}
       {c.workout && !c.notice && ergMissing && (
         <p class="warn">
-          This trainer cannot hold a target power. The ERG steps run as gear-and-gradient steps:
-          shift to reach the target shown.
+          {physical
+            ? 'This trainer cannot hold a target power. The ERG steps run as gradient steps: shift on your bike to reach the target shown.'
+            : 'This trainer cannot hold a target power. The ERG steps run as gear-and-gradient steps: shift to reach the target shown.'}
         </p>
       )}
 
       <section class={`centre${c.route && climbFocus ? ' climb' : ''}`}>
         <div class="left">
+          <Relief gradientPct={c.state.gradient * 100} />
           {c.route ? (
             <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
           ) : (
@@ -377,53 +553,37 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
               <GradientPanel c={c} />
             </>
           )}
+          {/* on a route they stand beside the map, inside the route card */}
+          {!c.route && <Milestones c={c} />}
         </div>
-        <div class="tiles">
-          <Tile
-            label="Power W"
-            value={num(live.power)}
-            sub={
-              active
-                ? `${c.currentTarget === undefined ? '' : `target ${c.currentTarget} W · `}${stats(c.state.power)}`
-                : undefined
-            }
-            graph={graph(powerLayers, SCALE_RULES.power)}
-            big
-          />
-          <Tile
-            opt
-            label="3 s power W"
-            value={num(live.power3s)}
-            graph={graph([{ get: power3s, cls: 'main', fill: true }], SCALE_RULES.power, [
-              power,
-              power3s,
-            ])}
-          />
-          <Tile
-            label="Cadence rpm"
-            value={num(live.cadence)}
-            sub={active ? stats(c.state.cadence) : undefined}
-            graph={graph([{ get: cadence, cls: 'main', fill: true }], SCALE_RULES.cadence)}
-          />
-          <Tile
-            label="Heart rate bpm"
-            value={num(live.heartRate)}
-            sub={active ? stats(c.state.heartRate) : undefined}
-            graph={graph([{ get: heartRate, cls: 'main', fill: true }], SCALE_RULES.heartRate)}
-          />
-          <Tile
-            label="Speed km/h"
-            value={kmh(live.speed)}
-            graph={graph([{ get: speedKmh, cls: 'main', fill: true }], SCALE_RULES.speed)}
-          />
-          <Tile opt label="Distance km" value={km(live.distance)} />
-          <Tile
-            label="Time"
-            value={clock(rec.timerSeconds)}
-            sub={rec.autoPaused ? 'auto-paused' : rec.status}
-          />
-        </div>
+        <RideTiles c={c} climb={!!c.route && climbFocus} onFit={setFit} />
       </section>
+
+      {ready && !startStep && (
+        <div class="ready-layer">
+          <div class="ready-card" role="region" aria-label="Ready to start">
+            <strong class="ready-name">
+              {c.route ? c.route.name : c.workout ? c.workout.resolved.name : 'Free ride'}
+            </strong>
+            <span class="hint">
+              {c.route
+                ? 'You are not riding yet. The clock starts when you press Start.'
+                : 'You are not riding yet.'}
+            </span>
+            {c.route && <BestTime c={c} route={c.route} />}
+            {c.status.trainer === 'disconnected' && (
+              <NoTrainer onConnect={() => void c.connect('trainer')} />
+            )}
+            <button class="primary go" onClick={startRide}>
+              Start <span aria-hidden="true">▶</span>
+            </button>
+            <span class="row">
+              <button onClick={cancelReady}>Cancel</button>
+              <button onClick={openStart}>Change</button>
+            </span>
+          </div>
+        </div>
+      )}
 
       {confirmStop && (
         <ConfirmDialog
@@ -439,25 +599,44 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         />
       )}
 
-      <footer class="bottombar">
-        <button class="shift" onClick={() => c.shift(-1)} disabled={live.gear <= 1 || c.ergActive}>
-          ◀ Easier
-        </button>
-        <div class="gear">
-          <div class="label">Gear</div>
-          <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
-            {c.ergActive ? 'ERG' : live.gear}
+      {(!physical || c.ergActive) && (
+        <footer class={`bottombar${c.ergActive ? ' erg' : ''}`}>
+          <button
+            class="shift"
+            onClick={() => c.shift(-1)}
+            disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
+            title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
+          >
+            {c.ergActive ? `−${NUDGE_W} W` : '◀ Easier'}
+          </button>
+          <div class="gear">
+            <div class="label">{c.ergActive ? 'Target W' : 'Gear'}</div>
+            <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
+              {c.ergActive ? num(c.currentTarget) : live.gear}
+            </div>
+            <div class="ratio">
+              {c.ergActive
+                ? [
+                    c.nudgeWatts
+                      ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
+                      : 'ERG',
+                    targetZone && `Z${targetZone}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : live.ratio.toFixed(2)}
+            </div>
           </div>
-          <div class="ratio">{c.ergActive ? dash : live.ratio.toFixed(2)}</div>
-        </div>
-        <button
-          class="shift"
-          onClick={() => c.shift(1)}
-          disabled={!c.canShiftHarder || c.ergActive}
-        >
-          Harder ▶
-        </button>
-      </footer>
+          <button
+            class="shift"
+            onClick={() => c.shift(1)}
+            disabled={c.ergActive ? !c.canNudge : !c.canShiftHarder}
+            title={c.canNudge ? 'Raise the target power by 5 W for this step' : undefined}
+          >
+            {c.ergActive ? `+${NUDGE_W} W` : 'Harder ▶'}
+          </button>
+        </footer>
+      )}
 
       {showDebug && <DebugDrawer c={c} mock={getMock()} onCalibrate={() => setShowCal(true)} />}
 
@@ -471,7 +650,7 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
             </p>
             <div class="row">
               <button onClick={() => c.exportRide(c.recovered!)}>Export .fit</button>
-              <button onClick={() => void c.discardRecovered()}>Discard</button>
+              <button onClick={() => setConfirmDiscard(true)}>Discard</button>
               <button class="primary" onClick={() => c.resumeRecovered()}>
                 Resume ride
               </button>
@@ -480,48 +659,60 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         </div>
       )}
 
-      {c.ftpResult && (
-        <div class="overlay" role="dialog" aria-label="FTP test result">
+      {c.recovered && confirmDiscard && (
+        <ConfirmDialog
+          title="Discard this ride?"
+          message="It is deleted from this device and cannot be brought back. To keep a copy, cancel and export the .fit file first."
+          confirmLabel="Discard ride"
+          danger
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            void c.discardRecovered();
+          }}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+      )}
+
+      {c.ftpResult && <ResultCard c={c} />}
+
+      {c.ftpOffer !== undefined && !c.ftpResult && (
+        <div class="overlay" role="dialog" aria-label="FTP suggestion">
           <div class="panel">
-            <h2>{c.ftpResult.name}</h2>
-            <table class="cal">
-              <tbody>
-                <tr>
-                  <th>Duration</th>
-                  <td>{clock(c.ftpResult.seconds)}</td>
-                </tr>
-                <tr>
-                  <th>Average power</th>
-                  <td>
-                    {c.ftpResult.avg === undefined ? dash : `${c.ftpResult.avg.toFixed(0)} W`}
-                  </td>
-                </tr>
-                <tr>
-                  <th>Maximum power</th>
-                  <td>
-                    {c.ftpResult.max === undefined ? dash : `${c.ftpResult.max.toFixed(0)} W`}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            {c.ftpResult.estimate === undefined ? (
-              <p class="warn">
-                Not completed: the effort did not run its full {clock(c.ftpResult.plannedSeconds)},
-                so there is no FTP estimate.
-              </p>
-            ) : (
-              <p class="ftp">
-                Estimated FTP <strong>{c.ftpResult.estimate} W</strong>
-                <span class="hint"> (95 % of the average; not saved)</span>
-              </p>
-            )}
+            <h2>A new FTP?</h2>
+            <p>
+              Your best 20 minutes in this ride suggest an FTP of <strong>{c.ftpOffer} W</strong>
+              {c.profile.profile.ftp ? `, higher than your ${c.profile.profile.ftp.value} W` : ''}.
+              It is a rough estimate (95 % of the best 20 minute power).
+            </p>
             <div class="row">
-              <button class="primary" onClick={() => c.dismissFtpResult()}>
-                Continue
+              <button onClick={() => c.dismissFtpOffer()}>Not now</button>
+              <button class="primary" onClick={() => c.acceptFtpOffer()}>
+                Set as my FTP
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {c.postRide && !c.ftpResult && c.ftpOffer === undefined && (
+        <PostRideDialog c={c} ride={c.postRide} onClose={() => c.closePostRide()} />
+      )}
+
+      {showProfile && (
+        <PowerProfileDialog
+          c={c}
+          onClose={() => setShowProfile(false)}
+          onRideNext={() => {
+            const cpTest = library
+              .list()
+              .find((e) => e.def.parameters.some((p) => p.source === 'cpNextEffort'));
+            setShowProfile(false);
+            if (cpTest) {
+              setPickId(cpTest.id);
+              setStartStep('workout');
+            }
+          }}
+        />
       )}
 
       {c.workoutComplete && !c.ftpResult && (
@@ -533,7 +724,7 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
               planned. Recording continues in simulation with your last gear and gradient.
             </p>
             <div class="row">
-              <button onClick={stop}>Stop ride</button>
+              <button onClick={() => void c.stop()}>Stop ride</button>
               <button class="primary" onClick={() => c.dismissWorkoutComplete()}>
                 Keep riding
               </button>
@@ -544,9 +735,13 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
 
       {startStep === 'choose' && (
         <StartDialog
+          route={startRoute}
+          onConnect={
+            c.status.trainer === 'disconnected' ? () => void c.connect('trainer') : undefined
+          }
           onFree={() => {
             c.selectWorkout(undefined);
-            startRide();
+            prepare();
           }}
           onWorkout={() => setStartStep('workout')}
           onRoute={() => setStartStep('route')}
@@ -559,7 +754,7 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
           controller={c}
           library={routeLibrary}
           onClose={() => setStartStep('choose')}
-          onSelected={startRide}
+          onSelected={prepare}
         />
       )}
 
@@ -567,9 +762,20 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         <WorkoutPanel
           controller={c}
           library={library}
-          onClose={() => setStartStep('choose')}
-          onSelected={startRide}
+          openId={pickId}
+          onClose={() => {
+            setPickId(undefined);
+            setStartStep('choose');
+          }}
+          onSelected={() => {
+            setPickId(undefined);
+            prepare();
+          }}
         />
+      )}
+
+      {linkNotice?.kind === 'error' && (
+        <LinkDialog notice={linkNotice} onClose={() => links.dismiss()} />
       )}
 
       {showCoach && <CoachFolderPanel sync={sync} onClose={() => setShowCoach(false)} />}
@@ -593,28 +799,94 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
       {showSettings && (
         <SettingsPanel
           settings={c.settings}
+          lockGearing={active}
+          trainer={
+            c.status.trainer === 'connected' && c.trainerName !== undefined && c.trainer
+              ? {
+                  name: c.trainerName,
+                  profile: c.trainerProfile,
+                  range: c.trainer.inclinationRange,
+                }
+              : undefined
+          }
+          onDeleteTrainer={() => c.deleteTrainerProfile()}
+          onTrainerTest={() => {
+            setShowSettings(false);
+            openTest();
+          }}
           onSetup={() => {
             setShowSettings(false);
             setShowOnboarding(true);
           }}
           onSave={(s) => {
+            if (s.trainerMass !== c.settings.trainerMass) c.setTrainerMass(s.trainerMass);
             c.updateSettings(s);
             setShowSettings(false);
           }}
           onClose={() => setShowSettings(false)}
+          onFields={() => {
+            setShowSettings(false);
+            setShowFields(true);
+          }}
+          onZones={() => {
+            setShowSettings(false);
+            setShowZones(true);
+          }}
+          onCalibrate={() => {
+            setShowSettings(false);
+            setShowCal(true);
+          }}
+          debugShown={showDebug}
+          onToggleDebug={() => {
+            setShowSettings(false);
+            setShowDebug((v) => !v);
+          }}
+        />
+      )}
+
+      {showFields && (
+        <FieldsDialog
+          settings={c.settings}
+          fit={fit}
+          needsCp={!c.profile.profile.cp || !c.profile.profile.wprime}
+          onProfile={() => {
+            setShowFields(false);
+            setShowProfile(true);
+          }}
+          onChange={(s) => c.updateSettings(s)}
+          onClose={() => setShowFields(false)}
+        />
+      )}
+
+      {showZones && (
+        <ZonesDialog
+          settings={c.settings}
+          ftp={c.profile.profile.ftp?.value}
+          readOnly={active}
+          onProfile={() => {
+            setShowZones(false);
+            setShowProfile(true);
+          }}
+          onSave={(s) => {
+            c.updateSettings(s);
+            setShowZones(false);
+          }}
+          onClose={() => setShowZones(false)}
         />
       )}
 
       {showOnboarding && (
         <Onboarding
           settings={c.settings}
+          chosen={wasOnboarded()}
           onSave={(s) => {
             c.updateSettings(s);
             markOnboarded();
             setShowOnboarding(false);
             setShowKeys(true);
           }}
-          onSkip={() => {
+          onSkip={(gearing) => {
+            c.updateSettings({ ...c.settings, gearing });
             markOnboarded();
             setShowOnboarding(false);
             setShowKeys(true);
@@ -622,15 +894,36 @@ export function App({ controller: c, mock, getMock, sync }: Props) {
         />
       )}
 
-      {showKeys && <KeysInfo onClose={() => setShowKeys(false)} />}
+      {showKeys && <KeysInfo physical={physical} onClose={() => setShowKeys(false)} />}
 
       {snack && (
         <div class="snack" role="status" onClick={() => setSnack(undefined)}>
           {snack}
+          {/* not over another dialog, which would stay open behind the test */}
+          {snack === testOffer?.text && !active && !document.querySelector('.overlay') && (
+            <button
+              onClick={() => {
+                setSnack(undefined);
+                openTest();
+              }}
+            >
+              Trainer test…
+            </button>
+          )}
         </div>
       )}
 
       {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}
+
+      {showTest && (
+        <TrainerTestPanel
+          controller={c}
+          onClose={() => {
+            c.closeTrainerTest();
+            setShowTest(false);
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -642,32 +935,82 @@ function DeviceButton(props: {
   onClick: () => void;
 }) {
   return (
-    <button class="device" onClick={props.onClick}>
+    <button
+      class="device"
+      title={`${props.name && props.status !== 'disconnected' ? `${props.name}: ` : ''}${STATUS_LABEL[props.status]}`}
+      onClick={props.onClick}
+    >
       <span class={`dot ${props.status}`} />
       {props.status === 'disconnected' ? `Connect ${props.label}` : props.label}
-      <small>
-        {props.name && props.status !== 'disconnected' ? `${props.name} · ` : ''}
-        {STATUS_LABEL[props.status]}
-      </small>
+      {(props.status === 'connecting' || props.status === 'reconnecting') && (
+        <small>{STATUS_LABEL[props.status]}</small>
+      )}
     </button>
   );
 }
 
-function Tile(props: {
-  label: string;
-  value: string;
-  sub?: string;
-  big?: boolean;
-  /** Left out in the climb view */
-  opt?: boolean;
-  graph?: ComponentChildren;
-}) {
+/** The fake trainer's rider, for trying the app without hardware */
+function MockControls({ mock }: { mock: MockTrainer }) {
+  const saw = mock.sawtooth;
+  const slider = (
+    label: string,
+    value: number,
+    max: number,
+    unit: string,
+    set: (v: number) => void,
+    disabled = false,
+  ) => (
+    <label>
+      {label}
+      <input
+        type="range"
+        min="0"
+        max={max}
+        value={value}
+        disabled={disabled}
+        onInput={(e) => set(e.currentTarget.valueAsNumber)}
+      />
+      {value} {unit}
+    </label>
+  );
+  const percent = (v = 0) => Math.round(v * 100);
+  const fixed = mock.riderPower !== undefined;
   return (
-    <div class={`tile${props.big ? ' big' : ''}${props.opt ? ' opt' : ''}`}>
-      {props.graph}
-      <div class="label">{props.label}</div>
-      <div class="value">{props.value}</div>
-      {props.sub && <div class="sub">{props.sub}</div>}
+    <div class="mock-controls">
+      {slider('Mock cadence', mock.cadence, 130, 'rpm', (v) => (mock.cadence = v))}
+      {saw &&
+        slider('Cadence variability', percent(saw.cadenceAmplitude), 50, '%', (v) => {
+          saw.cadenceAmplitude = v / 100;
+        })}
+      <label>
+        <input
+          type="checkbox"
+          checked={fixed}
+          onChange={(e) => {
+            const on = e.currentTarget.checked;
+            // start from the middle of the sawtooth, not from where it is now
+            mock.steady = true;
+            mock.riderPower = on ? Math.round(mock.power) : undefined;
+            mock.steady = false;
+          }}
+        />
+        Set the power (otherwise it follows the resistance)
+      </label>
+      {slider(
+        'Mock power',
+        Math.round(mock.riderPower ?? mock.power),
+        600,
+        'W',
+        (v) => (mock.riderPower = v),
+        !fixed,
+      )}
+      {saw &&
+        slider('Power variability', percent(saw.amplitude), 100, '%', (v) => {
+          saw.amplitude = v / 100;
+        })}
+      <div class="row">
+        <button onClick={() => mock.dropConnection()}>Drop trainer</button>
+      </div>
     </div>
   );
 }
@@ -675,37 +1018,64 @@ function Tile(props: {
 function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: () => void }) {
   const { c, mock } = props;
   const live = c.state.snapshot();
+  const [copied, setCopied] = useState<string>();
+  const real = c.state.realSpeed();
+  const readings = [
+    `real speed ${num(real === undefined ? undefined : real * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · headwind ${num(c.headwind, 1)} m/s`,
+    `raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm`,
+    `last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`,
+  ].join('\n');
+  const sections = [
+    { title: 'Test results', text: c.testLog.join('\n') || dash },
+    { title: 'Commands', text: c.commandLog.slice(-8).join('\n') || dash },
+    {
+      title: 'Session log (also saved to the coach folder)',
+      text: c.sessionLog.slice(-30).join('\n') || dash,
+      cls: 'session-log',
+    },
+    { title: 'Reconnects', text: c.reconnectLog.slice(-8).join('\n') || dash },
+  ];
+  const copy = async () => {
+    const parts = [readings, ...sections.map((x) => `${x.title}\n${x.text}`)];
+    if (mock) {
+      const saw = mock.sawtooth;
+      parts.splice(
+        1,
+        0,
+        `mock: cadence ${mock.cadence} rpm ±${Math.round((saw?.cadenceAmplitude ?? 0) * 100)} % · power ${mock.riderPower === undefined ? 'from the resistance' : `${mock.riderPower} W`} ±${Math.round((saw?.amplitude ?? 0) * 100)} %`,
+      );
+    }
+    try {
+      await navigator.clipboard.writeText(parts.join('\n\n'));
+      setCopied('Copied');
+    } catch {
+      setCopied('Could not copy');
+    }
+    setTimeout(() => setCopied(undefined), 2000);
+  };
   return (
     <aside class="debug">
-      <h3>Debug (D to hide)</h3>
-      <pre>
-        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · mode ${c.settings.gearingMode}\n`}
-        {`raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm\n`}
-        {`last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`}
-      </pre>
-      {mock && (
-        <div class="row">
-          <label>
-            Mock cadence
-            <input
-              type="range"
-              min="0"
-              max="130"
-              value={mock.cadence}
-              onInput={(e) => (mock.cadence = e.currentTarget.valueAsNumber)}
-            />
-            {mock.cadence} rpm
-          </label>
-          <button onClick={() => mock.dropConnection()}>Drop trainer</button>
-        </div>
-      )}
-      <div class="row">
-        <button onClick={props.onCalibrate}>Calibration ride…</button>
+      <div class="debug-head">
+        <h3>Debug (D to hide)</h3>
+        <button onClick={() => void copy()}>{copied ?? 'Copy'}</button>
       </div>
-      <h4>Commands</h4>
-      <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
-      <h4>Reconnects</h4>
-      <pre>{c.reconnectLog.slice(-8).join('\n') || dash}</pre>
+      <div class="debug-body">
+        <div class="debug-log">
+          <pre>{readings}</pre>
+          {c.settings.gearing !== 'physical' && (
+            <div class="row start">
+              <button onClick={props.onCalibrate}>Calibration ride…</button>
+            </div>
+          )}
+          {sections.map((x) => (
+            <section key={x.title}>
+              <h4>{x.title}</h4>
+              <pre class={x.cls}>{x.text}</pre>
+            </section>
+          ))}
+        </div>
+        {mock && <MockControls mock={mock} />}
+      </div>
     </aside>
   );
 }

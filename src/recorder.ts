@@ -1,6 +1,8 @@
+import { MAX_ELAPSED_S } from './physics';
 import type { RideState } from './state';
 import type { RideStore } from './storage';
 import type { Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
+import type { RideZones } from './zones';
 
 export const SAVE_EVERY_S = 10;
 export const AUTO_PAUSE_S = 5;
@@ -19,6 +21,13 @@ export class Recorder {
   onChange?: () => void;
   /** Target power in effect right now, for the sample about to be recorded (FR-10.10) */
   getTarget?: () => number | undefined;
+  /** The zones in force, stored with a ride at Start (FR-22.9) */
+  getZones?: () => RideZones;
+  /**
+   * Once a second while a ride is on, before it is saved: `step` is what was just ridden, and is
+   * absent while paused (FR-25.2)
+   */
+  onSecond?: (now: number, step?: { from: number; seconds: number }) => void;
   /** Altitude and position at a virtual distance, while a route is ridden (FR-11.9) */
   getPosition?: (distance: number) => { altitude: number; lat: number; lon: number } | undefined;
 
@@ -27,6 +36,8 @@ export class Recorder {
   private ticksSinceSave = 0;
   private zeroSince: number | undefined;
   private saving: Promise<void> = Promise.resolve();
+  /** Ride time added by `inject`: later samples and events follow the injected ones (mock mode) */
+  private skewMs = 0;
 
   constructor(
     private state: RideState,
@@ -41,6 +52,7 @@ export class Recorder {
 
   start(now = Date.now(), workout?: RideWorkout, route?: RideRoute): void {
     if (this.status === 'running' || this.status === 'paused') return;
+    this.skewMs = 0;
     this.ride = {
       id: new Date(now).toISOString(),
       startedAt: now,
@@ -49,6 +61,8 @@ export class Recorder {
       status: 'running',
       ...(workout ? { workout } : {}),
       ...(route ? { route } : {}),
+      ...(this.getZones ? { zones: this.getZones() } : {}),
+      ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };
     this.begin(now);
   }
@@ -83,7 +97,8 @@ export class Recorder {
     if (this.status !== 'running' || !this.ride) return;
     this.status = this.ride.status = 'paused';
     this.autoPaused = auto;
-    this.ride.events.push({ t: now, type: 'stop' });
+    this.state.halt();
+    this.ride.events.push({ t: now + this.skewMs, type: 'stop' });
     this.persist();
     this.onChange?.();
   }
@@ -94,7 +109,8 @@ export class Recorder {
     this.autoPaused = false;
     this.zeroSince = undefined;
     this.lastTickAt = now;
-    this.ride.events.push({ t: now, type: 'start' });
+    this.state.halt();
+    this.ride.events.push({ t: now + this.skewMs, type: 'start' });
     this.persist();
     this.onChange?.();
   }
@@ -103,11 +119,11 @@ export class Recorder {
   async stop(now = Date.now()): Promise<Ride | undefined> {
     const ride = this.ride;
     if (!ride || (this.status !== 'running' && this.status !== 'paused')) return undefined;
-    if (this.status === 'running') ride.events.push({ t: now, type: 'stop' });
+    if (this.status === 'running') ride.events.push({ t: now + this.skewMs, type: 'stop' });
     clearInterval(this.timer);
     this.timer = undefined;
     this.status = ride.status = 'stopped';
-    ride.endedAt = now;
+    ride.endedAt = now + this.skewMs;
     await this.saving;
     await this.store.addToHistory(ride);
     await this.store.clearInProgress();
@@ -147,14 +163,20 @@ export class Recorder {
         if ((live.power ?? 0) > 0 || (live.cadence ?? 0) > 0) this.resume(now);
       }
     }
-    if (this.status !== 'running') return;
+    if (this.status !== 'running') {
+      this.onSecond?.(now + this.skewMs);
+      return;
+    }
 
     const dt = (now - this.lastTickAt) / 1000;
     this.lastTickAt = now;
+    const from = this.state.distance;
     this.state.advance(dt, now);
+    // a longer gap than the model rides is not ridden
+    this.onSecond?.(now + this.skewMs, { from, seconds: Math.min(dt, MAX_ELAPSED_S) });
     const after = this.state.snapshot(now);
     const sample: Sample = {
-      t: Math.round(now / 1000) * 1000,
+      t: Math.round((now + this.skewMs) / 1000) * 1000,
       power: after.power,
       cadence: after.cadence,
       heartRate: after.heartRate,
@@ -171,6 +193,31 @@ export class Recorder {
     this.state.addToStats(after);
 
     if (++this.ticksSinceSave >= SAVE_EVERY_S) this.persist();
+    this.onChange?.();
+  }
+
+  /**
+   * Append samples for time that did not pass (mock mode: Skip fills the step it skips). The
+   * state follows the last sample, and the clock of the ride moves ahead by their length.
+   */
+  inject(samples: Sample[]): void {
+    const last = samples.at(-1);
+    if (!this.ride || !last) return;
+    for (const s of samples) {
+      this.ride.samples.push(s);
+      this.state.addToStats({
+        power: s.power,
+        cadence: s.cadence,
+        heartRate: s.heartRate,
+        distance: s.distance,
+        gear: s.gear,
+        ratio: 0,
+        gradient: s.gradient,
+      });
+    }
+    this.state.distance = last.distance;
+    this.skewMs += samples.length * 1000;
+    this.persist();
     this.onChange?.();
   }
 

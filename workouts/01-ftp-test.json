@@ -1,15 +1,17 @@
 {
   "name": "FTP test 20 min",
-  "description": "10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. FTP estimate is 95 % of the 20 min average. Pace it evenly: start slightly below what feels possible and build. Warm-up power is based on a guessed FTP because no tested value exists yet.",
+  "category": "test",
+  "description": "10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. FTP estimate is 95 % of the 20 min average. Pace it evenly: start slightly below what feels possible and build. Your FTP (or a rough guess) sets only the warm-up.",
   "parameters": [
     {
-      "id": "ftp_guess",
-      "label": "Rough FTP guess (for warm-up only)",
+      "id": "ftp",
+      "label": "Your FTP (for the warm-up only; a guess is fine)",
       "unit": "W",
-      "default": 200,
-      "min": 80,
-      "max": 500,
-      "step": 5
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
     }
   ],
   "segments": [
@@ -17,7 +19,11 @@
       "type": "steady",
       "name": "Warm-up",
       "seconds": 600,
-      "watts": { "param": "ftp_guess", "factor": 0.55 }
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
     },
     {
       "type": "repeat",
@@ -27,13 +33,19 @@
           "type": "steady",
           "name": "Opener",
           "seconds": 60,
-          "watts": { "param": "ftp_guess", "factor": 0.95 }
+          "watts": {
+            "param": "ftp",
+            "factor": 0.95
+          }
         },
         {
           "type": "steady",
           "name": "Spin easy",
           "seconds": 60,
-          "watts": { "param": "ftp_guess", "factor": 0.5 }
+          "watts": {
+            "param": "ftp",
+            "factor": 0.5
+          }
         }
       ]
     },
@@ -41,14 +53,18 @@
       "type": "steady",
       "name": "Easy before test",
       "seconds": 300,
-      "watts": { "param": "ftp_guess", "factor": 0.5 }
+      "watts": {
+        "param": "ftp",
+        "factor": 0.5
+      }
     },
     {
       "type": "max",
       "name": "20 min test",
       "seconds": 1200,
       "gradient": 0,
-      "ftpEstimate": true
+      "ftpEstimate": true,
+      "note": "Even pacing. Hold back for the first 5 minutes, then build."
     },
     {
       "type": "free",

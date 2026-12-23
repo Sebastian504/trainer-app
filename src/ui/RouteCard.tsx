@@ -1,14 +1,27 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Controller } from '../controller';
-import { ascentRemaining, elevationAt, gradientAt, type Route } from '../route';
+import {
+  ascentRemaining,
+  elevationAt,
+  gradientAt,
+  headwindAt,
+  headwindLabel,
+  type Route,
+} from '../route';
+import { Gap } from './Ghost';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
+import { Milestones } from './Milestones';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
+import { useSize } from './useSize';
+import { WindMark } from './WindMark';
 
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
 const WIDE_ASPECT = 2.6;
+/** The climb view's last choice between the follow view and the whole route (FR-20.4) */
+const MAP_VIEW_KEY = 'trainer-app.map-view';
 
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
 const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
@@ -60,21 +73,6 @@ export function freeCorners(route: Route, w: number, h: number): [Corner, Corner
   return best;
 }
 
-function useSize() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, size] as const;
-}
-
 function Stat(props: { label: string; value: string }) {
   return (
     <div class="rstat">
@@ -100,6 +98,12 @@ export function RouteCard({
 }) {
   const r = c.route;
   const [boxRef, box] = useSize();
+  const [follow, setFollow] = useState(() => localStorage.getItem(MAP_VIEW_KEY) !== 'whole');
+  const tiles = c.settings.mapBackground;
+  const toggleMapView = () => {
+    localStorage.setItem(MAP_VIEW_KEY, follow ? 'whole' : 'follow');
+    setFollow(!follow);
+  };
   const side = useMemo(() => (r ? emptierSide(r) : 'left'), [r]);
   const corners = useMemo(() => (r ? freeCorners(r, box.w, box.h) : undefined), [r, box.w, box.h]);
   if (!r) return null;
@@ -108,8 +112,14 @@ export function RouteCard({
   const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
   const d = started ? Math.min(c.routePosition, r.length) : 0;
   const at = started ? d : undefined;
+  const ghost = c.ghostNow;
+  const left = c.ghostLeft;
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
+
+  // after the finish there is no wind
+  const wind = c.routeComplete ? undefined : r.wind;
+  const headwind = wind && headwindLabel(headwindAt(r, d));
 
   const stats = [
     { label: 'Ridden km', value: km(d) },
@@ -138,7 +148,12 @@ export function RouteCard({
         </button>
       </div>
       <div class="pwrap">
-        <RouteProfile route={r} at={at} />
+        <RouteProfile
+          route={r}
+          at={at}
+          gaps={started ? c.recorder.ride?.route?.gaps : undefined}
+          ghost={ghost?.position}
+        />
         <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
             <div class="glabel">Gradient %</div>
@@ -147,38 +162,57 @@ export function RouteCard({
             </div>
           </div>
           {climb && <DifficultyControl c={c} />}
+          {ghost && <Gap gap={ghost.gap} />}
+          {left && (
+            <div class="ghost-left" role="status">
+              Ghost left: {left.charAt(0).toLowerCase() + left.slice(1)}
+            </div>
+          )}
         </div>
       </div>
       {climb ? (
         <div class="mapbox" ref={boxRef}>
-          <RouteMap route={r} at={at} />
-          {corners && (
-            <>
-              <Block corner={corners[0]}>
-                <Stat {...(stats[0] as (typeof stats)[number])} />
-                <Stat {...(stats[1] as (typeof stats)[number])} />
-              </Block>
-              <Block corner={corners[1]}>
-                <Stat {...(stats[2] as (typeof stats)[number])} />
-                <Stat {...(stats[3] as (typeof stats)[number])} />
-              </Block>
-            </>
+          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} follow={follow} />
+          {wind && <WindMark wind={wind} />}
+          {tiles && (
+            <button type="button" class="map-view" onClick={toggleMapView}>
+              {follow ? 'Whole route' : 'Follow'}
+            </button>
           )}
+          {/* the milestones take the right side, so the other numbers go to a corner on the left.
+              In the follow view the route has no free corner; a narrow map keeps the bottom for
+              the attribution. */}
+          <Block
+            corner={
+              tiles && (follow || box.w < 620)
+                ? 'tl'
+                : (corners?.find((k) => k.endsWith('l')) ?? 'tl')
+            }
+          >
+            <Stat {...(stats[0] as (typeof stats)[number])} />
+            <Stat {...(stats[3] as (typeof stats)[number])} />
+            {headwind && <div class="headwind">{headwind}</div>}
+          </Block>
+          <Milestones c={c} />
         </div>
       ) : (
         <div class="rrow">
-          <RouteMap route={r} at={at} />
+          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} />
+          {wind && <WindMark wind={wind} />}
           <div class="rside">
             <DifficultyControl c={c} />
             <dl class="rnums">
-              {stats.map((s) => (
+              {/* what is left stands on the milestones beside the map */}
+              {[stats[0]!, stats[3]!].map((s) => (
                 <div key={s.label}>
                   <dt>{s.label}</dt>
                   <dd>{s.value}</dd>
                 </div>
               ))}
             </dl>
+            {headwind && <div class="headwind">{headwind}</div>}
           </div>
+          <Milestones c={c} />
         </div>
       )}
     </div>

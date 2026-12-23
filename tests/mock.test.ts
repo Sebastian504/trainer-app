@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockStrap, MockTrainer } from '../src/ble/mock';
 import { DEFAULT_GEAR_TABLE, encodeSimulation, simulationParams } from '../src/gearing';
 import { DEFAULT_SETTINGS } from '../src/types';
@@ -95,5 +95,29 @@ describe('MockTrainer sawtooth', () => {
     t.setTargetPower(200);
     expect(at(0.1)).toBe(200);
     vi.useRealTimers();
+  });
+});
+
+describe('MockTrainer parameters', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('holds a set power and swings it and the cadence, unless steady', async () => {
+    const t = new MockTrainer({
+      cadence: 80,
+      sawtooth: { periodS: 20, amplitude: 0.5, cadenceAmplitude: 0.1 },
+    });
+    await t.connect(0);
+    t.riderPower = 200;
+    vi.setSystemTime(0); // the bottom of the sawtooth
+    expect(t.tick()).toMatchObject({ powerW: 100, cadenceRpm: 72 });
+    vi.setSystemTime(15_000);
+    expect(t.tick()).toMatchObject({ powerW: 250, cadenceRpm: 84 });
+    t.steady = true;
+    expect(t.tick()?.cadenceRpm).toBe(80);
+    expect(t.tick()?.powerW).not.toBe(250);
+    t.steady = false;
+    t.cadence = 0;
+    expect(t.tick()?.powerW).toBe(0);
   });
 });

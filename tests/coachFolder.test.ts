@@ -122,6 +122,13 @@ beforeEach(() => {
 });
 
 describe('coach folder: inbox', () => {
+  it('writes the coach links skill next to it, and rewrites it only when it changed', async () => {
+    await folder.setup('# skill', '# links');
+    expect(await text(sub(root, 'coach-links'), 'SKILL.md')).toBe('# links');
+    await folder.writeSkill('# skill', '# links 2');
+    expect(await text(sub(root, 'coach-links'), 'SKILL.md')).toBe('# links 2');
+  });
+
   it('sets up the folders and SKILL.md', async () => {
     await folder.setup('# skill');
     expect(root.names()).toEqual(['SKILL.md', 'inbox', 'rides']);
@@ -247,17 +254,40 @@ describe('coach folder: rides and profile', () => {
     expect(await folder.writeMissing([ride(30, { status: 'running' })], DEFAULT_SETTINGS)).toBe(0);
   });
 
+  it('writes the app address to profile.json, for coach links', async () => {
+    await folder.writeProfile(
+      DEFAULT_SETTINGS,
+      { efforts: [] },
+      'https://example.org/trainer-app/',
+    );
+    expect(JSON.parse(await text(root, 'profile.json')).appUrl).toBe(
+      'https://example.org/trainer-app/',
+    );
+  });
+
   it('writes profile.json with the tested FTP', async () => {
     await folder.writeProfile(
       { ...DEFAULT_SETTINGS, riderMass: 78 },
-      { watts: 232, testedAt: '2026-12-12' },
+      { efforts: [], ftp: { value: 232, source: 'tested', date: '2026-12-12' } },
     );
     const p = JSON.parse(await text(root, 'profile.json'));
     expect(p).toMatchObject({
       format: 'trainer-app-profile',
       riderMassKg: 78,
-      ftp: { watts: 232, testedAt: '2026-12-12' },
+      ftp: { watts: 232, source: 'tested', date: '2026-12-12', testedAt: '2026-12-12' },
     });
+  });
+});
+
+describe('coach folder: logs', () => {
+  it('writes a session log into logs/ and keeps only the newest 20', async () => {
+    for (let i = 0; i < 22; i++) {
+      await folder.writeLog(`202612${String(i + 1).padStart(2, '0')}T100000.log`, `log ${i}`);
+    }
+    const names = sub(root, 'logs').names();
+    expect(names).toHaveLength(20);
+    expect(names).not.toContain('20261201T100000.log');
+    expect(await text(sub(root, 'logs'), '20261222T100000.log')).toBe('log 21');
   });
 });
 
@@ -274,7 +304,7 @@ describe('coach folder: library', () => {
     expect(ss.parameters[0]).toMatchObject({ id: 'ftp', default: 200, min: 100, max: 400 });
     expect(lib.workouts.some((w: { builtIn: boolean }) => w.builtIn)).toBe(true);
     expect(lib.routes).toEqual([
-      expect.objectContaining({ name: 'Test hill', builtIn: false, lengthKm: 1.3 }),
+      expect.objectContaining({ id: 'user:1', name: 'Test hill', builtIn: false, lengthKm: 1.3 }),
     ]);
     expect(await folder.writeLibrary(workouts, routes)).toBe(false);
     workouts.add(JSON.stringify({ ...WORKOUT, name: 'Other' }));
@@ -344,5 +374,54 @@ describe('ride summary', () => {
     const r = ride(2);
     delete r.samples[1]!.heartRate;
     expect(samplesCsv(r).split('\n')[2]).toMatch(/^1,[^,]+,200,90,,/);
+  });
+});
+
+describe('coach folder: workout library fields and the skill', () => {
+  it('lists id, type, control, and whether the workout needs the rider’s numbers', async () => {
+    const { workouts, routes } = libs();
+    await folder.writeLibrary(workouts, routes);
+    const lib = JSON.parse(await text(root, 'library.json'));
+    const sweet = lib.workouts.find((w: { id: string }) => w.id === 'builtin:sweet-spot-blocks');
+    expect(sweet).toMatchObject({
+      name: 'Sweet spot blocks',
+      type: 'tempo',
+      builtIn: true,
+      control: 'mixed',
+      needsRidersNumbers: true,
+    });
+    expect(sweet.parameters[0]).toMatchObject({ id: 'ftp', source: 'ftp', default: 150 });
+    const byFeel = lib.workouts.find((w: { id: string }) => w.id === 'builtin:endurance-by-feel');
+    expect(byFeel.needsRidersNumbers).toBe(false);
+    expect(lib.workouts).toHaveLength(17);
+  });
+
+  it('classifies an inbox file and shows its type, or Other', () => {
+    const w = (extra: object) =>
+      JSON.stringify({ name: 'x', segments: [{ type: 'free', seconds: 5 }], ...extra });
+    const a = classify('a.json', w({ category: 'sprint' }));
+    const b = classify('b.json', w({ category: 'nonsense' }));
+    expect(a.ok && a.value.detail).toMatch(/^Sprint:/);
+    expect(b.ok && b.value.detail).toMatch(/^Other:/);
+  });
+
+  it('writes profile.json with CP, W′, and the efforts, and rewrites SKILL.md only when it changed', async () => {
+    await folder.writeProfile(DEFAULT_SETTINGS, {
+      efforts: [
+        { id: 'a', seconds: 180, watts: 400, at: '2026-12-01T10:00:00Z', source: 'ride' },
+        { id: 'b', seconds: 720, watts: 300, at: '2026-12-03T10:00:00Z', source: 'entered' },
+      ],
+      cp: { value: 266, source: 'tested', date: '2026-12-03' },
+      wprime: { value: 25, source: 'tested', date: '2026-12-03' },
+    });
+    const p = JSON.parse(await text(root, 'profile.json'));
+    expect(p.criticalPower).toEqual({ watts: 266, source: 'tested', date: '2026-12-03' });
+    expect(p.wPrimeKj).toEqual({ kj: 25, source: 'tested', date: '2026-12-03' });
+    expect(p.cpEfforts).toHaveLength(2);
+    expect(p.cpEfforts[0]).toMatchObject({ minutes: 3, band: 'short', counts: true });
+    expect(p.cpSeries.estimate).toMatchObject({ complete: false });
+    await folder.setup('old skill');
+    await folder.writeSkill('new skill');
+    expect(await text(root, 'SKILL.md')).toBe('new skill');
   });
 });

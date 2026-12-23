@@ -1,0 +1,62 @@
+{
+  "name": "Endurance ride",
+  "category": "endurance",
+  "description": "A ramped warm-up, then one steady block at 65 % of FTP, then a cool-down. Set the length to the time you have.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "minutes",
+      "label": "Steady block",
+      "unit": "min",
+      "default": 60,
+      "min": 10,
+      "max": 240,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "ramp",
+      "name": "Warm-up ramp",
+      "seconds": 300,
+      "from": {
+        "param": "ftp",
+        "factor": 0.45
+      },
+      "to": {
+        "param": "ftp",
+        "factor": 0.65
+      },
+      "control": "erg"
+    },
+    {
+      "type": "steady",
+      "name": "Endurance",
+      "seconds": {
+        "param": "minutes",
+        "factor": 60
+      },
+      "watts": {
+        "param": "ftp",
+        "factor": 0.65
+      },
+      "note": "You can talk in full sentences."
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}

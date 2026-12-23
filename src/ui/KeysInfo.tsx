@@ -1,3 +1,5 @@
+import { backdrop } from './backdrop';
+
 const KEYS: { keys: string[]; action: string; note?: string }[] = [
   {
     keys: ['→', '←'],
@@ -11,16 +13,17 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
   },
   { keys: ['Space'], action: 'Start, pause or resume', note: 'or the button in the title bar' },
   {
-    keys: ['N'],
+    keys: ['Enter', 'Enter'],
     action: 'Skip ahead',
-    note: 'workout: next step. Route: jump to the next climb, above 1 % (nothing is recorded for the gap)',
+    note: 'press twice. Workout: next step. Route: jump to the next gradient change (nothing is recorded for the gap)',
   },
+  { keys: ['F'], action: 'Full screen on or off', note: 'Start switches it on by itself' },
 ];
 
 /** Key bindings, shown after the onboarding and from the ☰ menu */
-export function KeysInfo({ onClose }: { onClose: () => void }) {
+export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?: boolean }) {
   return (
-    <div class="overlay" role="dialog" aria-label="Controls">
+    <div class="overlay" role="dialog" aria-label="Controls" {...backdrop(onClose)}>
       <div class="panel keys-panel">
         <h2>Controls</h2>
         <p class="hint">
@@ -28,11 +31,11 @@ export function KeysInfo({ onClose }: { onClose: () => void }) {
           taking your hands off the bars.
         </p>
         <dl class="keys">
-          {KEYS.map((k) => (
+          {KEYS.filter((k) => !physical || k.keys[0] !== '→').map((k) => (
             <div key={k.action} class="keyrow">
               <dt>
-                {k.keys.map((key) => (
-                  <kbd key={key}>{key}</kbd>
+                {k.keys.map((key, i) => (
+                  <kbd key={i}>{key}</kbd>
                 ))}
               </dt>
               <dd>
@@ -42,6 +45,12 @@ export function KeysInfo({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </dl>
+        {physical && (
+          <p class="hint">
+            You shift on your bike. In an ERG step, <kbd>→</kbd> and <kbd>←</kbd> raise and lower
+            the target power.
+          </p>
+        )}
         <p class="hint">Find this again under ☰ → Controls.</p>
         <div class="row">
           <button class="primary" autofocus onClick={onClose}>

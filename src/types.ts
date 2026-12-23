@@ -1,6 +1,9 @@
+import type { FieldSize } from './fieldLayout';
+import { defaultFields, type FieldPref } from './fields';
 import type { GearPreset } from './gearing';
 import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
+import { DEFAULT_ZONES, type RideZones, type ZoneBounds } from './zones';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
@@ -31,12 +34,14 @@ export interface Sample {
   lon?: number;
 }
 
-export type GearingMode = 'A' | 'B';
+/** Virtual gears shifted by the app, or the bike's own gears (physical-gears PRD) */
+export type Gearing = 'virtual' | 'physical';
 
 export const HISTORY_WINDOWS_MIN = [1, 3, 5, 10] as const;
 export type HistoryWindowMin = (typeof HISTORY_WINDOWS_MIN)[number];
 
 export interface Settings {
+  gearing: Gearing;
   chainring: number;
   cog: number;
   riderMass: number;
@@ -45,14 +50,26 @@ export interface Settings {
   crr: number;
   trainerMass: number;
   gearPreset: GearPreset;
-  gearingMode: GearingMode;
   autoPause: boolean;
+  /** Race the fastest time of a route as a ghost (FR-25.6) */
+  ghost: boolean;
+  /** Map tiles behind a route (FR-20.6) */
+  mapBackground: boolean;
   fitSubSport: 'indoor_cycling' | 'virtual_activity';
   /** Window of the tile history graphs in minutes (FR-9.3) */
   historyWindowMin: HistoryWindowMin;
+  /** The ride fields, in the rider's order (FR-21.7) */
+  fields: FieldPref[];
+  fieldSize: FieldSize;
+  /** Leave out fields that have nothing to show (FR-21.13) */
+  hideEmptyFields: boolean;
+  /** Entered by the rider; without it there are no heart rate zones (FR-22.2) */
+  maxHr?: number;
+  zones: ZoneBounds;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  gearing: 'virtual',
   chainring: 34,
   cog: 14,
   riderMass: 75,
@@ -61,10 +78,15 @@ export const DEFAULT_SETTINGS: Settings = {
   crr: 0.004,
   trainerMass: 75,
   gearPreset: 'default',
-  gearingMode: 'A',
   autoPause: true,
+  ghost: true,
+  mapBackground: true,
   fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
+  fields: defaultFields(),
+  fieldSize: 'medium',
+  hideEmptyFields: true,
+  zones: DEFAULT_ZONES,
 };
 
 export interface TimerEvent {
@@ -79,6 +101,8 @@ export interface RideWorkout {
   values: ParamValues;
   /** Timer seconds at which the rider skipped a step */
   skips: number[];
+  /** `link`: a custom workout that came in a coach link and is not in the library (FR-16.6) */
+  origin?: 'link';
 }
 
 /** A route ridden, kept with the ride so it can be recovered and exported alone (FR-11.9) */
@@ -86,22 +110,74 @@ export interface RideRoute {
   file: RouteFile;
   /** Percent, in force now */
   difficulty: number;
+  /** The difficulty was below 100 % at some time in the ride, even if it was set back */
+  eased?: boolean;
   /**
    * Metres of the route skipped with the skip key. The route position is the ridden distance
    * plus this, so the recorded distance has no jump (FR-11).
    */
   skipped?: number;
+  /** The skipped stretches */
+  gaps?: RouteGap[];
+  /** Absent in rides from before route races */
+  race?: RaceProgress;
+}
+
+/** The race against the clock on a route ride (FR-25), kept with the ride so a reload keeps it */
+export interface RaceProgress {
+  /** Fingerprint of the route */
+  course: string;
+  /** Unix ms of the Start, where the race clock begins */
+  startedAt: number;
+  /** The race time, once the end of the route is crossed */
+  seconds?: number;
+  /** Route position in whole metres for every second of race time */
+  trace: number[];
+  /** Bluetooth names of the trainers used */
+  trainers: string[];
+  /** Power times time and time with power while moving, for the average */
+  joules: number;
+  powerS: number;
+  beats: number;
+  heartS: number;
+  /** Mock mode: a stretch was filled in instead of ridden */
+  skipped?: boolean;
+  /** A calibration ride set the gradient during it */
+  calibrated?: boolean;
+  /** The entry raced as the ghost: the fastest at Start */
+  ghost?: string;
+  /** The rider, bike, and road values at the finish */
+  setup?: { riderMass: number; bikeMass: number; cda: number; crr: number };
+  /** The rank at the finish, counting this ride */
+  rank?: number;
+}
+
+/** A stretch of a route jumped over with the skip key */
+export interface RouteGap {
+  /** Route metres */
+  from: number;
+  to: number;
+  /** Number of samples recorded before the skip: the altitude jumps between this and the one before */
+  at: number;
+  /** Altitude at `to` less altitude at `from`, metres. It does not count as climbed. */
+  rise: number;
 }
 
 /** Result of a max-effort step that asked for an FTP estimate (FR-10.13), kept with the ride */
 export interface RideFtpResult {
+  /** Absent in rides from before ramp and CP tests: an FTP effort */
+  kind?: 'ftp' | 'ramp' | 'cp';
   name: string;
   seconds: number;
   plannedSeconds: number;
   avg?: number;
   max?: number;
-  /** 95 % of the average; only when the step ran for its full length */
+  /** Ramp: the best average over 60 s */
+  best60?: number;
+  /** FTP effort: 95 % of the average, only for the full length. Ramp: 75 % of the best minute. */
   estimate?: number;
+  /** CP effort: the average power that was stored in the series */
+  cpWatts?: number;
 }
 
 export interface Ride {
@@ -115,4 +191,8 @@ export interface Ride {
   workout?: RideWorkout;
   route?: RideRoute;
   ftpResults?: RideFtpResult[];
+  /** The zones in force at Start (FR-22.9); rides from before have none */
+  zones?: RideZones;
+  /** Only set for physical gears; absent means virtual gears */
+  gearing?: 'physical';
 }

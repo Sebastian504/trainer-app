@@ -1,7 +1,7 @@
-import { Encoder, Profile } from '@garmin/fitsdk';
-import { Stat } from './state';
+import { FitEncoder } from './fitEncoder';
+import { CadenceStat, Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
-import type { Ride, Sample, Settings } from './types';
+import type { Ride, RouteGap, Sample, Settings } from './types';
 
 /** Written into device_info. FIT stores it as a number with two decimals. */
 export const SOFTWARE_VERSION = 0.1;
@@ -18,7 +18,7 @@ export interface Totals {
   maxSpeed?: number;
 }
 
-/** SDK profile names for the setting values */
+/** FIT profile names for the setting values */
 const SUB_SPORT = { indoor_cycling: 'indoorCycling', virtual_activity: 'virtualActivity' } as const;
 
 /** Closed timer intervals [start, stop] in unix ms. An unclosed last interval ends at the last sample. */
@@ -43,7 +43,7 @@ export function totals(ride: Ride): Totals {
   const start = intervals[0]?.[0] ?? ride.startedAt;
   const end = intervals.at(-1)?.[1] ?? start;
   const power = new Stat();
-  const cadence = new Stat();
+  const cadence = new CadenceStat();
   const heartRate = new Stat();
   let maxSpeed: number | undefined;
   for (const s of ride.samples) {
@@ -72,7 +72,7 @@ function lapTotals(ride: Ride, whole: Totals, a: number, b: number): Totals | un
   const last = slice.at(-1);
   if (!first || !last) return undefined;
   const power = new Stat();
-  const cadence = new Stat();
+  const cadence = new CadenceStat();
   const heartRate = new Stat();
   let maxSpeed: number | undefined;
   for (const s of slice) {
@@ -109,18 +109,26 @@ export function semicircles(deg: number | undefined): number | undefined {
   return deg === undefined ? undefined : Math.round((deg * 2 ** 31) / 180);
 }
 
-/** Total ascent and descent of the altitudes in a run of samples, metres */
-export function climbOf(samples: Sample[]): { ascent: number; descent: number } | undefined {
+/**
+ * Total ascent and descent of the altitudes in a run of samples, metres. The altitude jumped
+ * over in a skip is left out; `gaps` count samples from the start of the run.
+ */
+export function climbOf(
+  samples: readonly Sample[],
+  gaps: readonly RouteGap[] = [],
+): { ascent: number; descent: number } | undefined {
   let ascent = 0;
   let descent = 0;
   let prev: number | undefined;
   let any = false;
-  for (const s of samples) {
+  for (const [i, s] of samples.entries()) {
     if (s.altitude === undefined) continue;
     any = true;
     if (prev !== undefined) {
-      if (s.altitude > prev) ascent += s.altitude - prev;
-      else descent += prev - s.altitude;
+      const skipped = gaps.reduce((a, g) => a + (g.at === i ? g.rise : 0), 0);
+      const d = s.altitude - prev - skipped;
+      if (d > 0) ascent += d;
+      else descent -= d;
     }
     prev = s.altitude;
   }
@@ -158,31 +166,27 @@ function summaryFields(t: Totals) {
   });
 }
 
+/**
+ * A route ridden below 100 % difficulty at any time, or with a stretch skipped. Its file is marked
+ * as indoor cycling, whatever the setting, so that Strava keeps no position and matches no segment
+ * with a time the road did not ask for.
+ */
+export const savedAsIndoor = (ride: Ride): boolean =>
+  !!ride.route && (!!ride.route.eased || ride.route.difficulty < 100 || !!ride.route.skipped);
+
 /** Build the activity file in the order given by the PRD (events interleaved by time). */
 export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): Uint8Array {
   const t = totals(ride);
-  const encoder = new Encoder();
-  // The SDK's Mesg type is narrower than what the profile accepts at run time
-  const write = (num: number, mesg: object) => encoder.onMesg(num, mesg as never);
-  const mesgNum = (name: string): number => Profile.MesgNum[name]!;
-  const M = {
-    FILE_ID: mesgNum('FILE_ID'),
-    DEVICE_INFO: mesgNum('DEVICE_INFO'),
-    EVENT: mesgNum('EVENT'),
-    RECORD: mesgNum('RECORD'),
-    LAP: mesgNum('LAP'),
-    SESSION: mesgNum('SESSION'),
-    ACTIVITY: mesgNum('ACTIVITY'),
-  };
+  const encoder = new FitEncoder();
 
-  write(M.FILE_ID, {
+  encoder.write('fileId', {
     type: 'activity',
     manufacturer: 'development',
     product: 1,
     serialNumber: crypto.getRandomValues(new Uint32Array(1))[0],
     timeCreated: date(t.start),
   });
-  write(M.DEVICE_INFO, {
+  encoder.write('deviceInfo', {
     timestamp: date(t.start),
     deviceIndex: 'creator',
     manufacturer: 'development',
@@ -190,10 +194,11 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     softwareVersion: SOFTWARE_VERSION,
   });
 
-  const climb = ride.route ? climbOf(ride.samples) : undefined;
+  const climb = ride.route ? climbOf(ride.samples, ride.route.gaps) : undefined;
   const climbFields = climb
     ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
     : {};
+  const subSport = SUB_SPORT[savedAsIndoor(ride) ? 'indoor_cycling' : settings.fitSubSport];
   const lapMesg = (lt: Totals, index: number) => ({
     ...summaryFields(lt),
     timestamp: date(lt.end),
@@ -201,7 +206,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     event: 'lap',
     eventType: 'stop',
     sport: 'cycling',
-    subSport: SUB_SPORT[settings.fitSubSport],
+    subSport,
     ...climbFields,
   });
   // One lap per executed workout step, else one lap for the whole ride
@@ -223,7 +228,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     items.push({
       key: a * 10,
       write: () =>
-        write(M.EVENT, {
+        encoder.write('event', {
           timestamp: date(a),
           event: 'timer',
           eventType: 'start',
@@ -232,7 +237,7 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     items.push({
       key: b * 10 + 9,
       write: () =>
-        write(M.EVENT, {
+        encoder.write('event', {
           timestamp: date(b),
           event: 'timer',
           eventType: 'stopAll',
@@ -240,27 +245,27 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     });
   }
   for (const s of ride.samples) {
-    items.push({ key: s.t * 10 + 5, write: () => write(M.RECORD, recordMesg(s)) });
+    items.push({ key: s.t * 10 + 5, write: () => encoder.write('record', recordMesg(s)) });
   }
   laps.forEach((lt, i) => {
-    items.push({ key: lt.end * 10 + 7, write: () => write(M.LAP, lapMesg(lt, i)) });
+    items.push({ key: lt.end * 10 + 7, write: () => encoder.write('lap', lapMesg(lt, i)) });
   });
   items.sort((x, y) => x.key - y.key);
   items.forEach((i) => i.write());
 
-  write(M.SESSION, {
+  encoder.write('session', {
     ...summaryFields(t),
     timestamp: date(t.end),
     messageIndex: 0,
     event: 'session',
     eventType: 'stop',
     sport: 'cycling',
-    subSport: SUB_SPORT[settings.fitSubSport],
+    subSport,
     firstLapIndex: 0,
     numLaps: laps.length,
     ...climbFields,
   });
-  write(M.ACTIVITY, {
+  encoder.write('activity', {
     timestamp: date(t.end),
     totalTimerTime: t.timerSec,
     numSessions: 1,
@@ -280,9 +285,23 @@ function localTimestamp(ms: number): number {
   return Math.round((ms + offsetMs - FIT_EPOCH_MS) / 1000);
 }
 
-/** `YYYY-MM-DD-HHmm-indoor-ride.fit`, in the rider's local time. */
-export function fitFilename(ride: Ride): string {
-  const d = new Date(totals(ride).start);
+/** `YYYY-MM-DD-HHmm-<route or workout name>`, in the rider's local time; `ride` for a free ride. */
+export function fileBase(ride: Ride): string {
+  const d = new Date(ride.startedAt);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}-indoor-ride.fit`;
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const name = ride.route?.file.name ?? ride.workout?.resolved.name;
+  const slug = (name ?? 'ride')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `${stamp}-${slug || 'ride'}`;
+}
+
+/** The file base plus `.fit`, for example `2026-12-21-1000-col-de-la-madone.fit` */
+export function fitFilename(ride: Ride): string {
+  return `${fileBase(ride)}.fit`;
 }

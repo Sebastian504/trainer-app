@@ -1,51 +1,57 @@
 import { useMemo } from 'preact/hooks';
-import { coordsAt, type Route } from '../route';
+import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
+import type { RouteGap } from '../types';
+import { GhostShape } from './Ghost';
+import { TiledMap } from './TiledMap';
 
-/** Colour of a gradient band, in percent */
-export function bandColor(pct: number): string {
-  if (pct < 0) return '#60a5fa';
-  if (pct < 4) return '#4ade80';
-  if (pct < 8) return '#fbbf24';
-  if (pct < 12) return '#fb923c';
-  return '#f87171';
-}
+export { bandColor };
 
 const W = 300;
 const H = 100;
-const MAX_SEGMENTS = 150;
 
 /** Elevation profile of the whole route, filled by gradient band (FR-11.8). `at` is the distance in m. */
 export function RouteProfile({
   route,
   at,
+  gaps,
+  ghost,
   class: cls,
 }: {
   route: Route;
   at?: number;
+  /** Where the ghost is, m; its marker lies over the parent box, which the profile must fill */
+  ghost?: number;
+  /** Stretches skipped in this ride, greyed out */
+  gaps?: readonly RouteGap[] | undefined;
   class?: string;
 }) {
-  const paths = useMemo(() => {
+  const { paths, area, top } = useMemo(() => {
     const e = route.elevation;
     const lo = Math.min(...e);
     const hi = Math.max(...e);
     const span = Math.max(hi - lo, 20); // a flat route stays flat
-    const x = (i: number) => (i / (e.length - 1)) * W;
-    const y = (i: number) => H - 6 - (((e[i] as number) - lo) / span) * (H - 14);
-    const steps = e.length - 1;
-    const size = Math.max(1, Math.ceil(steps / MAX_SEGMENTS));
-    const out: { d: string; fill: string }[] = [];
-    for (let a = 0; a < steps; a += size) {
-      const b = Math.min(steps, a + size);
-      let d = `M${x(a).toFixed(1)},${H}`;
-      for (let i = a; i <= b; i++) d += `L${x(i).toFixed(1)},${y(i).toFixed(1)}`;
-      d += `L${x(b).toFixed(1)},${H}Z`;
-      const g = route.gradient.slice(a, b).reduce((s, v) => s + v, 0) / (b - a);
-      out.push({ d, fill: bandColor(g) });
-    }
-    return out;
+    const x = (m: number) => (m / route.length) * W;
+    const y = (m: number) => H - 6 - ((elevationAt(route, m) - lo) / span) * (H - 14);
+    /** The area under the profile between two distances */
+    const area = (from: number, to: number) => {
+      const at = [from];
+      for (let m = (Math.floor(from / route.step) + 1) * route.step; m < to; m += route.step) {
+        at.push(m);
+      }
+      at.push(to);
+      const top = at.map((m) => `L${x(m).toFixed(1)},${y(m).toFixed(1)}`).join('');
+      return `M${x(from).toFixed(1)},${H}${top}L${x(to).toFixed(1)},${H}Z`;
+    };
+    const paths = routeSections(route).map((s) => ({
+      d: area(s.from, s.to),
+      fill: bandColor(s.gradient),
+    }));
+    /** Height of the road, in percent from the top of the box */
+    const top = (m: number) => (y(m) / H) * 100;
+    return { paths, area, top };
   }, [route]);
   const px = at === undefined ? undefined : Math.min(1, Math.max(0, at / route.length)) * W;
-  return (
+  const svg = (
     <svg
       class={`route-profile ${cls ?? ''}`}
       viewBox={`0 0 ${W} ${H}`}
@@ -58,7 +64,10 @@ export function RouteProfile({
       ))}
       {px !== undefined && (
         <>
-          <rect x="0" y="0" width={px} height={H} fill="#0b0d10" opacity="0.6" />
+          <rect x="0" y="0" width={px} height={H} fill="var(--bg)" opacity="0.6" />
+          {gaps?.map((g) => (
+            <path key={g.from} class="skipped" d={area(g.from, g.to)} />
+          ))}
           <line
             x1={px}
             x2={px}
@@ -71,6 +80,23 @@ export function RouteProfile({
         </>
       )}
     </svg>
+  );
+  if (ghost === undefined) return svg;
+  const m = Math.min(Math.max(ghost, 0), route.length);
+  return (
+    <>
+      {svg}
+      <svg
+        class="ghost-mark"
+        viewBox="-12 -12 24 24"
+        style={{ left: `${(m / route.length) * 100}%`, top: `${top(m)}%` }}
+        aria-hidden="true"
+      >
+        <GhostShape />
+      </svg>
+      {/* the rider's line lies above the ghost */}
+      {px !== undefined && <div class="rider-line" style={{ left: `${(px / W) * 100}%` }} />}
+    </>
   );
 }
 
@@ -102,7 +128,17 @@ export function mapGeometry(route: Route) {
 }
 
 /** The route as a line from its coordinates, north up, no tiles (FR-11.8). */
-export function RouteMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
+function LineMap({
+  route,
+  at,
+  ghost,
+  class: cls,
+}: {
+  route: Route;
+  at?: number;
+  ghost?: number;
+  class?: string;
+}) {
   const geo = useMemo(() => mapGeometry(route), [route]);
   const line = (pts: { x: number; y: number }[]) =>
     pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -119,6 +155,11 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
     const upTo = Math.floor(d / route.step);
     const done = geo.pts.slice(0, upTo + 1).filter((_, i) => i % geo.every === 0);
     ridden = line([...done, dot]);
+  }
+  let haunt: { x: number; y: number } | undefined;
+  if (ghost !== undefined) {
+    const there = coordsAt(route, ghost);
+    haunt = geo.project(there.lat, there.lon);
   }
   return (
     <svg
@@ -146,7 +187,80 @@ export function RouteMap({ route, at, class: cls }: { route: Route; at?: number;
           vector-effect="non-scaling-stroke"
         />
       )}
-      {dot && <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="#0b0d10" stroke-width="1" />}
+      {haunt && (
+        <g transform={`translate(${haunt.x.toFixed(1)} ${haunt.y.toFixed(1)}) scale(0.4)`}>
+          <GhostShape />
+        </g>
+      )}
+      {dot && (
+        <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="var(--bg)" stroke-width="1" />
+      )}
+    </svg>
+  );
+}
+
+/** The route on a map (FR-20), or with `tiles` off only its line, fitted to the route */
+export function RouteMap(props: {
+  route: Route;
+  at?: number;
+  ghost?: number;
+  class?: string;
+  tiles: boolean;
+  /** Centred on the rider instead of showing the whole route; needs tiles */
+  follow?: boolean;
+}) {
+  const { tiles, follow, ...rest } = props;
+  if (!tiles) return <LineMap {...rest} />;
+  return <TiledMap {...rest} follow={follow} aspect={mapGeometry(props.route).aspect} />;
+}
+
+const THUMB_W = 60;
+const THUMB_H = 28;
+const thumbPaths = new WeakMap<
+  number[],
+  { scale: number; low: number; line: string; area: string }
+>();
+
+/**
+ * Elevation thumbnail of a route row (FR-15.9). Decorative; drawn once per route and scale, and
+ * reused. `scale` is the biggest relief in the list in metres and `low` the smallest. The route's
+ * height is its own shape drawn linearly. How much of the row it fills depends on its relief: the
+ * logarithm spreads the list from half the height (`low`) to all of it (`scale`).
+ */
+export function RouteThumb({
+  points,
+  scale,
+  low,
+}: {
+  points: number[];
+  scale: number;
+  low: number;
+}) {
+  if (points.length < 2) return <span class="thumb route-thumb" aria-hidden="true" />;
+  let paths = thumbPaths.get(points);
+  if (paths?.scale !== scale || paths.low !== low) {
+    const x = (i: number) => ((i / (points.length - 1)) * THUMB_W).toFixed(1);
+    const relief = Math.max(1, ...points);
+    const span = Math.log(scale) - Math.log(low);
+    const fill =
+      span > 0
+        ? Math.min(1, Math.max(0.5, 0.5 + (0.5 * (Math.log(relief) - Math.log(low))) / span))
+        : 1;
+    const y = (v: number) => (THUMB_H - 2 - (v / relief) * fill * (THUMB_H - 5)).toFixed(1);
+    const line = points.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
+    paths = { scale, low, line, area: `${line}L${THUMB_W},${THUMB_H}L0,${THUMB_H}Z` };
+    thumbPaths.set(points, paths);
+  }
+  return (
+    <svg
+      class="thumb route-thumb"
+      viewBox={`0 0 ${THUMB_W} ${THUMB_H}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={paths.area} class="rt-area" />
+      <path d={paths.line} class="rt-line" />
     </svg>
   );
 }

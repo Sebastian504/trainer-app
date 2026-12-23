@@ -1,0 +1,87 @@
+{
+  "name": "Climb repeats",
+  "category": "strength",
+  "description": "Warm-up, then climbs at a 6 % gradient with the target of 88 % of FTP shown, easy descent at 0 % between, cool-down. Shift to reach the target.",
+  "parameters": [
+    {
+      "id": "ftp",
+      "label": "Your FTP",
+      "unit": "W",
+      "default": 150,
+      "min": 40,
+      "max": 600,
+      "step": 5,
+      "source": "ftp"
+    },
+    {
+      "id": "repeats",
+      "label": "Climbs",
+      "default": 4,
+      "min": 2,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "id": "minutes",
+      "label": "Climb length",
+      "unit": "min",
+      "default": 8,
+      "min": 3,
+      "max": 20,
+      "step": 1
+    }
+  ],
+  "segments": [
+    {
+      "type": "steady",
+      "name": "Warm-up",
+      "seconds": 600,
+      "watts": {
+        "param": "ftp",
+        "factor": 0.55
+      },
+      "note": "Easy spinning, loosen the legs."
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "param": "repeats"
+      },
+      "segments": [
+        {
+          "type": "steady",
+          "name": "Climb",
+          "seconds": {
+            "param": "minutes",
+            "factor": 60
+          },
+          "watts": {
+            "param": "ftp",
+            "factor": 0.88
+          },
+          "control": "sim",
+          "gradient": 6,
+          "note": "Seated, steady. Shift to hold the target."
+        },
+        {
+          "type": "steady",
+          "name": "Descent",
+          "seconds": 180,
+          "watts": {
+            "param": "ftp",
+            "factor": 0.5
+          },
+          "control": "sim",
+          "gradient": 0
+        }
+      ]
+    },
+    {
+      "type": "free",
+      "name": "Cool-down",
+      "seconds": 300,
+      "gradient": 0,
+      "note": "Spin easily until your breathing is calm."
+    }
+  ]
+}
