@@ -166,10 +166,10 @@ describe('recovery', () => {
 });
 
 describe('IdbStore', () => {
-  it('round-trips and keeps only the last 10 rides', async () => {
+  it('round-trips and keeps only the last 30 rides', async () => {
     vi.useRealTimers();
     const store = new IdbStore();
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 32; i++) {
       await store.addToHistory({
         id: `r${i}`,
         startedAt: i,
@@ -179,8 +179,8 @@ describe('IdbStore', () => {
       });
     }
     const list = await store.listHistory();
-    expect(list).toHaveLength(10);
-    expect(list[0]!.id).toBe('r11');
+    expect(list).toHaveLength(30);
+    expect(list[0]!.id).toBe('r31');
     await store.saveInProgress({ ...list[0]!, status: 'running' });
     expect((await store.loadInProgress())!.status).toBe('running');
     await store.clearInProgress();

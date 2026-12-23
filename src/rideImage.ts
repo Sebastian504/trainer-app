@@ -156,13 +156,16 @@ const fit = (text: string, px: number, width: number) => {
   return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 };
 
-interface Layout {
-  parts: string[];
-  /** The graph box */
+/** Where a graph is drawn */
+export interface Box {
   gx: number;
   gy: number;
   gw: number;
   gh: number;
+}
+
+interface Layout extends Box {
+  parts: string[];
   /** Baseline of the line under the graph's axis row */
   noteY: number;
 }
@@ -210,22 +213,25 @@ function frame(ride: Ride, name: string, figs: Figure[]): Layout {
   return { parts, gx: MARGIN_X, gy, gw: innerW, gh: axisY - 44 - gy, noteY };
 }
 
-type Pt = Sample & { altitude: number };
+export type RoutePoint = Sample & { altitude: number };
 
-function routeProfile(ride: Ride, L: Layout): void {
-  const pts = ride.samples.filter(
-    (s): s is Sample & { altitude: number } => s.altitude !== undefined,
-  );
+export const routePoints = (ride: Ride): RoutePoint[] =>
+  ride.samples.filter((s): s is RoutePoint => s.altitude !== undefined);
+
+/** The elevation profile over distance, filled by gradient band. Needs two points. */
+export function routeBands(pts: readonly RoutePoint[], box: Box): string[] {
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const span = Math.max(hi - lo, 20); // a flat route stays flat
   const d0 = (pts[0] as Sample).distance;
   const dSpan = Math.max((pts.at(-1) as Sample).distance - d0, 1);
-  const x = (i: number) => L.gx + (((pts[i] as Sample).distance - d0) / dSpan) * L.gw;
-  const base = L.gy + L.gh;
-  const y = (i: number) => base - 8 - (((pts[i] as Pt).altitude - lo) / span) * (L.gh - 24);
+  const x = (i: number) => box.gx + (((pts[i] as Sample).distance - d0) / dSpan) * box.gw;
+  const base = box.gy + box.gh;
+  const y = (i: number) =>
+    base - 8 - (((pts[i] as RoutePoint).altitude - lo) / span) * (box.gh - 24);
   const steps = pts.length - 1;
   const size = Math.max(1, Math.ceil(steps / MAX_SEGMENTS));
+  const parts: string[] = [];
   for (let a = 0; a < steps; a += size) {
     const b = Math.min(steps, a + size);
     let g = 0;
@@ -234,8 +240,18 @@ function routeProfile(ride: Ride, L: Layout): void {
     let d = `M${n1(x(a))},${n1(base)}`;
     for (let i = a; i <= b; i++) d += `L${n1(x(i))},${n1(y(i))}`;
     d += `L${n1(x(b))},${n1(base)}Z`;
-    L.parts.push(`<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="1"/>`);
+    parts.push(`<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="1"/>`);
   }
+  return parts;
+}
+
+function routeProfile(ride: Ride, L: Layout): void {
+  const pts = routePoints(ride);
+  L.parts.push(...routeBands(pts, L));
+  const lo = Math.min(...pts.map((p) => p.altitude));
+  const hi = Math.max(...pts.map((p) => p.altitude));
+  const d0 = (pts[0] as Sample).distance;
+  const dSpan = Math.max((pts.at(-1) as Sample).distance - d0, 1);
   const axisY = L.gy + L.gh + 44;
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
   L.parts.push(text(L.gx, axisY, 30, DIM, km(d0), 'start'));
@@ -246,7 +262,11 @@ function routeProfile(ride: Ride, L: Layout): void {
 }
 
 /** Steps the ride never got to: it stopped before they began (FR-18.4) */
-function unreachedSteps(ride: Ride, steps: readonly Step[], timerSeconds: number): Set<number> {
+export function unreachedSteps(
+  ride: Ride,
+  steps: readonly Step[],
+  timerSeconds: number,
+): Set<number> {
   const reached = new Set(
     lapsFor(steps, timerSeconds, ride.workout?.skips ?? [])
       .map((l) => l.step)
@@ -255,15 +275,22 @@ function unreachedSteps(ride: Ride, steps: readonly Step[], timerSeconds: number
   return new Set(steps.filter((s) => !reached.has(s.index)).map((s) => s.index));
 }
 
-function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
-  const steps = expandWorkout((ride.workout as NonNullable<Ride['workout']>).resolved);
+/** The top of the workout graph, watts */
+export const workoutTop = (steps: readonly Step[]): number =>
+  Math.max(100, ...steps.map((s) => peakWatts(s) ?? 0)) * 1.1;
+
+/** The planned steps as bars, the ones never reached dimmed; `top` is the watts at full height */
+export function workoutBars(
+  steps: readonly Step[],
+  unreached: ReadonlySet<number>,
+  top: number,
+  box: Box,
+): string[] {
   const total = totalSeconds(steps) || 1;
-  const top = Math.max(100, ...steps.map((s) => peakWatts(s) ?? 0)) * 1.1;
-  const unreached = unreachedSteps(ride, steps, timerSeconds);
-  const base = L.gy + L.gh;
-  const x = (s: number) => L.gx + (s / total) * L.gw;
-  const y = (w: number) => base - (w / top) * L.gh;
-  for (const s of steps) {
+  const base = box.gy + box.gh;
+  const x = (s: number) => box.gx + (s / total) * box.gw;
+  const y = (w: number) => base - (w / top) * box.gh;
+  return steps.map((s) => {
     const fill =
       s.kind === 'max' ? ERR : s.watts === undefined ? DIM : s.control === 'sim' ? SIM : ERG;
     const opacity = unreached.has(s.index)
@@ -279,11 +306,21 @@ function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
     } else {
       // a max effort has no target but is the hardest part: full height, in red
       const h =
-        s.kind === 'max' ? L.gh : s.watts === undefined ? L.gh * 0.18 : (s.watts / top) * L.gh;
+        s.kind === 'max'
+          ? box.gh
+          : s.watts === undefined
+            ? box.gh * 0.18
+            : (s.watts / top) * box.gh;
       shape = `<rect x="${n1(x0)}" y="${n1(base - h)}" width="${n1(x1 - x0)}" height="${n1(h)}"`;
     }
-    L.parts.push(`${shape} fill="${fill}" opacity="${opacity}" data-step="${s.index}"/>`);
-  }
+    return `${shape} fill="${fill}" opacity="${opacity}" data-step="${s.index}"/>`;
+  });
+}
+
+function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
+  const steps = expandWorkout((ride.workout as NonNullable<Ride['workout']>).resolved);
+  const unreached = unreachedSteps(ride, steps, timerSeconds);
+  L.parts.push(...workoutBars(steps, unreached, workoutTop(steps), L));
 }
 
 /**

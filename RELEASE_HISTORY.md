@@ -2,6 +2,12 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.19: Ride history
+
+- **The history shows each ride as a card**, across the whole window, with its main figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride.
+- **30 rides are kept** instead of 10. The app also asks the browser not to discard its data.
+- **Delete a ride:** open its card and press **Delete ride**.
+
 ## 0.18: Trainer profiles
 
 - **Each trainer has its own profile**, remembered by its name and used as soon as it connects. Your old trainer mass setting goes to the first trainer you connect.

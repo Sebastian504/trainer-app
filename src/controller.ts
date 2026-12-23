@@ -1276,6 +1276,11 @@ export class Controller {
     return this.opts.store.listHistory();
   }
 
+  /** From the history only: the coach folder, race times, and the profile stay (FR-27.5) */
+  deleteRide(id: string): Promise<void> {
+    return this.opts.store.deleteFromHistory(id);
+  }
+
   resumeRecovered(): void {
     if (!this.recovered) return;
     const rw = this.recovered.workout;

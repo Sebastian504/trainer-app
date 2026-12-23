@@ -19,7 +19,13 @@ import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
 
 /** After Stop, and from the history: the .fit file and, for a route or workout ride, the card (FR-18.8) */
-export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () => void }) {
+export function PostRideDialog(props: {
+  c: Controller;
+  ride: Ride;
+  onClose: () => void;
+  /** Only from the history: asks to delete this ride (FR-27.5) */
+  onDelete?: () => void;
+}) {
   const { c, ride } = props;
   const [png, setPng] = useState<{ blob: Blob; url: string } | undefined>();
   const [failed, setFailed] = useState(false);
@@ -179,6 +185,11 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
           </div>
         )}
         <div class="row">
+          {props.onDelete && (
+            <button class="danger delete-ride" onClick={props.onDelete}>
+              Delete ride
+            </button>
+          )}
           <button onClick={props.onClose}>Close</button>
         </div>
       </div>

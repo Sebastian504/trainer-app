@@ -64,7 +64,7 @@ The coach writes only into `inbox/`. The app never edits or deletes what the coa
 
 The rider opens ☰ → Coach folder and picks a folder. The browser refuses the home folder itself, Downloads, and system folders, so the dialog tells the rider to pick an empty folder of their own. The app stores the folder handle in IndexedDB. After a browser restart the permission lapses: the app shows "the browser needs your OK again" and asks for it on the next click (the Start button, or the Coach folder dialog). The rider can forget the folder.
 
-When a folder is chosen, the app creates `inbox/`, `done/`, `rejected/`, and `rides/`, writes `SKILL.md`, writes the rides it still has in its history (the last 10, oldest first, skipping any already present), writes `profile.json` and `library.json`, and looks in `inbox/`.
+When a folder is chosen, the app creates `inbox/`, `done/`, `rejected/`, and `rides/`, writes `SKILL.md`, writes the rides it still has in its history (the last 30, see [FR-27](FR-27%20Ride%20history%20PRD.md); oldest first, skipping any already present), writes `profile.json` and `library.json`, and looks in `inbox/`.
 
 If access is lost later (the folder was moved or the permission withdrawn), the app says so once, goes back to "needs permission", and carries on. Nothing about a ride depends on the folder.
 

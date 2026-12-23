@@ -95,7 +95,7 @@ The ghost replays the fastest entry of the course as it was at Start: where that
 
 ## Storage
 
-Entries are kept in IndexedDB, in a store of their own, separate from the ride history (which keeps 10 rides). An entry holds the course, the date, the values of the table (including the trainer), the model version, and a trace: the route position in whole metres for every second of race time (about 20 KB per hour). The 10 best entries per course are kept.
+Entries are kept in IndexedDB, in a store of their own, separate from the ride history (which keeps 30 rides, see [FR-27](FR-27%20Ride%20history%20PRD.md)). An entry holds the course, the date, the values of the table (including the trainer), the model version, and a trace: the route position in whole metres for every second of race time (about 20 KB per hour). The 10 best entries per course are kept.
 
 The times are on this device only. Clearing the browser's data removes them. Rides in mock mode (`?mock`) have their own tables.
 
