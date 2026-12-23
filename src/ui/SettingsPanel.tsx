@@ -40,7 +40,7 @@ const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
 const SECTIONS = {
   physical: ['chainring', 'cog'],
   virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr', 'trainerMass'],
-  app: ['autoPause', 'mapBackground', 'historyWindowMin', 'fitSubSport'],
+  app: ['autoPause', 'ghost', 'mapBackground', 'historyWindowMin', 'fitSubSport'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
 /** e.g. `50/34 · 11-34 (1.00 – 4.55)` */
@@ -196,6 +196,16 @@ export function SettingsPanel(props: {
                   />
                   Auto-pause
                 </label>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={s.ghost}
+                    onChange={(e) => setS({ ...s, ghost: e.currentTarget.checked })}
+                  />
+                  Ghost
+                </label>
+                <p class="hint">On a route, race your fastest time. The gap to it goes with it.</p>
                 <label class="check">
                   <input
                     type="checkbox"

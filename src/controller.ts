@@ -12,6 +12,20 @@ import { Calibration } from './calibration';
 import { buildDiagnostics, type DiagnosticsSnapshot } from './diagnostics';
 import { HistoryBuffer } from './history';
 import { MassCheck, massWayOff, WINDOW_S } from './massCheck';
+import {
+  advanceRace,
+  courseOf,
+  entryOf,
+  ghostGap,
+  ghostPosition,
+  newRace,
+  sinceStart,
+  rankEntries,
+  rankOf,
+  ruledOut,
+  type RaceEntry,
+} from './race';
+import { MemoryRaceStore, type RaceStore } from './raceStore';
 import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState, Stat } from './state';
@@ -75,6 +89,8 @@ export interface ControllerOptions {
   library?: Pick<WorkoutLibrary, 'markRidden'>;
   /** Remembers when a route was last ridden (FR-15.10) */
   routes?: Pick<RouteLibrary, 'markRidden'>;
+  /** The times of the courses (FR-25.4) */
+  races?: RaceStore;
   /** Mock mode: Skip records the data the skipped step or stretch would have produced */
   fillSkips?: boolean;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
@@ -188,6 +204,18 @@ export class Controller {
   routeComplete = false;
   /** Shows the "route complete" message */
   routeMessage = false;
+  /** The times of the courses (FR-25) */
+  readonly races: RaceStore;
+  /** Grows with every change of the times, so that tables read them again */
+  racesRev = 0;
+  /** The fastest time of the course as it was at Start */
+  private ghost?: RaceEntry;
+  /**
+   * The time since Start at the last second, which the ghost and the gap are shown for. The ghost
+   * rides on after the rider's finish.
+   */
+  private raceSeconds = 0;
+  private raceSaving: Promise<void> = Promise.resolve();
   ftpResult?: FtpResult;
   /** An FTP the last ride suggests, waiting for the rider's answer (FR-13.11) */
   ftpOffer?: number;
@@ -233,6 +261,7 @@ export class Controller {
     this.profile = opts.profile ?? new ProfileStore(memoryStorage());
     this.profile.subscribe(() => this.emit());
     this.state = new RideState(this.settings);
+    this.races = opts.races ?? new MemoryRaceStore();
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
     this.recorder.getZones = () => this.currentZones;
@@ -241,6 +270,7 @@ export class Controller {
       const d = this.routePosition;
       return r && { altitude: elevationAt(r, d), ...coordsAt(r, d) };
     };
+    this.recorder.onSecond = (now, step) => this.followRace(now, step);
     this.recorder.onChange = () => {
       this.syncRoute();
       this.syncWorkout();
@@ -467,6 +497,7 @@ export class Controller {
     if (to === undefined) return;
     if (this.opts.fillSkips && this.recorder.ride?.samples.length) {
       const ride = this.recorder.ride;
+      if (rr.race) rr.race.skipped = true;
       const last = ride.samples.at(-1) as Sample;
       const v = Math.max(last.speed ?? 0, 3);
       const n = Math.ceil((to - here) / v);
@@ -518,6 +549,107 @@ export class Controller {
       this.state.gradient = g;
       this.requestSend();
     }
+  }
+
+  // ---- route races (FR-25) ----
+
+  /** The clock, the trace, and the finish, once a second */
+  private followRace(now: number, step?: { from: number; seconds: number }): void {
+    const ride = this.recorder.ride;
+    const r = this.route;
+    const rr = ride?.route;
+    const race = rr?.race;
+    if (!ride || !r || !race) return;
+    const name = this.status.trainer === 'connected' ? this.trainer?.deviceName : undefined;
+    if (name && race.seconds === undefined && !race.trainers.includes(name)) {
+      race.trainers.push(name);
+    }
+    if (this.calibration?.running && race.seconds === undefined) race.calibrated = true;
+    let finished = false;
+    if (step) {
+      const live = this.state.snapshot();
+      const skipped = rr.skipped ?? 0;
+      finished = advanceRace(race, {
+        now,
+        from: step.from + skipped,
+        to: this.routePosition,
+        seconds: step.seconds,
+        length: r.length,
+        power: live.power,
+        heartRate: live.heartRate,
+      });
+    }
+    this.raceSeconds = sinceStart(race, now);
+    if (!finished) return;
+    const { riderMass, bikeMass, cda, crr } = this.settings;
+    race.setup = { riderMass, bikeMass, cda, crr };
+    if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
+  }
+
+  /** Put a finished time in the table. A failure is reported and never disturbs the ride. */
+  private saveTime(ride: Ride, entry: RaceEntry): void {
+    // the finish is kept at once, so that a reload cannot ride it again
+    queueMicrotask(() => this.recorder.save());
+    this.raceSaving = (async () => {
+      try {
+        const rank = rankOf(await this.races.list(entry.course), entry);
+        await this.races.add(entry);
+        if (ride.route?.race) ride.route.race.rank = rank;
+        if (this.recorder.ride === ride && this.recorder.status !== 'stopped') this.recorder.save();
+      } catch (e) {
+        this.setError('other', `The route time could not be saved: ${message(e)}`);
+      }
+      this.racesRev++;
+      this.emit();
+    })();
+  }
+
+  /** Read the ghost of the ride that is on: at Start the fastest time, after a reload the same one */
+  private async loadGhost(ride: Ride): Promise<void> {
+    const race = ride.route?.race;
+    if (!race) return;
+    const resumed = race.ghost;
+    try {
+      const { ranked } = rankEntries(await this.races.list(race.course));
+      if (this.recorder.ride !== ride) return;
+      this.ghost = resumed
+        ? ranked.find((e) => e.id === resumed)
+        : // never the ride's own time, and not one added after its start
+          ranked.find((e) => e.date < ride.startedAt);
+      if (this.ghost) race.ghost = this.ghost.id;
+      this.emit();
+    } catch (e) {
+      this.log(`ghost could not be loaded: ${message(e)}`);
+    }
+  }
+
+  /** Why the ghost of this ride left, when it did */
+  get ghostLeft(): string | undefined {
+    const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
+    return this.settings.ghost && this.ghost && rr ? ruledOut(rr) : undefined;
+  }
+
+  /** The ghost of the ride that is on: where it is, and the gap to it */
+  get ghostNow(): { position: number; gap: number } | undefined {
+    const r = this.route;
+    const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
+    const ghost = this.ghost;
+    if (!r || !rr?.race || !ghost || !this.settings.ghost || ruledOut(rr)) return undefined;
+    const t = this.raceSeconds;
+    return {
+      position: ghostPosition(ghost, t, r.length),
+      gap: ghostGap(ghost, rr.race.seconds ?? t, Math.min(this.routePosition, r.length), r.length),
+    };
+  }
+
+  async deleteTime(id: string): Promise<void> {
+    try {
+      await this.races.delete(id);
+    } catch (e) {
+      this.setError('other', `The time could not be deleted: ${message(e)}`);
+    }
+    this.racesRev++;
+    this.emit();
   }
 
   // ---- structured workouts (FR-10) ----
@@ -890,6 +1022,7 @@ export class Controller {
       this.workoutComplete = false;
       this.ftpOffer = undefined;
       this.postRide = undefined;
+      const now = Date.now();
       const w = this.workout;
       if (w?.id) this.opts.library?.markRidden(w.id);
       if (this.route && this.routeId) this.opts.routes?.markRidden(this.routeId);
@@ -906,9 +1039,13 @@ export class Controller {
         file: toRouteFile(this.route),
         difficulty: this.difficulty,
         ...(this.difficulty < 100 ? { eased: true } : {}),
+        race: newRace(courseOf(this.route), now),
       };
+      this.ghost = undefined;
+      this.raceSeconds = 0;
       if (rideRoute) this.state.startModel(() => this.headwind);
-      r.start(Date.now(), rideWorkout, rideRoute);
+      r.start(now, rideWorkout, rideRoute);
+      if (r.ride) void this.loadGhost(r.ride);
       keepScreenOn(true);
       this.requestSend();
     }
@@ -917,6 +1054,7 @@ export class Controller {
 
   /** Caller has already asked for confirmation. */
   async stop(): Promise<Ride | undefined> {
+    await this.raceSaving; // the rank goes into the ride that is saved now
     const ride = await this.recorder.stop();
     this.state.endModel();
     keepScreenOn(false);
@@ -990,11 +1128,15 @@ export class Controller {
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
         this.state.startModel(() => this.headwind);
+        this.ghost = undefined;
+        const race = rr.race;
+        this.raceSeconds = race ? sinceStart(race, Date.now()) : 0;
       } else {
         this.setError('other', `Route of the ride could not be restored: ${parsed.error}`);
       }
     }
     this.recorder.resumeRecovered(this.recovered);
+    void this.loadGhost(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());
     this.recovered = undefined;
     keepScreenOn(true);

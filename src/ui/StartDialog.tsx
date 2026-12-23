@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { bandColor } from '../route';
 import { backdrop } from './backdrop';
 
@@ -71,7 +72,7 @@ function RouteArt() {
 /** What kind of ride to start: the first step of Start (free ride, workout or route) */
 export function StartDialog(props: {
   /** The route chosen for the next ride and its estimate, as "≈ 1 h 12 min at 225 W" (FR-15.11) */
-  route?: { name: string; wind?: string; estimate?: string };
+  route?: { name: string; wind?: string; estimate?: string; best?: ComponentChildren };
   /** Set when no trainer is connected: offers to connect one */
   onConnect?: () => void;
   onFree: () => void;
@@ -109,6 +110,7 @@ export function StartDialog(props: {
                 Chosen: {props.route.name}
                 {props.route.wind && ` · ${props.route.wind}`}
                 {props.route.estimate && ` · ${props.route.estimate}`}
+                {props.route.best}
               </span>
             )}
           </button>

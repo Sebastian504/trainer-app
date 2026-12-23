@@ -63,4 +63,4 @@ Values stay, decoration goes first. Up to 640 px of height or 500 px of width, m
 
 ## Words
 
-Sentence case, plain verbs, serial (Oxford) commas. A button says what happens (“Start ride”), and keeps that name everywhere.
+Sentence case, plain verbs, serial (Oxford) commas. A button says what happens (“Load ride”), and keeps that name everywhere.

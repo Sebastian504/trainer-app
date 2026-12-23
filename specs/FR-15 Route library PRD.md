@@ -120,7 +120,7 @@ Sort order, stored for the session: **Name** (default, A to Z, case-insensitive)
 
 ### Rows
 
-A row has the thumbnail, the name (with "yours" for an imported route), then "21 km · +1 600 m · 7.6 % · ≈ 1 h 40 min" and a favorite star. Tapping the row expands it. Only one row is expanded at a time. The expanded row has the profile and the map (today's preview), the estimate with its numbers, and the actions **Start ride**, **Export**, and, for a route of the rider's own, **Delete**. Targets are at least 44 px. Start ride is the main action and starts the ride at once (FR-11.4).
+A row has the thumbnail, the name (with "yours" for an imported route), then "21 km · +1 600 m · 7.6 % · ≈ 1 h 40 min" and a favorite star. Tapping the row expands it. Only one row is expanded at a time. The expanded row has the profile and the map (today's preview), the table of the rider's times (see the [route races PRD](FR-25%20Route%20races%20PRD.md)), the estimate with its numbers, and the actions **Load ride**, **Export**, and, for a route of the rider's own, **Delete**. Targets are at least 44 px. Load ride is the main action: it chooses the route, and the ride begins with **Start** (FR-25).
 
 ## Functional requirements
 

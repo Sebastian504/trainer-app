@@ -51,6 +51,8 @@ export interface Settings {
   trainerMass: number;
   gearPreset: GearPreset;
   autoPause: boolean;
+  /** Race the fastest time of a route as a ghost (FR-25.6) */
+  ghost: boolean;
   /** Map tiles behind a route (FR-20.6) */
   mapBackground: boolean;
   fitSubSport: 'indoor_cycling' | 'virtual_activity';
@@ -77,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trainerMass: 75,
   gearPreset: 'default',
   autoPause: true,
+  ghost: true,
   mapBackground: true,
   fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
@@ -116,6 +119,37 @@ export interface RideRoute {
   skipped?: number;
   /** The skipped stretches */
   gaps?: RouteGap[];
+  /** Absent in rides from before route races */
+  race?: RaceProgress;
+}
+
+/** The race against the clock on a route ride (FR-25), kept with the ride so a reload keeps it */
+export interface RaceProgress {
+  /** Fingerprint of the route */
+  course: string;
+  /** Unix ms of the Start, where the race clock begins */
+  startedAt: number;
+  /** The race time, once the end of the route is crossed */
+  seconds?: number;
+  /** Route position in whole metres for every second of race time */
+  trace: number[];
+  /** Bluetooth names of the trainers used */
+  trainers: string[];
+  /** Power times time and time with power while moving, for the average */
+  joules: number;
+  powerS: number;
+  beats: number;
+  heartS: number;
+  /** Mock mode: a stretch was filled in instead of ridden */
+  skipped?: boolean;
+  /** A calibration ride set the gradient during it */
+  calibrated?: boolean;
+  /** The entry raced as the ghost: the fastest at Start */
+  ghost?: string;
+  /** The rider, bike, and road values at the finish */
+  setup?: { riderMass: number; bikeMass: number; cda: number; crr: number };
+  /** The rank at the finish, counting this ride */
+  rank?: number;
 }
 
 /** A stretch of a route jumped over with the skip key */

@@ -2,8 +2,9 @@ import { boundaries, timeInZone, type RideZones } from './zones';
 import { climbOf, fileBase, totals } from './fit';
 
 export { fileBase };
+import { whyNotCounted } from './race';
 import { CadenceStat, Stat } from './state';
-import type { Ride, RideFtpResult, Sample, Settings } from './types';
+import type { Ride, RideFtpResult, RideRoute, Sample, Settings } from './types';
 import { expandWorkout, lapsFor } from './workout';
 
 export const RIDE_FORMAT = 'trainer-app-ride';
@@ -56,6 +57,15 @@ export interface SummaryOptions {
   csvFile?: string;
   /** Tested FTP in watts, to derive intensity factor and TSS */
   ftp?: number;
+}
+
+/** The race time and rank, or why the ride did not count (FR-25.7) */
+function raceSummary(rr: RideRoute) {
+  // a ride from before route races has neither
+  if (!rr.race) return {};
+  const why = whyNotCounted(rr);
+  if (why) return { race: { counted: false, reason: why } };
+  return { race: { counted: true, timeSeconds: rr.race.seconds, rank: rr.race.rank } };
 }
 
 /** The time in each zone and what it was computed with (FR-22.10) */
@@ -147,6 +157,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
       skippedM: Math.round(ride.route.skipped ?? 0),
       ascentRiddenM: Math.round(gain),
       endAltitudeM: r1(ride.samples.at(-1)?.altitude),
+      ...raceSummary(ride.route),
     };
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fitView, followView, project, TILE_SOURCE, tilesIn, type Tile } from '../mapTiles';
 import { coordsAt, type Route } from '../route';
+import { GhostShape } from './Ghost';
 import { useGlide } from './useGlide';
 import { useSize } from './useSize';
 
@@ -62,12 +63,15 @@ export const onMap = (t: Tile, w: number, h: number) =>
 export function TiledMap({
   route,
   at,
+  ghost,
   follow = false,
   class: cls,
   aspect,
 }: {
   route: Route;
   at?: number;
+  /** Where the ghost is, m; it glides like the rider */
+  ghost?: number;
   follow?: boolean;
   class?: string;
   aspect: number;
@@ -77,6 +81,7 @@ export function TiledMap({
   const glided = useGlide(Math.min(Math.max(at ?? 0, 0), route.length), follow);
   const d = at === undefined ? undefined : glided;
   const here = coordsAt(route, d ?? 0);
+  const haunting = useGlide(Math.min(Math.max(ghost ?? 0, 0), route.length), follow);
   const pad = Math.max(8, Math.min(w, h) * 0.05);
   // the attribution stays clear of the route; on a narrow map it takes two lines
   const inset = { top: pad, left: pad, right: pad, bottom: pad + (w < 360 ? 24 : 12) };
@@ -111,6 +116,7 @@ export function TiledMap({
   const dx = w / 2 + (origin.x - view.cx) * view.scale;
   const dy = h / 2 + (origin.y - view.cy) * view.scale;
   const [dotX, dotY] = dot?.split(',') ?? [];
+  const there = ghost === undefined ? undefined : coordsAt(route, haunting);
 
   return (
     <div ref={ref} class={`route-map tiled ${cls ?? ''}`} style={{ '--aspect': String(aspect) }}>
@@ -131,6 +137,11 @@ export function TiledMap({
                 <polyline class="ml-ridden" points={done} />
                 <polyline class="ml-ridden" points={tip} />
               </>
+            )}
+            {there && (
+              <g transform={`translate(${px(there.lat, there.lon)})`}>
+                <GhostShape />
+              </g>
             )}
             {dot && <circle class="ml-dot" cx={dotX} cy={dotY} r="6" />}
           </g>

@@ -3088,3 +3088,235 @@ select.chip:disabled {
 .max-hr {
   align-items: center;
 }
+
+/* Route races (FR-25) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.best-time {
+  display: block;
+}
+.race-times {
+  container-type: inline-size;
+  flex: 0 0 auto;
+}
+.race-times h4 {
+  margin: 10px 0 0;
+}
+.race-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.race-table th {
+  color: var(--dim);
+  font-weight: 500;
+}
+.race-table th,
+.race-table td {
+  text-align: left;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.race-table td {
+  height: 44px;
+}
+.race-table tr.new td {
+  background: #4ade8026;
+}
+.race-table tbody.outside {
+  border-top: 3px double var(--frame);
+}
+.race-table .time,
+.race-table .del {
+  min-width: 44px;
+  min-height: 44px;
+}
+.race-table .time {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: 700;
+  text-align: left;
+}
+.differs {
+  color: var(--warn);
+}
+.race-table dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 6px 0;
+}
+.race-table dt {
+  color: var(--dim);
+}
+.race-table dd {
+  margin: 0;
+}
+.race-table tr.details,
+.race-table .narrow-only {
+  display: none;
+}
+@container (max-width: 640px) {
+  .race-table .more {
+    display: none;
+  }
+  .race-table tr.details {
+    display: table-row;
+  }
+  .race-table .narrow-only {
+    display: inline;
+  }
+}
+.race-result {
+  margin: 0;
+}
+.race-result p {
+  margin: 0 0 6px;
+}
+/* in the route-complete bar it has its own dark box, and does not push the ride away */
+.banner .race-result {
+  flex: 1 0 100%;
+  max-height: min(30vh, 280px);
+  overflow: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+}
+.banner .race-result .race-table button {
+  background: none;
+  color: var(--fg);
+  border: 0;
+}
+
+.ghost-shape {
+  animation: ghost-float 2.4s ease-in-out infinite;
+}
+.gh-body {
+  fill: #eef5f099;
+  stroke: #0c1512;
+  stroke-width: 0.8;
+}
+.gh-eye {
+  fill: #0c1512;
+}
+.gh-helmet {
+  fill: var(--free);
+  stroke: #0c1512;
+  stroke-width: 0.8;
+}
+.gh-vent {
+  fill: none;
+  stroke: #0c1512;
+  stroke-width: 0.8;
+}
+@keyframes ghost-float {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-shape {
+    animation: none;
+  }
+}
+.ghost-mark {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  /* it stands on the road */
+  transform: translate(-50%, -85%);
+  overflow: visible;
+  pointer-events: none;
+}
+.rider-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  pointer-events: none;
+}
+.gap {
+  text-align: center;
+}
+.gapval {
+  font-size: clamp(24px, 4.6vh, 42px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.rcard.cv .gapval {
+  font-size: clamp(32px, 8vh, 84px);
+}
+@media (max-width: 500px), (max-height: 500px) {
+  .rcard.cv .gapval {
+    font-size: 36px;
+  }
+}
+.gap.ahead .gapval {
+  color: var(--accent);
+}
+.gap.behind .gapval {
+  color: var(--err);
+}
+.ghost-left {
+  max-width: 20ch;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+/* A chosen ride waiting for Start: it lies over the ride view, under the title bar and dialogs */
+.topbar {
+  position: relative;
+  z-index: 9;
+}
+.ready-layer {
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #000a;
+  pointer-events: none;
+}
+.ready-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(480px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--frame);
+  text-align: center;
+  pointer-events: auto;
+}
+.ready-name {
+  font-size: 26px;
+}
+.ready-card button {
+  min-height: 44px;
+}
+.ready-card .go {
+  width: 100%;
+  min-height: clamp(72px, 22vh, 160px);
+  border-radius: 14px;
+  font-size: clamp(40px, 9vh, 72px);
+  font-weight: 700;
+}

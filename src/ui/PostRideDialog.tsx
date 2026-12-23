@@ -13,6 +13,7 @@ import {
 } from '../stravaHandoff';
 import type { Ride } from '../types';
 import { highestHeld, isMaxHr } from '../zones';
+import { RaceResult } from './RaceTimes';
 import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
@@ -75,6 +76,7 @@ export function PostRideDialog(props: { c: Controller; ride: Ride; onClose: () =
         <p>
           {new Date(ride.startedAt).toLocaleString()} · {clock(totals(ride).timerSec)}
         </p>
+        <RaceResult c={c} ride={ride} />
         <div class="ride-cols">
           <div class="ride-left">
             {filename && !failed && (

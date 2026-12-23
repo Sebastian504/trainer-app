@@ -1,3 +1,4 @@
+import { MAX_ELAPSED_S } from './physics';
 import type { RideState } from './state';
 import type { RideStore } from './storage';
 import type { Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
@@ -22,6 +23,11 @@ export class Recorder {
   getTarget?: () => number | undefined;
   /** The zones in force, stored with a ride at Start (FR-22.9) */
   getZones?: () => RideZones;
+  /**
+   * Once a second while a ride is on, before it is saved: `step` is what was just ridden, and is
+   * absent while paused (FR-25.2)
+   */
+  onSecond?: (now: number, step?: { from: number; seconds: number }) => void;
   /** Altitude and position at a virtual distance, while a route is ridden (FR-11.9) */
   getPosition?: (distance: number) => { altitude: number; lat: number; lon: number } | undefined;
 
@@ -157,11 +163,17 @@ export class Recorder {
         if ((live.power ?? 0) > 0 || (live.cadence ?? 0) > 0) this.resume(now);
       }
     }
-    if (this.status !== 'running') return;
+    if (this.status !== 'running') {
+      this.onSecond?.(now + this.skewMs);
+      return;
+    }
 
     const dt = (now - this.lastTickAt) / 1000;
     this.lastTickAt = now;
+    const from = this.state.distance;
     this.state.advance(dt, now);
+    // a longer gap than the model rides is not ridden
+    this.onSecond?.(now + this.skewMs, { from, seconds: Math.min(dt, MAX_ELAPSED_S) });
     const after = this.state.snapshot(now);
     const sample: Sample = {
       t: Math.round((now + this.skewMs) / 1000) * 1000,

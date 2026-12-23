@@ -276,7 +276,8 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
     "difficultyPct": 80,
     "skippedM": 0,
     "ascentRiddenM": 755,
-    "endAltitudeM": 1210
+    "endAltitudeM": 1210,
+    "race": { "counted": false, "reason": "The difficulty was below 100 %." }
   },
   "ftpUsedW": 220,
   "setup": {
@@ -311,6 +312,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
 - **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear, not the flywheel. **On a route** they come from the rider's power with a physics model (weight, drag, rolling resistance, gradient, and wind), whatever the gear. A route ride's summary has `route.wind` if the route has one. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
 - **Difficulty** below 100 % means the rider chose gentler gradients. Take it into account when comparing two rides on the same route. `skippedM` is the part of a route the rider skipped, which is not in the ride's distance, nor is its ascent in `ascentRiddenM`.
+- **Route races.** The app keeps the rider's 10 fastest times of each route. `route.race` is `{ "counted": true, "timeSeconds": 2537.3, "rank": 3 }` for a ride from the start to the end at 100 % difficulty without a skip, and otherwise `{ "counted": false, "reason": "…" }`. `timeSeconds` is wall-clock time from Start to the finish, pauses included, so it can be longer than `timerSeconds`. `rank` was the place at the finish (11 or more is not kept). Times of different rides of a route compare only if both count. Rides from before version 0.17 have no `race`.
 
 For a **workout** ride, `workout.steps` has one entry per step ridden (repeat rounds are separate steps): `name`, `plannedSeconds`, `seconds` actually ridden, `control`, `targetWatts`, and `power`, `cadence`, and `heartRate` as `{ avg, max }`. Compare `targetWatts` with `power.avg` for how well the rider held it. A shorter `seconds` than `plannedSeconds` means the step was skipped or the ride stopped. `targetEndWatts` is set for a ramp step (`targetWatts` is its start). `workout.ftpTests` lists the test steps: `kind` (`ftp` for a max effort, `ramp`, or `cp`), `avgPower`, `maxPower`, and `estimatedFtp` (set only when the step ran its full length: 95 % of the average for `ftp`, 75 % of the best minute for `ramp`). A `ramp` also has `bestMinutePower`, and a `cp` effort has `storedCpEffortW` when it was stored in the series. A test result becomes the rider's FTP or CP only when the rider chose it on the result card: check `profile.json`.
 

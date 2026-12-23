@@ -9,6 +9,7 @@ import { Controller } from './controller';
 import { downloadFit } from './download';
 import { loadSettings } from './settings';
 import { RouteLibrary } from './routeLibrary';
+import { IdbRaceStore, MOCK_RACE_DB, RACE_DB } from './raceStore';
 import { IdbStore } from './storage';
 import { WorkoutLibrary } from './workoutLibrary';
 import { ProfileStore } from './powerProfile';
@@ -50,6 +51,7 @@ export function boot(
     library: workoutLibrary,
     routes: routeLibrary,
     store: new IdbStore(),
+    races: new IdbRaceStore(mock ? MOCK_RACE_DB : RACE_DB),
     createTrainer,
     createStrap,
     download: downloadFit,

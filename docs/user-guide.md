@@ -22,7 +22,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 1. Open the app. To try it first without a trainer, add `?mock` to the address: a fake trainer and strap stand in.
 2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
 3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
-4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**.
+4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space).
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
 6. Press **Stop** and confirm. A dialog offers **Download .fit only**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
@@ -98,7 +98,7 @@ A workout is a list of timed steps: **steady** at a power target, **free** (you 
 Choose **Route…** to ride a real road from a GPX file. The app sets the gradient from the road's profile, scaled by the **difficulty** (10 to 100 %, so a steep climb can be made gentler).
 
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
-- **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Start ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
+- **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Load ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
 - With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
 - On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, drag, rolling resistance, the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.
 - A route can have a **wind**, which you feel in the legs: a headwind or a tailwind as the road turns. An arrow on the map shows where it blows, and the figures beside it show the headwind or tailwind right now. It comes with the GPX file and cannot be changed in the app.
@@ -106,6 +106,20 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
 - The maps come from OpenTopoMap, whose server sees your IP address and which area you look at (in the route overview, every area you move to), which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
 - **Skip** (N) jumps to the next change of colour in the profile. The part you skipped turns grey, and its ascent does not count as climbed. When you reach the end of the route, the ride goes on as a free ride.
+
+### Racing your own times
+
+Every route has a table of your 10 fastest times, and the fastest one rides with you as a **ghost**.
+
+**Which rides count.** You ride the route from its start to its end, at 100 % difficulty all the way, and without a **Skip**. Virtual and physical gears share the table, as the gear does not change your time. A ride that does not count says why when it ends.
+
+**The clock** starts when you press **Start** and stops when you cross the end of the route. It is a real clock: pauses, auto-pauses, a dropped trainer, and a reload all count, so a rest halfway up a climb is not free.
+
+**The table** is in the expanded row of the route list, before the ride, and in the **Route complete** message and the ride dialog after it, with your new time highlighted. It shows rank, time, date, average power while moving, W/kg, heart rate, trainer, and setup (rider and bike weight, CdA, and rolling resistance). On a narrow screen, tap a row for the rest. **≠** marks a time ridden with another setup than your settings now, or on another trainer than the connected one. **×** deletes a time, after asking.
+
+**The ghost** replays your fastest time, pauses included, on the elevation profile and the map. The figure beside the gradient is the gap: **−8 s** in green means you are 8 seconds ahead of it, **+12 s** in red that you are behind. The ghost leaves when the ride no longer counts, and says why. To ride without it, switch off **Ghost** in **☰ → Settings**.
+
+**A new table** starts when the road or the wind of a route is different. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight, CdA, or rolling resistance keep the table. The times are kept on this device only, and clearing the browser's data removes them.
 
 ### Recording, `.fit` file, and ride picture
 
@@ -131,7 +145,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ride fields, the zones, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.

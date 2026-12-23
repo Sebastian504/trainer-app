@@ -2,6 +2,13 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.17: Route races
+
+- **Race your own times.** Every route has a table of your 10 fastest times, before and after the ride. A ride counts when you ride it from start to end at 100 % difficulty without a skip. The clock starts when you press **Start**, and keeps running through pauses.
+- **The ghost** of your fastest time rides with you on the profile and the map, and shows how many seconds you are ahead or behind. Switch it off with **Ghost** in **☰ → Settings**.
+- Times are kept on this device only. Rides from before this version have none.
+- **Choosing a ride no longer starts it.** The button now says **Load ride** (it was **Start ride**). The app then shows a big **Start ▶** button, and the ride begins when you press it, so you have time to switch on the fan first.
+
 ## 0.16: Wind and route speed
 
 - **Your speed on a route now comes from your power.** The app works it out from your power, weight, drag, rolling resistance, the road, and the wind, as on a real road. The gear you are in, and a trainer that cannot give all the resistance asked for, no longer change your time. Speed builds up, and carries you over a crest.

@@ -25,7 +25,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
 2. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
-4. Press **Start** (or Space), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and, for a route or workout ride, a picture of the ride.
+4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again, ride, and press **Stop** to finish. A dialog then offers the `.fit` file and, for a route or workout ride, a picture of the ride.
 
 The screen stays on while a ride is running.
 
@@ -52,7 +52,7 @@ Stop is a button only and asks for confirmation. The shift and gradient controls
 
 ## Structured workouts
 
-Press **Start** and choose **Structured workout…** (the other choices are **Free ride** and **Route…**). Pick the workout and, if it has parameters, confirm their values: the ride starts at once. The choice cannot be changed during a ride. A workout is a list of timed steps:
+Press **Start** and choose **Structured workout…** (the other choices are **Free ride** and **Route…**). Pick the workout and, if it has parameters, confirm their values with **Load ride**. The app shows the workout as ready, and it begins when you press **Start**. The choice cannot be changed during a ride. A workout is a list of timed steps:
 
 - **steady** with a power target: in **ERG** control the trainer holds the power (FTMS Set Target Power); in **sim** control the target is only shown and you shift to hit it
 - **free**: no target, you shift; may set a gradient
@@ -114,7 +114,7 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 Press **Start** and choose **Route…** to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Several routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
 
-**The route list.** Search by name, filter with the **Length**, **Climb**, and **Time** dropdowns and the **★ Star** pill (the dropdowns show how many routes each value would give), and sort by name, length, ascent, steepness (average gradient, steepest first), or time. Favorites are listed first, and the three routes you rode last are listed under **Recent**. Each row shows an elevation thumbnail, the length, the ascent, the average gradient (ascent divided by length), and the estimated time. Tap a row to see the profile, the map, the numbers behind the time, and **Start ride**, **Export**, and (for your own routes) **Delete**. The built-in routes are listed, filtered, and timed without loading their files; a route loads when you open or select it.
+**The route list.** Search by name, filter with the **Length**, **Climb**, and **Time** dropdowns and the **★ Star** pill (the dropdowns show how many routes each value would give), and sort by name, length, ascent, steepness (average gradient, steepest first), or time. Favorites are listed first, and the three routes you rode last are listed under **Recent**. Each row shows an elevation thumbnail, the length, the ascent, the average gradient (ascent divided by length), and the estimated time. Tap a row to see the profile, the map, the numbers behind the time, and **Load ride**, **Export**, and (for your own routes) **Delete**. The built-in routes are listed, filtered, and timed without loading their files; a route loads when you open or select it.
 
 **Speed on a route.** On a route the speed comes from your power, not from the wheel: the app integrates `m · dv/dt = P / v − F(v)` with
 
@@ -140,9 +140,11 @@ As the road turns, the wind is a headwind, a tailwind, or a side wind. The map s
 
 **The time estimate.** The time is for a steady power held on the whole route, so it needs an FTP (☰ → Power profile). Choose the effort with **Change** on the line at the top: **Easy** is 60 % of your FTP, **Steady** (the default) 75 %, **Hard** 90 %. The app solves `P = v · F(v)` above for every part of the route, with its headwind. The speed is limited to 70 km/h and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a calm climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
 
-**The overview map.** On a screen of at least 700 × 500 px, the **List / Map** switch in the picker shows your routes on a world map, with a marker at the start of each one. Drag to pan, and zoom in five steps (world, continent, country, region, and local) with **+** and **−**, the wheel, a pinch, or a double-click; arrow keys and **+** / **−** work too. Markers that would overlap are merged and show the number of routes. A marker opens a card with the facts of the route, its line on the map, **Start ride**, and **Details**, which opens its row in the list. The map zooms in on the selected route, and goes back when you close the card. Search and filters apply to both views. The overview loads map pictures of the areas you look at, and needs **Map background**.
+**The overview map.** On a screen of at least 700 × 500 px, the **List / Map** switch in the picker shows your routes on a world map, with a marker at the start of each one. Drag to pan, and zoom in five steps (world, continent, country, region, and local) with **+** and **−**, the wheel, a pinch, or a double-click; arrow keys and **+** / **−** work too. Markers that would overlap are merged and show the number of routes. A marker opens a card with the facts of the route, its line on the map, **Load ride**, and **Details**, which opens its row in the list. The map zooms in on the selected route, and goes back when you close the card. Search and filters apply to both views. The overview loads map pictures of the areas you look at, and needs **Map background**.
 
 **The map.** Route maps (ride view, climb view, and preview) show dimmed [OpenTopoMap](https://opentopomap.org/about) tiles behind the line, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead, and **Whole route** / **Follow** switches between the two. The tile server sees your IP address and which area you look at; your rides, route files, and figures are not sent. Switch **Map background** off in **☰ → Settings** and no tile is requested. Offline, the line is drawn without the map (apart from tiles your browser still has).
+
+**Route races.** Each route has a table of the 10 fastest times, and the fastest rides along as a **ghost** on the profile and the map, with the gap in seconds. A ride counts when it goes from the start to the end of the route at 100 % difficulty without a skip. The clock is a wall clock from **Start** to the finish line, so pauses and reloads count. A table belongs to the road and wind of a route (a fingerprint of its elevation, coordinates, step, and wind), not to its name. The times are kept on this device only, in IndexedDB, apart from the ride history; `?mock` rides have their own.
 
 ## Recording, export and history
 
@@ -172,6 +174,7 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 | FIT sport type                | Indoor cycling (default) or Virtual ride.                                       |
 | Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                      |
 | Auto-pause                    | On by default.                                                                  |
+| Ghost                         | Race the fastest time of a route. On by default.                                |
 
 ## Coach folder
 
@@ -256,6 +259,8 @@ src/
   routeFacts.ts     route facts, gradient summary, thumbnail points, and the ride time model
   routeView.ts      filtering, sorting, and recents of the route picker
   routeLibrary.ts   built-in and imported routes, favorites, last-ridden, effort
+  race.ts           route races: course, race clock, which rides count, ranking, and the ghost
+  raceStore.ts      the times of each course, in IndexedDB
   powerProfile.ts   FTP, CP, W′, the CP test series, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
@@ -293,6 +298,7 @@ Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS,
 - [MVP PRD](specs/FR-01%20MVP%20PRD.md): requirements, gearing model, FIT output, acceptance criteria
 - [Ride history graphs PRD](specs/FR-09%20Ride%20history%20graphs%20PRD.md): the rolling graphs behind the tiles
 - [Structured workouts PRD](specs/FR-10%20Structured%20workouts%20PRD.md): workout format, ERG, parameters, laps
+- [Route races PRD](specs/FR-25%20Route%20races%20PRD.md): the times of a route, and the ghost
 
 ## Licence
 

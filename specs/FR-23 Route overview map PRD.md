@@ -75,7 +75,7 @@ Clicking a marker opens a card next to it, roughly square, with:
 - The estimated time, when an FTP is set (FR-15)
 - "ridden 3 days ago", when the route has been ridden
 - The favorite star
-- **Start ride** (the main action) and **Details**
+- **Load ride** (the main action) and **Details**
 
 **Details** switches to the list with the route's row expanded, where Export, Delete, the preview, and the numbers behind the estimate are.
 
@@ -112,7 +112,7 @@ The tiles come from the same source as the ride view (OpenTopoMap, FR-20), dimme
    10. **FR-23.10 Room for the map.** In map view, the FTP line is in the title line, the dialog closes with a **×** button at the top right in place of **Back**, and **Add a route** is left out: routes are added in the list.
    11. **FR-23.11 Overview inset.** As in Overview inset.
    12. **FR-23.12 Attribution.** The map shows the attribution of FR-20.7, in the bottom right corner.
-   13. **FR-23.13 Setting and offline.** With **Map background** (FR-20.6) off, the Map choice is disabled, with a hint that it needs the setting, the picker shows the list, and no tile is requested. Offline, the map works with the tiles the browser has cached, and missing tiles leave their place empty (FR-20.8). Markers, cards, and Start ride work as always.
+   13. **FR-23.13 Setting and offline.** With **Map background** (FR-20.6) off, the Map choice is disabled, with a hint that it needs the setting, the picker shows the list, and no tile is requested. Offline, the map works with the tiles the browser has cached, and missing tiles leave their place empty (FR-20.8). Markers, cards, and Load ride work as always.
    14. **FR-23.14 Considerate loading.** Tiles are requested only while the map view is open, for the area in view and at most one ring of neighbours, and are cached as in FR-20.9. The inset needs one tile of the whole world.
    15. **FR-23.15 Keyboard and screen reader.** With the map focused, the arrow keys pan, and **+** and **−** zoom. Markers and groups are buttons that are reached with Tab and named with the route or the number of routes. A marker that gets focus is brought into view. Escape closes the card or the group list first, and the dialog second. The list remains the complete alternative.
    16. **FR-23.16 Selected route.** As in A selected route.
@@ -143,7 +143,7 @@ When the feature lands:
 - [ ] Selecting a route shows its line at the local step beside the card, and closing the card restores the step and position from before.
 - [ ] Two routes with the same start open the group list at the local step.
 - [ ] Drag, buttons, wheel, pinch, and double-click work on a laptop and a tablet, and none closes the dialog.
-- [ ] A card shows the same facts and estimate as the list row, and **Start ride** and **Details** work.
+- [ ] A card shows the same facts and estimate as the list row, and **Load ride** and **Details** work.
 - [ ] A card near each edge of the map stays fully visible.
 - [ ] Filters and search change the markers and the group counts, and **Show them** brings hidden matches into view.
 - [ ] The position and the List / Map choice survive a reload.

@@ -35,6 +35,7 @@ import type { WorkoutLibrary } from '../workoutLibrary';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { ResultCard } from './ResultCard';
 import { PostRideDialog } from './PostRideDialog';
+import { BestTime, RaceResult } from './RaceTimes';
 import type { CoachLinks } from '../coachLink';
 import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
@@ -115,6 +116,13 @@ export function App({
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
   startOpen.current = !!startStep;
+  /** A ride is chosen and waits for Start, so that the rider can get ready first */
+  const [prepared, setPrepared] = useState(false);
+  const rideOn = c.recorder.status === 'running' || c.recorder.status === 'paused';
+  // a coach link chooses a ride too
+  const ready = !rideOn && (prepared || links.selected);
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const [climbFocus, setClimbFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === 'climb');
   const toggleFocus = () =>
     setClimbFocus((v) => {
@@ -126,8 +134,7 @@ export function App({
   const play = () => {
     if (startOpen.current) return;
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
-    else if (links.selected)
-      startRide(); // a coach link chose what to ride: Start rides it
+    else if (readyRef.current) startRide();
     else openStart();
   };
   /** Ask what to ride, and meanwhile look in the coach folder's inbox (when one is set up) */
@@ -143,7 +150,14 @@ export function App({
     const id = window.setInterval(() => {
       const idle = c.recorder.status === 'idle';
       const power = c.state.snapshot().power ?? 0;
-      if (prompted.current || !idle || c.status.trainer !== 'connected' || power <= AUTO_PROMPT_W) {
+      // warming up before Start is not a reason to ask again
+      if (
+        prompted.current ||
+        readyRef.current ||
+        !idle ||
+        c.status.trainer !== 'connected' ||
+        power <= AUTO_PROMPT_W
+      ) {
         above.current = undefined;
         return;
       }
@@ -165,12 +179,25 @@ export function App({
       name: c.route.name,
       wind: c.route.wind && windLabel(c.route.wind),
       estimate: p && e ? `${formatTime(e.seconds)} at ${p.power} W` : undefined,
+      best: <BestTime c={c} route={c.route} />,
     };
   })();
   const startRide = () => {
     links.dismiss();
+    setPrepared(false);
     setStartStep(undefined);
     c.toggleRecording();
+  };
+  /** The ride is chosen: show it, and wait for Start */
+  const prepare = () => {
+    links.dismiss();
+    setPrepared(true);
+    setStartStep(undefined);
+  };
+  const cancelReady = () => {
+    links.dismiss();
+    setPrepared(false);
+    c.selectWorkout(undefined); // clears a route too
   };
 
   // Button labels in the title bar, only while it fits on one row
@@ -423,6 +450,7 @@ export function App({
             <button onClick={stop}>Stop ride</button>
             <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
           </span>
+          {c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />}
         </div>
       )}
 
@@ -455,6 +483,32 @@ export function App({
         </div>
         <RideTiles c={c} climb={!!c.route && climbFocus} onFit={setFit} />
       </section>
+
+      {ready && !startStep && (
+        <div class="ready-layer">
+          <div class="ready-card" role="region" aria-label="Ready to start">
+            <strong class="ready-name">
+              {c.route ? c.route.name : c.workout ? c.workout.resolved.name : 'Free ride'}
+            </strong>
+            <span class="hint">
+              {c.route
+                ? 'You are not riding yet. The clock starts when you press Start.'
+                : 'You are not riding yet.'}
+            </span>
+            {c.route && <BestTime c={c} route={c.route} />}
+            {c.status.trainer === 'disconnected' && (
+              <NoTrainer onConnect={() => void c.connect('trainer')} />
+            )}
+            <button class="primary go" onClick={startRide}>
+              Start <span aria-hidden="true">▶</span>
+            </button>
+            <span class="row">
+              <button onClick={cancelReady}>Cancel</button>
+              <button onClick={openStart}>Change</button>
+            </span>
+          </div>
+        </div>
+      )}
 
       {confirmStop && (
         <ConfirmDialog
@@ -612,7 +666,7 @@ export function App({
           }
           onFree={() => {
             c.selectWorkout(undefined);
-            startRide();
+            prepare();
           }}
           onWorkout={() => setStartStep('workout')}
           onRoute={() => setStartStep('route')}
@@ -625,7 +679,7 @@ export function App({
           controller={c}
           library={routeLibrary}
           onClose={() => setStartStep('choose')}
-          onSelected={startRide}
+          onSelected={prepare}
         />
       )}
 
@@ -640,7 +694,7 @@ export function App({
           }}
           onSelected={() => {
             setPickId(undefined);
-            startRide();
+            prepare();
           }}
         />
       )}

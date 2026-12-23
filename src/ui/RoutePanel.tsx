@@ -53,6 +53,7 @@ import {
 } from '../routeView';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PowerProfileDialog } from './PowerProfileDialog';
+import { BestTime, RaceTimes } from './RaceTimes';
 import { RouteOverview, type Popup } from './RouteOverview';
 import { RouteMap, RouteProfile, RouteThumb } from './RouteViews';
 import { backdrop } from './backdrop';
@@ -319,6 +320,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
         <span class="wo-meta">{facts(item)}</span>
         {item.wind && <span class="wo-meta">{windLabel(item.wind)}</span>}
         {item.seconds !== undefined && <span class="wo-meta">{formatTime(item.seconds)}</span>}
+        <BestTime c={c} route={routeIfLoaded(item.id)} />
         {ridden !== undefined && <span class="hint">ridden {ago(ridden, now)}</span>}
         {message && !message.ok && (
           <p class="error" role="alert">
@@ -328,7 +330,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
         <div class="row">
           <button onClick={() => details(item.id)}>Details</button>
           <button class="primary" disabled={busy} onClick={() => void select(item)}>
-            Start ride
+            Load ride
           </button>
         </div>
       </>
@@ -375,6 +377,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
                 {busy ? 'Loading the route…' : ''}
               </p>
             )}
+            {route && <RaceTimes c={c} route={route} />}
             <EstimateNote
               item={item}
               params={params && estimate ? params : undefined}
@@ -391,7 +394,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
                 </button>
               )}
               <button class="act primary" disabled={busy} onClick={() => void select(item)}>
-                Start ride
+                Load ride
               </button>
             </div>
           </div>

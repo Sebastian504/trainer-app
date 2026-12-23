@@ -9,6 +9,7 @@ import {
   headwindLabel,
   type Route,
 } from '../route';
+import { Gap } from './Ghost';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
@@ -111,6 +112,8 @@ export function RouteCard({
   const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
   const d = started ? Math.min(c.routePosition, r.length) : 0;
   const at = started ? d : undefined;
+  const ghost = c.ghostNow;
+  const left = c.ghostLeft;
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
 
@@ -145,7 +148,12 @@ export function RouteCard({
         </button>
       </div>
       <div class="pwrap">
-        <RouteProfile route={r} at={at} gaps={started ? c.recorder.ride?.route?.gaps : undefined} />
+        <RouteProfile
+          route={r}
+          at={at}
+          gaps={started ? c.recorder.ride?.route?.gaps : undefined}
+          ghost={ghost?.position}
+        />
         <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
             <div class="glabel">Gradient %</div>
@@ -154,11 +162,17 @@ export function RouteCard({
             </div>
           </div>
           {climb && <DifficultyControl c={c} />}
+          {ghost && <Gap gap={ghost.gap} />}
+          {left && (
+            <div class="ghost-left" role="status">
+              Ghost left: {left.charAt(0).toLowerCase() + left.slice(1)}
+            </div>
+          )}
         </div>
       </div>
       {climb ? (
         <div class="mapbox" ref={boxRef}>
-          <RouteMap route={r} at={at} tiles={tiles} follow={follow} />
+          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} follow={follow} />
           {wind && <WindMark wind={wind} />}
           {tiles && (
             <button type="button" class="map-view" onClick={toggleMapView}>
@@ -183,7 +197,7 @@ export function RouteCard({
         </div>
       ) : (
         <div class="rrow">
-          <RouteMap route={r} at={at} tiles={tiles} />
+          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} />
           {wind && <WindMark wind={wind} />}
           <div class="rside">
             <DifficultyControl c={c} />

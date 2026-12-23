@@ -4,7 +4,14 @@ Dec 23, 2026 · @You
 
 Extends the [route library PRD](FR-15%20Route%20library%20PRD.md). It needs the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md) (FR-24), which makes route times depend on power and not on the gear or the trainer. Requirement IDs continue the numbering (FR-25, after FR-24).
 
-**Status: not implemented.**
+**Status: implemented in 0.17 (FR-25.1 to FR-25.8), tested with unit tests and the mock trainer only. The acceptance check on the trainer is still to do.** Choices made while building:
+
+- The times are in an IndexedDB database of their own, `trainer-app-races` (`trainer-app-races-mock` for `?mock`).
+- A ride during which a calibration ride ran does not count, as the calibration sets the gradient.
+- A ride that was interrupted before this feature landed does not count, as its clock did not run.
+- The preview is the expanded route row. The card on the overview map shows the best time only.
+- The route-complete message has the table in a box of its own that scrolls, so that it does not push the ride off the screen.
+- A gap of 100 seconds or more reads as minutes and seconds ("+2:10").
 
 ## Overview
 
@@ -40,7 +47,7 @@ Virtual and physical gears share one table, as the gear does not affect the time
 
 ## The race time
 
-The clock starts at the first movement after Start and stops when the rider crosses the end of the route, to 0.1 s. It runs in wall-clock time: pauses, auto-pauses, dropped connections, and a reload all count. Otherwise a rest in the middle of a climb would be free. The entry is saved at the finish, so it does not depend on Stop.
+Choosing a ride (**Load ride**) only sets it up: the rider gets ready and then presses **Start**. The clock starts at Start and stops when the rider crosses the end of the route, to 0.1 s. It runs in wall-clock time: pauses, auto-pauses, dropped connections, and a reload all count. Otherwise a rest in the middle of a climb would be free. The entry is saved at the finish, so it does not depend on Stop.
 
 ## Which table
 
@@ -116,14 +123,14 @@ The times are on this device only. Clearing the browser's data removes them. Rid
 
 ## Acceptance criteria and test plan
 
-- [ ] The fingerprint is the same for the same file imported twice and differs for another wind, elevation, or path.
-- [ ] A ride with a skip, with difficulty below 100 % at any time, or without reaching the end does not enter, and says why.
-- [ ] A pause of 60 s makes the time 60 s longer.
-- [ ] A reload in mid-ride keeps the clock, the trace, and the ghost.
-- [ ] The finish time is right to 0.1 s for updates that straddle the end.
-- [ ] Ranking: order, ties, an 11th entry, and deletion of the best.
-- [ ] Ghost position and gap for ahead, behind, before the start, and after its finish.
-- [ ] Against the mock: ride a route twice with more power the second time; the second ride sees the ghost, finishes ahead, and tops the table.
+- [x] The fingerprint is the same for the same file imported twice and differs for another wind, elevation, or path.
+- [x] A ride with a skip, with difficulty below 100 % at any time, or without reaching the end does not enter, and says why.
+- [x] A pause of 60 s makes the time 60 s longer.
+- [x] A reload in mid-ride keeps the clock, the trace, and the ghost.
+- [x] The finish time is right to 0.1 s for updates that straddle the end.
+- [x] Ranking: order, ties, an 11th entry, and deletion of the best.
+- [x] Ghost position and gap for ahead, behind, before the start, and after its finish.
+- [x] Against the mock: ride a route twice with more power the second time; the second ride sees the ghost, finishes ahead, and tops the table.
 - [ ] On the trainer: the ghost and the gap are readable from the bike in the ride view and the climb view, on a laptop and a phone.
 
 ## Changes to other documents
@@ -134,7 +141,7 @@ When the feature lands: the [route library PRD](FR-15%20Route%20library%20PRD.md
 
 Open questions:
 
-- [ ] Should the clock start at Start instead of at the first movement?
+- [x] Should the clock start at Start instead of at the first movement? **At Start.** So that preparing costs no time, Start is now a step of its own after **Load ride** (before, choosing a ride started it).
 - [ ] Is a rolling start fair? Every ride starts from rest, so the current rule is the same for all.
 
 Future work: export and import of times, several riders, a choice of which entry to race, and split times on climbs.

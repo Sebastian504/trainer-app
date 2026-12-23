@@ -5,6 +5,11 @@ import { cwOf, G } from './gearing.ts';
  * model, the trainer commands, the resistance check, and the time estimate all use these.
  */
 
+/**
+ * Raised when a change of the model changes route times: the times of earlier versions are then
+ * no longer ranked against new ones (FR-25).
+ */
+export const SPEED_MODEL_VERSION = 1;
 /** The top speed of a route ride and of the time estimate, m/s */
 export const TOP_SPEED_MPS = 70 / 3.6;
 /** The model never steps further than this, seconds */

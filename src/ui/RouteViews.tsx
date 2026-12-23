@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
 import type { RouteGap } from '../types';
+import { GhostShape } from './Ghost';
 import { TiledMap } from './TiledMap';
 
 export { bandColor };
@@ -13,15 +14,18 @@ export function RouteProfile({
   route,
   at,
   gaps,
+  ghost,
   class: cls,
 }: {
   route: Route;
   at?: number;
+  /** Where the ghost is, m; its marker lies over the parent box, which the profile must fill */
+  ghost?: number;
   /** Stretches skipped in this ride, greyed out */
   gaps?: readonly RouteGap[] | undefined;
   class?: string;
 }) {
-  const { paths, area } = useMemo(() => {
+  const { paths, area, top } = useMemo(() => {
     const e = route.elevation;
     const lo = Math.min(...e);
     const hi = Math.max(...e);
@@ -42,10 +46,12 @@ export function RouteProfile({
       d: area(s.from, s.to),
       fill: bandColor(s.gradient),
     }));
-    return { paths, area };
+    /** Height of the road, in percent from the top of the box */
+    const top = (m: number) => (y(m) / H) * 100;
+    return { paths, area, top };
   }, [route]);
   const px = at === undefined ? undefined : Math.min(1, Math.max(0, at / route.length)) * W;
-  return (
+  const svg = (
     <svg
       class={`route-profile ${cls ?? ''}`}
       viewBox={`0 0 ${W} ${H}`}
@@ -74,6 +80,23 @@ export function RouteProfile({
         </>
       )}
     </svg>
+  );
+  if (ghost === undefined) return svg;
+  const m = Math.min(Math.max(ghost, 0), route.length);
+  return (
+    <>
+      {svg}
+      <svg
+        class="ghost-mark"
+        viewBox="-12 -12 24 24"
+        style={{ left: `${(m / route.length) * 100}%`, top: `${top(m)}%` }}
+        aria-hidden="true"
+      >
+        <GhostShape />
+      </svg>
+      {/* the rider's line lies above the ghost */}
+      {px !== undefined && <div class="rider-line" style={{ left: `${(px / W) * 100}%` }} />}
+    </>
   );
 }
 
@@ -105,7 +128,17 @@ export function mapGeometry(route: Route) {
 }
 
 /** The route as a line from its coordinates, north up, no tiles (FR-11.8). */
-function LineMap({ route, at, class: cls }: { route: Route; at?: number; class?: string }) {
+function LineMap({
+  route,
+  at,
+  ghost,
+  class: cls,
+}: {
+  route: Route;
+  at?: number;
+  ghost?: number;
+  class?: string;
+}) {
   const geo = useMemo(() => mapGeometry(route), [route]);
   const line = (pts: { x: number; y: number }[]) =>
     pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -122,6 +155,11 @@ function LineMap({ route, at, class: cls }: { route: Route; at?: number; class?:
     const upTo = Math.floor(d / route.step);
     const done = geo.pts.slice(0, upTo + 1).filter((_, i) => i % geo.every === 0);
     ridden = line([...done, dot]);
+  }
+  let haunt: { x: number; y: number } | undefined;
+  if (ghost !== undefined) {
+    const there = coordsAt(route, ghost);
+    haunt = geo.project(there.lat, there.lon);
   }
   return (
     <svg
@@ -149,6 +187,11 @@ function LineMap({ route, at, class: cls }: { route: Route; at?: number; class?:
           vector-effect="non-scaling-stroke"
         />
       )}
+      {haunt && (
+        <g transform={`translate(${haunt.x.toFixed(1)} ${haunt.y.toFixed(1)}) scale(0.4)`}>
+          <GhostShape />
+        </g>
+      )}
       {dot && (
         <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="var(--bg)" stroke-width="1" />
       )}
@@ -160,6 +203,7 @@ function LineMap({ route, at, class: cls }: { route: Route; at?: number; class?:
 export function RouteMap(props: {
   route: Route;
   at?: number;
+  ghost?: number;
   class?: string;
   tiles: boolean;
   /** Centred on the rider instead of showing the whole route; needs tiles */
