@@ -2,6 +2,15 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { downloadText } from '../download';
 import { ago } from '../libraryView';
+import {
+  loadCamera,
+  loadPickerView,
+  openingCamera,
+  placeOf,
+  savePickerView,
+  type Camera,
+  type PickerView,
+} from '../overviewMap';
 import { describeValue } from '../powerProfile';
 import { serializeRoute, type Route } from '../route';
 import {
@@ -44,8 +53,10 @@ import {
 } from '../routeView';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PowerProfileDialog } from './PowerProfileDialog';
+import { RouteOverview, type Popup } from './RouteOverview';
 import { RouteMap, RouteProfile, RouteThumb } from './RouteViews';
 import { backdrop } from './backdrop';
+import { useMedia } from './useMedia';
 
 interface Props {
   controller: Controller;
@@ -63,6 +74,9 @@ let sessionSort: RouteSort = 'name';
 const km1 = (m: number) => (m / 1000).toFixed(1);
 const pct1 = (v: number) => `${v.toFixed(1)} %`;
 
+/** The window size from which the picker offers the map (FR-23.2) */
+const MAP_SCREEN = '(min-width: 700px) and (min-height: 500px)';
+
 /** "21.3 km · +1 600 m · 7.6 %" */
 const facts = (r: Pick<RouteItem, 'length' | 'ascent' | 'gradient'>) =>
   `${km1(r.length)} km · +${spaced(r.ascent)} m · ${pct1(r.gradient)}`;
@@ -71,6 +85,11 @@ const facts = (r: Pick<RouteItem, 'length' | 'ascent' | 'gradient'>) =>
 export function RoutePanel({ controller: c, library, onClose, onSelected }: Props) {
   const [mine, setMine] = useState(() => library.list());
   const [builtIns, setBuiltIns] = useState<BuiltInRoute[]>([]);
+  const [indexRead, setIndexRead] = useState(false);
+  const [viewChoice, setViewChoice] = useState<PickerView>(() => loadPickerView());
+  const [camera, setCamera] = useState<Camera | undefined>(() => loadCamera());
+  const [popup, setPopup] = useState<Popup>();
+  const large = useMedia(MAP_SCREEN);
   const [loaded, setLoaded] = useState<Record<string, Route>>({});
   const [filters, setFiltersState] = useState<RouteFilters>(sessionFilters);
   const setFilters = (f: RouteFilters) => {
@@ -94,10 +113,19 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
   const now = Date.now();
 
   useEffect(() => {
-    void library.builtIns().then(setBuiltIns);
+    void library.builtIns().then((b) => {
+      setBuiltIns(b);
+      setIndexRead(true);
+    });
   }, [library]);
 
   const settings = c.settings;
+  const map = large && settings.mapBackground && viewChoice === 'map';
+  const setView = (v: PickerView) => {
+    setViewChoice(v);
+    savePickerView(v);
+    setPopup(undefined);
+  };
   const ftp = c.profile.profile.ftp;
   const params = timeParams(settings, ftp?.value, effort, c.difficulty);
   const estimate = useMemo(
@@ -141,6 +169,21 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     [items, favorites, active, library],
   );
 
+  // the first opening of the map, once every route is known (FR-23.5)
+  useEffect(() => {
+    if (!map || camera || !indexRead) return;
+    const places = items.flatMap((i) => (i.start ? [placeOf(i.id, i.start)] : []));
+    setCamera(openingCamera(places, lastRidden));
+  }, [map, camera, indexRead]);
+
+  // a route that the filters leave out has no card
+  const cardId = popup?.kind === 'card' ? popup.id : undefined;
+  const cardItem = shown.find((i) => i.id === cardId);
+  useEffect(() => {
+    if (cardId && items.some((i) => i.id === cardId) && !cardItem) setPopup(undefined);
+  }, [cardId, cardItem]);
+  const routeIfLoaded = (id: string) => mine.find((u) => u.id === id)?.route ?? loaded[id];
+
   const setEffort = (e: EffortId) => {
     setEffortState(e);
     saveEffort(e);
@@ -176,6 +219,27 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     setOpenRow(key);
     await routeOf(item); // for the preview; a failure shows the message
   };
+  const openPopup = (p: Popup | undefined) => {
+    // an error belongs to the card that was open
+    setMessage((m) => (m?.ok ? m : undefined));
+    setPopup(p);
+  };
+  // the line of the route with the open card (FR-23.8)
+  useEffect(() => {
+    if (cardItem) void routeOf(cardItem);
+  }, [cardItem?.id]);
+  const scrollToRow = (id: string) =>
+    // the row may be far down the list
+    setTimeout(
+      () => document.getElementById(`ro-all-${id}`)?.scrollIntoView?.({ block: 'nearest' }),
+      0,
+    );
+  /** From the card to the route's row in the list */
+  const details = (id: string) => {
+    setView('list');
+    setOpenRow(`all:${id}`);
+    scrollToRow(id);
+  };
   const select = async (item: RouteItem) => {
     const r = await routeOf(item);
     if (!r) return;
@@ -207,11 +271,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     setMine(library.list());
     setFilters(NO_ROUTE_FILTERS);
     setOpenRow(`all:${id}`);
-    // the new row may be far down the list
-    setTimeout(
-      () => document.getElementById(`ro-all-${id}`)?.scrollIntoView?.({ block: 'nearest' }),
-      0,
-    );
+    scrollToRow(id);
   };
   const onFile = async (e: Event) => {
     const input = e.currentTarget as HTMLInputElement;
@@ -224,12 +284,56 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     return <PowerProfileDialog c={c} onClose={() => setProfileOpen(false)} />;
   }
 
+  const star = (item: RouteItem) => {
+    const fav = favorites.includes(item.id);
+    return (
+      <button
+        class={`star${fav ? ' on' : ''}`}
+        aria-pressed={fav}
+        aria-label={fav ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`}
+        onClick={() => toggleFavorite(item.id)}
+      >
+        <span aria-hidden="true">{fav ? '★' : '☆'}</span>
+      </button>
+    );
+  };
+
+  /** The facts of a route on the map (FR-23.7) */
+  const card = (item: RouteItem) => {
+    const ridden = lastRidden[item.id];
+    return (
+      <>
+        <div class="ov-card-head">
+          <span>
+            <strong>{item.name}</strong>
+            {!item.builtIn && <span class="hint"> (yours)</span>}
+          </span>
+          {star(item)}
+        </div>
+        <RouteThumb points={item.thumb} scale={scale} low={low} />
+        <span class="wo-meta">{facts(item)}</span>
+        {item.seconds !== undefined && <span class="wo-meta">{formatTime(item.seconds)}</span>}
+        {ridden !== undefined && <span class="hint">ridden {ago(ridden, now)}</span>}
+        {message && !message.ok && (
+          <p class="error" role="alert">
+            {message.text}
+          </p>
+        )}
+        <div class="row">
+          <button onClick={() => details(item.id)}>Details</button>
+          <button class="primary" disabled={busy} onClick={() => void select(item)}>
+            Start ride
+          </button>
+        </div>
+      </>
+    );
+  };
+
   const row = (item: RouteItem, section: string) => {
     const key = `${section}:${item.id}`;
     const open = openRow === key;
-    const fav = favorites.includes(item.id);
     const ridden = lastRidden[item.id];
-    const route = mine.find((u) => u.id === item.id)?.route ?? loaded[item.id];
+    const route = routeIfLoaded(item.id);
     return (
       <li class={`wo-row${open ? ' open' : ''}`} key={key} id={`ro-${section}-${item.id}`}>
         <div class="wo-head">
@@ -250,16 +354,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
               </span>
             </span>
           </button>
-          <button
-            class={`star${fav ? ' on' : ''}`}
-            aria-pressed={fav}
-            aria-label={
-              fav ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`
-            }
-            onClick={() => toggleFavorite(item.id)}
-          >
-            <span aria-hidden="true">{fav ? '★' : '☆'}</span>
-          </button>
+          {star(item)}
         </div>
         {open && (
           <div class="wo-body" id={`ro-body-${section}-${item.id}`}>
@@ -324,40 +419,74 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     </select>
   );
 
+  /** Below the title in the list, in the title line on the map, which needs the height */
+  const ftpLine = (
+    <p class="hint ftp-line">
+      {ftp && params ? (
+        <>
+          Times at {effortOf(effort).label}, {Math.round(effortOf(effort).share * 100)} % of your
+          FTP ({params.power} W{ftp.source === 'estimated' ? `, ${describeValue(ftp)}` : ''}) ·{' '}
+          <button
+            class="link"
+            aria-expanded={effortMenu}
+            onClick={() => setEffortMenu(!effortMenu)}
+          >
+            Change
+          </button>
+        </>
+      ) : (
+        <>
+          No FTP set: times are not shown.{' '}
+          <button class="link" onClick={() => setProfileOpen(true)}>
+            Set up your FTP
+          </button>
+          {'.'}
+        </>
+      )}
+    </p>
+  );
+
   return (
     <>
       <div
         class="overlay"
         role="dialog"
         aria-label="Routes"
-        {...backdrop(onClose, () => !text.trim())}
+        // Escape closes the card or the group list first, the dialog second (FR-23.15)
+        {...backdrop(
+          () => (map && popup ? openPopup(undefined) : onClose()),
+          () => (map && !!popup) || !text.trim(),
+        )}
       >
-        <div class="panel wide picker">
-          <h2>Route</h2>
-          <p class="hint ftp-line">
-            {ftp && params ? (
-              <>
-                Times at {effortOf(effort).label}, {Math.round(effortOf(effort).share * 100)} % of
-                your FTP ({params.power} W
-                {ftp.source === 'estimated' ? `, ${describeValue(ftp)}` : ''}) ·{' '}
+        <div class={`panel wide picker${map ? ' mapview' : ''}`}>
+          <div class="row between">
+            <h2>Route</h2>
+            {map && ftpLine}
+            {large && (
+              <div class="view-switch" role="group" aria-label="View">
+                {!settings.mapBackground && (
+                  <span class="hint">The map needs Map background, in the settings.</span>
+                )}
+                <button class="chip" aria-pressed={!map} onClick={() => setView('list')}>
+                  List
+                </button>
                 <button
-                  class="link"
-                  aria-expanded={effortMenu}
-                  onClick={() => setEffortMenu(!effortMenu)}
+                  class="chip"
+                  aria-pressed={map}
+                  disabled={!settings.mapBackground}
+                  onClick={() => setView('map')}
                 >
-                  Change
+                  Map
                 </button>
-              </>
-            ) : (
-              <>
-                No FTP set: times are not shown.{' '}
-                <button class="link" onClick={() => setProfileOpen(true)}>
-                  Set up your FTP
-                </button>
-                {'.'}
-              </>
+                {map && (
+                  <button class="close" aria-label="Close" title="Close" onClick={onClose}>
+                    ×
+                  </button>
+                )}
+              </div>
             )}
-          </p>
+          </div>
+          {!map && ftpLine}
           {ftp && effortMenu && (
             <div class="chips" role="group" aria-label="Effort">
               {EFFORTS.map((e) => (
@@ -376,38 +505,40 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
               </button>
             </div>
           )}
-          <input
-            type="search"
-            class="search"
-            placeholder="Search routes"
-            aria-label="Search routes"
-            value={filters.search}
-            onInput={(e) => setFilters({ ...filters, search: e.currentTarget.value })}
-          />
-          <div class="chips" role="group" aria-label="Filters">
-            <button
-              class="chip"
-              aria-pressed={!active}
-              onClick={() => setFilters(NO_ROUTE_FILTERS)}
-            >
-              All
-            </button>
-            <button
-              class="chip"
-              aria-pressed={filters.favorites}
-              onClick={() => setFilters({ ...filters, favorites: !filters.favorites })}
-            >
-              ★ Star
-            </button>
-            {dropdown('length', 'Length', LENGTH_BUCKETS, lengthCount)}
-            {dropdown('climb', 'Climb', CLIMB_BUCKETS, climbCount)}
-            {dropdown('time', 'Time', TIME_BUCKETS, timeCount, !estimate)}
+          <div class="picker-tools">
+            <input
+              type="search"
+              class="search"
+              placeholder="Search routes"
+              aria-label="Search routes"
+              value={filters.search}
+              onInput={(e) => setFilters({ ...filters, search: e.currentTarget.value })}
+            />
+            <div class="chips" role="group" aria-label="Filters">
+              <button
+                class="chip"
+                aria-pressed={!active}
+                onClick={() => setFilters(NO_ROUTE_FILTERS)}
+              >
+                All
+              </button>
+              <button
+                class="chip"
+                aria-pressed={filters.favorites}
+                onClick={() => setFilters({ ...filters, favorites: !filters.favorites })}
+              >
+                ★ Star
+              </button>
+              {dropdown('length', 'Length', LENGTH_BUCKETS, lengthCount)}
+              {dropdown('climb', 'Climb', CLIMB_BUCKETS, climbCount)}
+              {dropdown('time', 'Time', TIME_BUCKETS, timeCount, !estimate)}
+            </div>
           </div>
           <div class="row between">
             <span class="hint" role="status">
               {shown.length} of {items.length} routes
             </span>
-            <label class="sort">
+            <label class="sort" hidden={map}>
               <span class="hint">Sort</span>
               <select
                 aria-label="Sort"
@@ -425,55 +556,86 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
             {active && <button onClick={() => setFilters(NO_ROUTE_FILTERS)}>Clear filters</button>}
           </div>
 
-          {recent.length > 0 && (
-            <section aria-label="Recent">
-              <h3>Recent</h3>
-              <ul class="wo-list">{recent.map((r) => row(r, 'recent'))}</ul>
-            </section>
-          )}
-          {items.length === 0 ? (
-            <p class="hint">No routes yet. Add a GPX file below.</p>
-          ) : shown.length === 0 ? (
-            <p class="empty">
-              No routes match.{' '}
-              <button onClick={() => setFilters(NO_ROUTE_FILTERS)}>Clear filters</button>
-            </p>
+          {map ? (
+            camera && (
+              <RouteOverview
+                items={shown}
+                favorites={favorites}
+                camera={camera}
+                onCamera={(update) => setCamera((was) => was && update(was))}
+                popup={popup}
+                onPopup={openPopup}
+                line={cardItem && routeIfLoaded(cardItem.id)}
+                card={card}
+                empty={
+                  items.length === 0 ? (
+                    'No routes yet. Add a GPX file in the list.'
+                  ) : shown.length === 0 ? (
+                    <>
+                      No routes match.
+                      <button onClick={() => setFilters(NO_ROUTE_FILTERS)}>Clear filters</button>
+                    </>
+                  ) : undefined
+                }
+              />
+            )
           ) : (
-            <ul class="wo-list">{shown.map((r) => row(r, 'all'))}</ul>
+            <>
+              {recent.length > 0 && (
+                <section aria-label="Recent">
+                  <h3>Recent</h3>
+                  <ul class="wo-list">{recent.map((r) => row(r, 'recent'))}</ul>
+                </section>
+              )}
+              {items.length === 0 ? (
+                <p class="hint">No routes yet. Add a GPX file below.</p>
+              ) : shown.length === 0 ? (
+                <p class="empty">
+                  No routes match.{' '}
+                  <button onClick={() => setFilters(NO_ROUTE_FILTERS)}>Clear filters</button>
+                </p>
+              ) : (
+                <ul class="wo-list">{shown.map((r) => row(r, 'all'))}</ul>
+              )}
+            </>
           )}
 
-          <details open={items.length === 0}>
-            <summary>Add a route</summary>
-            <p class="hint">
-              Choose a GPX file (a track or route with elevation) or a route file exported from this
-              app, or paste its text.
-            </p>
-            <textarea
-              rows={5}
-              value={text}
-              onInput={(e) => setText(e.currentTarget.value)}
-              aria-label="GPX or route file text"
-              spellcheck={false}
-            />
-            <div class="row">
-              <input
-                type="file"
-                accept=".gpx,.json,application/gpx+xml,application/json"
-                onChange={onFile}
-              />
-              <button disabled={!text.trim()} onClick={() => add(text)}>
-                Add
-              </button>
-            </div>
-          </details>
-          {message && (
-            <p class={message.ok ? 'hint' : 'error'} role={message.ok ? 'status' : 'alert'}>
-              {message.text}
-            </p>
+          {!map && (
+            <>
+              <details open={items.length === 0}>
+                <summary>Add a route</summary>
+                <p class="hint">
+                  Choose a GPX file (a track or route with elevation) or a route file exported from
+                  this app, or paste its text.
+                </p>
+                <textarea
+                  rows={5}
+                  value={text}
+                  onInput={(e) => setText(e.currentTarget.value)}
+                  aria-label="GPX or route file text"
+                  spellcheck={false}
+                />
+                <div class="row">
+                  <input
+                    type="file"
+                    accept=".gpx,.json,application/gpx+xml,application/json"
+                    onChange={onFile}
+                  />
+                  <button disabled={!text.trim()} onClick={() => add(text)}>
+                    Add
+                  </button>
+                </div>
+              </details>
+              {message && (
+                <p class={message.ok ? 'hint' : 'error'} role={message.ok ? 'status' : 'alert'}>
+                  {message.text}
+                </p>
+              )}
+              <div class="row">
+                <button onClick={onClose}>Back</button>
+              </div>
+            </>
           )}
-          <div class="row">
-            <button onClick={onClose}>Back</button>
-          </div>
         </div>
       </div>
       {deleting && (

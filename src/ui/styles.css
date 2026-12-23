@@ -1626,6 +1626,247 @@ select.chip.on {
 select.chip:disabled {
   opacity: 0.5;
 }
+/* ---- route overview map (FR-23) ---- */
+.view-switch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.view-switch .chip {
+  min-height: 44px;
+  min-width: 72px;
+}
+.view-switch .close {
+  width: 44px;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+  margin-left: 8px;
+}
+/* the title line of the map also holds the FTP line */
+.mapview .ftp-line {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mapview h2 + .view-switch {
+  margin-left: auto;
+}
+.picker label.sort[hidden] {
+  display: none;
+}
+.picker-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* the search and the filters share a row, so that the map gets the height */
+.mapview .picker-tools {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.picker.mapview .picker-tools .search {
+  flex: 1 1 160px;
+  width: auto;
+}
+.mapview .picker-tools .chips {
+  flex: 3 1 440px;
+}
+.picker.panel.wide.mapview {
+  width: 100%;
+  height: 100%;
+}
+.ov-map {
+  position: relative;
+  /* the rest of the dialog; the dialog scrolls when that is too little */
+  flex: 1 0 280px;
+  /* clip, not hidden: a focused marker outside must not scroll the map */
+  overflow: clip;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.picker > .ov-map {
+  flex-shrink: 0;
+}
+.ov-map:active {
+  cursor: grabbing;
+}
+.ov-map:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* brighter than the ride view's: at low zoom the coastlines must stay visible */
+.ov-map .tiles-layer,
+.ov-inset img {
+  filter: grayscale(0.75) brightness(0.7) contrast(0.9) sepia(0.45) hue-rotate(95deg);
+}
+.ov-map .line-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ov-marker {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  border-radius: 50%;
+}
+.ov-marker span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #04130a;
+  border: 2px solid var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ov-marker.group span {
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  background: var(--panel);
+  color: var(--fg);
+  border-color: var(--accent);
+}
+.ov-marker.on span {
+  background: var(--fg);
+  color: var(--bg);
+}
+.ov-marker:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -4px;
+}
+.ov-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ov-zoom button {
+  width: 44px;
+  padding: 0;
+  font-size: 24px;
+}
+.ov-inset {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--frame);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.ov-inset img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ov-inset span {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 4px;
+  min-height: 4px;
+  border: 1px solid var(--fg);
+}
+.ov-note {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  padding: 6px 6px 6px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: default;
+}
+.ov-pop {
+  position: absolute;
+  box-sizing: border-box;
+  width: 260px;
+  max-height: calc(100% - 40px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px #0008;
+  cursor: default;
+  user-select: text;
+  touch-action: pan-y;
+}
+.ov-pop:focus {
+  outline: none;
+}
+.ov-pop > * {
+  flex-shrink: 0;
+}
+.ov-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ov-card .route-thumb {
+  width: 100%;
+  height: 64px;
+}
+.ov-card .row {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.ov-list button {
+  text-align: left;
+}
+
+/* a low window: everything down to the map fits without scrolling */
+@media (max-height: 640px) {
+  .picker.mapview {
+    gap: 6px;
+    padding: 10px 16px;
+  }
+  .mapview .picker-tools {
+    gap: 6px;
+  }
+  .ov-map {
+    flex-basis: 250px;
+  }
+  .ov-pop {
+    gap: 4px;
+    padding: 8px;
+  }
+  .ov-card .route-thumb {
+    height: 36px;
+  }
+}
+
 .choice .chosen-route {
   color: var(--accent);
   font-size: 13px;

@@ -42,4 +42,4 @@ Keep these three behaviours when touching the update code. Never reload during a
 - Follow `specs/styleguide.md` for colors, type, shapes, and components.
 - Use serial (Oxford) commas in all prose, docs, and UI text.
 - Requirement IDs (FR-n) continue across PRDs; see the numbering note at the top of each PRD. A PRD's filename begins with its first FR number, padded to two digits (`specs/FR-07 Name PRD.md`).
-- Nothing is downloaded, stored, or sent without the rider's click. One named exception: map tiles for a route (FR-20), which the rider can turn off.
+- Nothing is downloaded, stored, or sent without the rider's click. One named exception: map tiles for a route (FR-20) and for the areas looked at in the route overview (FR-23), which the rider can turn off.

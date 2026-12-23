@@ -9,7 +9,7 @@ const FOLLOW_MARGIN = 64;
 /** Line points of a whole route; the follow view draws them all, so that hairpins stay on the road */
 const MAX_POINTS = 1000;
 
-function TileImage({ tile, visible }: { tile: Tile; visible: boolean }) {
+export function TileImage({ tile, visible }: { tile: Tile; visible: boolean }) {
   const [failed, setFailed] = useState(false);
   // A failed tile is tried again when it comes into view, or when the device is online again
   useEffect(() => {
@@ -39,7 +39,23 @@ function TileImage({ tile, visible }: { tile: Tile; visible: boolean }) {
   );
 }
 
-const onMap = (t: Tile, w: number, h: number) =>
+/** The credit of the map source (FR-20.7) */
+export function Attribution() {
+  return (
+    <div class="attribution">
+      {TILE_SOURCE.attribution.map((a, i) => (
+        <span key={a.href}>
+          <a href={a.href} target="_blank" rel="noopener">
+            {a.text}
+          </a>
+          {i < TILE_SOURCE.attribution.length - 1 && ' |'}{' '}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export const onMap = (t: Tile, w: number, h: number) =>
   t.left < w && t.top < h && t.left + t.width > 0 && t.top + t.height > 0;
 
 /** The route on map tiles, north up (FR-20). `at` is the distance in m. */
@@ -120,16 +136,7 @@ export function TiledMap({
           </g>
         </svg>
       )}
-      <div class="attribution">
-        {TILE_SOURCE.attribution.map((a, i) => (
-          <span key={a.href}>
-            <a href={a.href} target="_blank" rel="noopener">
-              {a.text}
-            </a>
-            {i < TILE_SOURCE.attribution.length - 1 && ' |'}{' '}
-          </span>
-        ))}
-      </div>
+      <Attribution />
     </div>
   );
 }

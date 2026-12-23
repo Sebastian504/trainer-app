@@ -2,6 +2,12 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.15: Route overview map
+
+- Choose a route by where it is: the **List / Map** switch in the route picker shows all your routes on a world map. Zoom from the whole world to a single valley, pick a marker to see its route up close, and start the ride from its card.
+- The search and the filters work on the map too. Routes are added in the list.
+- The map needs a window of at least 700 × 500 px and **Map background**. It loads map pictures from OpenTopoMap for the areas you look at.
+
 ## 0.14: Zones
 
 - **Power zones** from your FTP and **heart rate zones** from your maximum heart rate, with Strava’s boundaries. Enter the maximum and change the boundaries in **☰ → Settings → Zones**.

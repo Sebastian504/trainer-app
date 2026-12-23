@@ -28,6 +28,8 @@ export interface RouteFacts {
   thumb: number[];
   /** Metres of the route in each 0.5 % gradient band from -20 % to +30 % */
   bands: number[];
+  /** Latitude and longitude of the start, for the overview map (FR-23.6); missing only in an old index */
+  start?: [number, number];
 }
 
 const round = (v: number, digits: number) => {
@@ -80,6 +82,8 @@ export function routeFacts(r: Route): RouteFacts {
     gradient: r.length > 0 ? round((r.ascent / r.length) * 100, 1) : 0,
     thumb: thumbnailPoints(r.elevation),
     bands: gradientSummary(r),
+    // 5 decimals are about a metre
+    start: [round(r.lat[0] as number, 5), round(r.lon[0] as number, 5)],
   };
 }
 

@@ -124,6 +124,8 @@ P = v · ( m · g · (s · d + crr) + ½ · 1.2 · CdA · v² )
 
 with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, and your `crr` and `CdA` from the settings. The gear does not matter, because it scales both sides of the equation. The speed is limited to 45 km/h on descents and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
 
+**The overview map.** On a screen of at least 700 × 500 px, the **List / Map** switch in the picker shows your routes on a world map, with a marker at the start of each one. Drag to pan, and zoom in five steps (world, continent, country, region, and local) with **+** and **−**, the wheel, a pinch, or a double-click; arrow keys and **+** / **−** work too. Markers that would overlap are merged and show the number of routes. A marker opens a card with the facts of the route, its line on the map, **Start ride**, and **Details**, which opens its row in the list. The map zooms in on the selected route, and goes back when you close the card. Search and filters apply to both views. The overview loads map pictures of the areas you look at, and needs **Map background**.
+
 **The map.** Route maps (ride view, climb view, and preview) show dimmed [OpenTopoMap](https://opentopomap.org/about) tiles behind the line, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead, and **Whole route** / **Follow** switches between the two. The tile server sees your IP address and which area you look at; your rides, route files, and figures are not sent. Switch **Map background** off in **☰ → Settings** and no tile is requested. Offline, the line is drawn without the map (apart from tiles your browser still has).
 
 ## Recording, export and history
@@ -207,7 +209,7 @@ On the first run, a dialog asks whether you use virtual or physical gears, then 
 
 Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://sebastian504.github.io/trainer-app/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
-It is a static page: no backend, and no network calls apart from the map tiles behind a route (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
+It is a static page: no backend, and no network calls apart from the map tiles behind a route and in the route overview (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
 
 ### How it works
 
@@ -234,6 +236,7 @@ src/
   libraryView.ts    filtering, sorting, and recents of the workout picker
   route.ts          GPX and route files: parsing, 25 m resampling, gradient lookups
   mapTiles.ts       the map behind a route: projection, view, tile selection, and the tile source
+  overviewMap.ts    the route overview map: zoom steps, camera, and grouping of the markers
   routeFacts.ts     route facts, gradient summary, thumbnail points, and the ride time model
   routeView.ts      filtering, sorting, and recents of the route picker
   routeLibrary.ts   built-in and imported routes, favorites, last-ridden, effort

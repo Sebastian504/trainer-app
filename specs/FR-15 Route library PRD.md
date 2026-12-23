@@ -98,7 +98,7 @@ The built-in index, which the build already writes (FR-11.12), carries the thumb
 
 ### The picker
 
-The layout and the behaviour follow the workout picker, with these controls from top to bottom:
+The picker also has a map view, which the [route overview map PRD](FR-23%20Route%20overview%20map%20PRD.md) describes. The layout and the behaviour of the list follow the workout picker, with these controls from top to bottom:
 
 1. **The FTP line.** "Times at Steady, 75 % of your FTP (225 W) · Change", where Change opens a small menu with the three efforts. Without an FTP, "No FTP set: times are not shown. Set up your FTP."
 2. **Search** by name.
