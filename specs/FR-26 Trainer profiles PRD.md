@@ -40,7 +40,7 @@ The trainer mass can also be typed in. The **trainer mass** setting moves into t
 
 ## The test ride
 
-Started from **☰ → Settings → Trainer test**, with a trainer connected and no ride running. It sends gradients directly, without the gear model, and is not recorded as a ride. The rider can stop at any time, which changes nothing.
+Started from **☰ → Settings → Trainer test**, with a trainer connected and no ride running. It sends gradients directly, without the gear model, and is not recorded as a ride. While it runs, the app must not send its own gradient, which since FR-24 it works out and sends once a second in simulation and would overwrite the test's. The rider can stop at any time, which changes nothing.
 
 ### Part 1: trainer mass
 

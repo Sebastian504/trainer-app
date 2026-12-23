@@ -50,7 +50,7 @@ A table belongs to a **course**: a fingerprint of the route's elevation, coordin
 - Deleting a route keeps its times. Importing the same file again brings them back.
 - A built-in route that changes in a new version of the app starts a new table.
 
-Each entry also carries the version of the speed model. If the model ever changes in a way that changes times, only entries of the current version are ranked, and the older ones are listed below as earlier times.
+Each entry also carries the version of the speed model. FR-24 did not give the model a version number, so this feature adds one, starting at 1. If the model ever changes in a way that changes times, only entries of the current version are ranked, and the older ones are listed below as earlier times.
 
 Changes of mass, CdA, or crr do **not** start a new table. Each entry shows the values it was ridden with.
 
