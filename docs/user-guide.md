@@ -84,13 +84,13 @@ With **virtual gears** the bike stays in one gear and the app shifts 24 gears by
 
 ### Your trainer
 
-The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. The first time, it offers a test ride. Find it later under **☰ → Settings → Trainer test**, with the trainer connected and no ride running.
+The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. The first time, it offers a test. Find it later under **☰ → Settings → Trainer test**, with the trainer connected and no ride running. There are two, and you run each on its own:
 
-1. Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. This measures the **trainer mass**: the rider weight the trainer assumes, which the app corrects for. It is not your weight.
-2. If you like, also test the **highest gradient**. Shift to your easiest gear and pedal slowly. The gradient rises in steps of 2 % until the resistance stops rising. The steps get hard; the large **Stop** button ends them, and the result is then “at least” the last step.
-3. Press **Save** to keep the result, or **Discard** to change nothing.
+1. **Trainer mass.** Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. The trainer mass is the rider weight the trainer assumes, which the app corrects for. It is not your weight.
+2. **Highest gradient.** Shift to your easiest gear and pedal slowly. The gradient rises in steps of 2 % until the resistance stops rising. The steps get hard; the large **Stop** button ends them, and the result is then “at least” the last step.
+   After either test, press **Save** to keep the result, or **Discard** to change nothing.
 
-The test is not saved as a ride. It changes how a ride feels, not your time on a route. **☰ → Settings** shows the profile of the connected trainer, where you can type in another mass or delete the profile.
+A test is not saved as a ride. It changes how a ride feels, not your time on a route. **☰ → Settings** shows the profile of the connected trainer, where you can type in another mass or delete the profile.
 
 ### Structured workouts
 

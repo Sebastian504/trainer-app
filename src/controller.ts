@@ -14,7 +14,7 @@ import {
   UNNAMED_TRAINER,
   type TrainerProfile,
 } from './trainerProfile';
-import { TrainerTest } from './trainerTest';
+import { TrainerTest, type TestKind } from './trainerTest';
 import { ControlError } from './ble/ftms';
 import { explainConnectError, isChooserCancelled } from './ble/errors';
 import { Calibration } from './calibration';
@@ -483,14 +483,15 @@ export class Controller {
   }
 
   /** With a trainer connected and no ride on. Returns false when it cannot start. */
-  startTrainerTest(): boolean {
+  startTrainerTest(kind: TestKind): boolean {
     const t = this.trainer;
     const s = this.recorder.status;
     if (!t || this.status.trainer !== 'connected' || this.trainerName === undefined) return false;
     if (s === 'running' || s === 'paused') return false;
     if (this.calibration?.running || this.trainerTest?.running) return false;
     let was = false;
-    const test: TrainerTest = new TrainerTest({
+    const test: TrainerTest = new TrainerTest(kind, {
+      trainerMass: this.settings.trainerMass,
       name: this.trainerName,
       reportedMaxPct: t.inclinationRange.maxPct,
       send: (gradientPct) => {
@@ -525,10 +526,10 @@ export class Controller {
   /** Keep what the test measured in the profile of the tested trainer */
   saveTrainerTest(): void {
     const test = this.trainerTest;
-    if (!test || test.running || !test.mass?.ok) return;
+    if (!test?.hasResult) return;
     const profile = this.trainers.update(test.name, {
-      trainerMass: test.mass.mass,
       testedAt: Date.now(),
+      ...(test.mass?.ok ? { trainerMass: test.mass.mass } : {}),
       ...(test.maxGradient ? { maxGradient: test.maxGradient } : {}),
     });
     if (test.name === this.trainerName) this.useMass(profile.trainerMass);

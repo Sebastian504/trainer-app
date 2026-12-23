@@ -6,10 +6,10 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md). It builds on the gradient-only trai
 
 **Status: implemented in 0.18 (FR-26.1 to FR-26.7), tested with unit tests and the mock trainer only. The acceptance check on each real trainer is still to do.** Choices made while building:
 
-- A test stopped by the rider in part 2 says only that the trainer delivers "at least x %". Such a result never lowers the reported maximum: it replaces it only when it is higher.
-- Nothing is stored until the rider presses **Save**. Stopping part 1 discards the test; **Stop** in part 2 ends that part and shows its result, which can still be discarded.
-- Part 1 starts with a 20 s lead-in at 1 %. The speed check compares the 5th and 95th percentile with the median, so that one odd second does not spoil a test.
-- Part 2 starts at 0 %, holds each step for 20 s (the first 10 s dropped), and counts a step as raising the force if it adds at least half of what the trainer mass predicts. A refused command ends it like a step that adds nothing.
+- A test stopped by the rider in the gradient test says only that the trainer delivers "at least x %". Such a result never lowers the reported maximum: it replaces it only when it is higher.
+- Nothing is stored until the rider presses **Save**. Stopping the mass test discards it; **Stop** in the gradient test ends it and shows its result, which can still be discarded.
+- The mass test starts with a 20 s lead-in at 1 %. The speed check compares the 5th and 95th percentile with the median, so that one odd second does not spoil a test.
+- The gradient test starts at 0 %, holds each step for 20 s (the first 10 s dropped), and counts a step as raising the force if it adds at least half of what the trainer mass predicts. A refused command ends it like a step that adds nothing.
 
 ## Overview
 
@@ -43,11 +43,11 @@ A profile is kept on the device under the trainer's Bluetooth name. Two trainers
 
 The trainer mass can also be typed in. The **trainer mass** setting moves into the profile of the connected trainer. A profile can be deleted.
 
-## The test ride
+## The test rides
 
-Started from **☰ → Settings → Trainer test**, with a trainer connected and no ride running. It sends gradients directly, without the gear model, and is not recorded as a ride. While it runs, the app must not send its own gradient, which since FR-24 it works out and sends once a second in simulation and would overwrite the test's. The rider can stop at any time, which changes nothing.
+**☰ → Settings → Trainer test** opens a choice of two tests, each run and saved on its own, with a trainer connected and no ride running. A test sends gradients directly, without the gear model, and is not recorded as a ride. While it runs, the app must not send its own gradient, which since FR-24 it works out and sends once a second in simulation and would overwrite the test's. The rider can stop at any time, which changes nothing.
 
-### Part 1: trainer mass
+### Trainer mass test
 
 The rider picks an easy gear on the bike and keeps a wheel speed of about 18 km/h. The app steps the gradient 1, 2, 3, 4, 3, 2, and 1 %, 30 s each, and drops the first 10 s of each step while the trainer settles. The steps go up and down so that drift cancels.
 
@@ -55,7 +55,9 @@ For each second, the force is the power divided by the wheel speed. A straight l
 
 The result is refused, with the reason, if the speed varied by more than 15 %, the points do not fit a line well (R² below 0.9), the up and down steps disagree by more than 15 %, or the mass is outside 30 to 150 kg.
 
-### Part 2: highest gradient (optional)
+### Highest gradient test
+
+It judges how much each step should add by the trainer mass in the profile, measured or not.
 
 The rider shifts to the easiest gear and pedals slowly. The app raises the gradient in steps of 2 % until the force stops rising, the reported maximum plus 4 % is reached, or the rider stops. The result is the last gradient that raised the force, or "at least x %" if the rider stopped first. The screen warns that the steps get hard, and **Stop** is large.
 
@@ -71,8 +73,8 @@ The calibration ride (FR-8.4) stays as a check of the result. The resistance che
    1. **FR-26.1 Identity.** Name, and manufacturer, model, and firmware where offered. A trainer without the Device Information service works as before.
    2. **FR-26.2 Store.** Profiles on the device, with migration of the current trainer mass setting.
    3. **FR-26.3 Apply.** On connect and reconnect, before the first command.
-   4. **FR-26.4 Mass test.** As in Part 1. The fit and its checks are pure.
-   5. **FR-26.5 Gradient test.** As in Part 2.
+   4. **FR-26.4 Mass test.** As in the trainer mass test. The fit and its checks are pure.
+   5. **FR-26.5 Gradient test.** As in the highest gradient test.
    6. **FR-26.6 Settings.** The connected trainer's profile is shown, edited, tested, and deleted in Settings.
    7. **FR-26.7 Documentation.** README and user guide.
 

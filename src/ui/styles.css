@@ -1093,6 +1093,13 @@ button.link {
   margin-left: 12px;
   color: var(--fg);
 }
+.panel .test-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+}
 .panel .test-stop {
   min-height: 80px;
   font-size: 28px;

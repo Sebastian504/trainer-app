@@ -183,7 +183,7 @@ The app keeps a profile for each trainer, on the device, under the trainer's Blu
 - **Trainer mass:** the rider mass the trainer assumes when it turns gradient into resistance. Default 75 kg; after the update to 0.18, your old setting goes to the first trainer you connect.
 - **Highest gradient:** the steepest gradient the trainer really delivers. Without a test, the range the trainer reports is used.
 
-**☰ → Settings → Trainer test** measures both in a short ride that is not recorded. You keep an easy gear at about 18 km/h for four minutes while the app raises the gradient from 1 to 4 % and lowers it again; the mass follows from how the force grows with the gradient. A result is refused, with the reason, if the speed or the readings are too unsteady. The second, optional part raises the gradient in steps of 2 % until the resistance stops rising. Nothing changes until you press **Save**. A profile can also be edited or deleted in **☰ → Settings**. The design is in `specs/FR-26 Trainer profiles PRD.md`.
+**☰ → Settings → Trainer test** offers one test for each, run on their own and not recorded as rides. For the mass, you keep an easy gear at about 18 km/h for four minutes while the app raises the gradient from 1 to 4 % and lowers it again; the mass follows from how the force grows with the gradient. A result is refused, with the reason, if the speed or the readings are too unsteady. The gradient test raises the gradient in steps of 2 % until the resistance stops rising. Nothing changes until you press **Save**. A profile can also be edited or deleted in **☰ → Settings**. The design is in `specs/FR-26 Trainer profiles PRD.md`.
 
 ## Coach folder
 

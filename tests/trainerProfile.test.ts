@@ -174,7 +174,7 @@ describe('the trainer test ride', () => {
     for (const noise of [0, 0.05]) {
       it(`finds ${mass} kg within 3 % with ${noise * 100} % noise`, async () => {
         const { c, store } = await rig({ trainerMass: mass, noise });
-        expect(c.startTrainerTest()).toBe(true);
+        expect(c.startTrainerTest('mass')).toBe(true);
         await run(PART_1_S);
         const result = c.trainerTest?.mass;
         expect(result?.ok).toBe(true);
@@ -191,7 +191,7 @@ describe('the trainer test ride', () => {
 
   it('sends only its own gradients, and the app’s again afterwards', async () => {
     const { c, trainer } = await rig();
-    c.startTrainerTest();
+    c.startTrainerTest('mass');
     const from = trainer.commandLog.length - 1;
     await run(PART_1_S - 2);
     const sent = trainer.commandLog.slice(from).map((s) => s.gradient);
@@ -206,29 +206,41 @@ describe('the trainer test ride', () => {
   it('changes nothing when stopped, refused, or disconnected', async () => {
     const { c, trainer, trainers } = await rig();
     const before = trainers.get('Mock trainer');
-    c.startTrainerTest();
+    c.startTrainerTest('mass');
     await run(60);
     c.trainerTest?.stop();
     expect(c.trainerTest?.phase).toBe('cancelled');
     c.saveTrainerTest();
     trainer.cadence = 0;
-    c.startTrainerTest();
+    c.startTrainerTest('mass');
     await run(PART_1_S);
     expect(c.trainerTest?.mass?.ok).toBe(false);
     c.saveTrainerTest();
-    c.startTrainerTest();
+    c.startTrainerTest('mass');
     trainer.dropConnection();
     expect(c.trainerTest?.phase).toBe('cancelled');
     expect(trainers.get('Mock trainer')).toEqual(before);
     c.dispose();
   });
 
+  it('saves only what the test measured', async () => {
+    const { c } = await rig();
+    c.setTrainerMass(82);
+    c.startTrainerTest('gradient');
+    await run(3 * 20);
+    c.trainerTest?.stop();
+    c.saveTrainerTest();
+    expect(c.trainerProfile).toMatchObject({
+      trainerMass: 82,
+      maxGradient: { pct: 4, atLeast: true },
+    });
+    c.dispose();
+  });
+
   it('finds that a trainer reporting 20 % delivers 12 %', async () => {
     const { c, trainer } = await rig({ maxDeliveredPct: 12, noise: 0.05 });
-    c.startTrainerTest();
-    await run(PART_1_S);
     trainer.cadence = 40;
-    c.trainerTest?.startGradient();
+    c.startTrainerTest('gradient');
     await run(12 * 20);
     expect(c.trainerTest?.phase).toBe('done');
     const max = c.trainerTest?.maxGradient;

@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import {
   GRADIENT_STEP_PCT,
@@ -5,14 +6,17 @@ import {
   MASS_STEPS,
   MASS_STEP_S,
   TARGET_SPEED_KMH,
+  type TestKind,
 } from '../trainerTest';
 import { backdrop } from './backdrop';
 import { clock, num } from './format';
 
-/** The test ride of the connected trainer (FR-26.4, FR-26.5) */
+/** The two tests of the connected trainer (FR-26.4, FR-26.5): choose one, ride it, keep it */
 export function TrainerTestPanel(props: { controller: Controller; onClose: () => void }) {
   const c = props.controller;
   const test = c.trainerTest;
+  const [chosen, setChosen] = useState<TestKind>();
+  const kind = test?.kind ?? chosen;
   const phase = test?.phase;
   const running = test?.running ?? false;
   const speed = c.state.realSpeed();
@@ -21,8 +25,13 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
   const connected = c.status.trainer === 'connected';
   const mass = test?.mass;
   const max = test?.maxGradient;
+  const saved = c.trainerProfile?.maxGradient;
   const offSpeed = kmh === undefined || Math.abs(kmh - TARGET_SPEED_KMH) > 2;
   const minutes = Math.ceil((LEAD_IN_S + MASS_STEPS.length * MASS_STEP_S) / 60);
+  const back = () => {
+    c.closeTrainerTest();
+    setChosen(undefined);
+  };
 
   return (
     <div
@@ -30,19 +39,55 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
       role="dialog"
       aria-label="Trainer test"
       // a result waits for the rider's answer
-      {...backdrop(props.onClose, () => !running && !mass?.ok)}
+      {...backdrop(props.onClose, () => !running && !test?.hasResult)}
     >
       <div class="panel">
-        <h2>Trainer test</h2>
-        {(!test || phase === 'cancelled') && (
+        <h2>
+          {kind === 'mass'
+            ? 'Trainer mass test'
+            : kind === 'gradient'
+              ? 'Highest gradient test'
+              : 'Trainer test'}
+        </h2>
+        {!kind && (
+          <>
+            <p class="hint">{c.trainerName}. Each test can be run on its own.</p>
+            <button class="test-choice" onClick={() => setChosen('mass')}>
+              <strong>Trainer mass</strong>
+              <span class="hint">
+                Makes the resistance fit. About {minutes} minutes, easy. Now{' '}
+                {c.settings.trainerMass} kg.
+              </span>
+            </button>
+            <button class="test-choice" onClick={() => setChosen('gradient')}>
+              <strong>Highest gradient</strong>
+              <span class="hint">
+                Finds the steepest the trainer really gives. Gets hard. Now{' '}
+                {saved
+                  ? `${saved.atLeast ? 'at least ' : ''}${saved.pct} %, measured`
+                  : `${c.trainer?.inclinationRange.maxPct} %, as reported`}
+                .
+              </span>
+            </button>
+          </>
+        )}
+
+        {kind && (!test || phase === 'cancelled') && (
           <>
             {phase === 'cancelled' && <p>The test was stopped. Nothing changed.</p>}
-            <p>
-              The test measures the trainer mass of {c.trainerName}, in about {minutes} minutes.
-              Shift your bike to an easy gear and keep the wheel at about {TARGET_SPEED_KMH} km/h.
-              The app raises the gradient from 1 to 4 % and lowers it again. It is not recorded as a
-              ride.
-            </p>
+            {kind === 'mass' ? (
+              <p>
+                Shift your bike to an easy gear and keep the wheel at about {TARGET_SPEED_KMH} km/h.
+                The app raises the gradient from 1 to 4 % and lowers it again, in about {minutes}{' '}
+                minutes. It is not recorded as a ride.
+              </p>
+            ) : (
+              <p>
+                Shift to your easiest gear and pedal slowly. The app raises the gradient in steps of{' '}
+                {GRADIENT_STEP_PCT} % until the resistance stops rising. The steps get hard; press
+                Stop when it is enough. It is not recorded as a ride.
+              </p>
+            )}
             {!connected && <p class="warn">Connect the trainer first.</p>}
           </>
         )}
@@ -74,39 +119,29 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
           </>
         )}
 
-        {(phase === 'massDone' || phase === 'done') && mass && (
-          <>
-            {mass.ok ? (
-              <p>
-                Trainer mass: <strong>{mass.mass} kg</strong> (before: {c.settings.trainerMass} kg).
-              </p>
+        {phase === 'done' && kind === 'mass' && mass?.ok && (
+          <p>
+            Trainer mass: <strong>{mass.mass} kg</strong> (before: {c.settings.trainerMass} kg).
+          </p>
+        )}
+        {phase === 'done' && mass && !mass.ok && (
+          <p class="warn">No result. {mass.reason} Nothing changed.</p>
+        )}
+        {phase === 'done' && kind === 'gradient' && (
+          <p>
+            {max ? (
+              <>
+                Highest gradient:{' '}
+                <strong>
+                  {max.atLeast ? 'at least ' : ''}
+                  {max.pct} %
+                </strong>
+                .
+              </>
             ) : (
-              <p class="warn">No result. {mass.reason} Nothing changed.</p>
+              'No result: the test ended too early. Nothing changed.'
             )}
-            {phase === 'done' && (
-              <p>
-                {max ? (
-                  <>
-                    Highest gradient:{' '}
-                    <strong>
-                      {max.atLeast ? 'at least ' : ''}
-                      {max.pct} %
-                    </strong>
-                    .
-                  </>
-                ) : (
-                  'Highest gradient: not measured.'
-                )}
-              </p>
-            )}
-            {phase === 'massDone' && mass.ok && (
-              <p class="hint">
-                You can also find the steepest gradient the trainer really gives. Shift to your
-                easiest gear and pedal slowly. The app raises the gradient in steps of{' '}
-                {GRADIENT_STEP_PCT} % until the resistance stops rising. The steps get hard.
-              </p>
-            )}
-          </>
+          </p>
         )}
 
         {running ? (
@@ -115,20 +150,26 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
           </button>
         ) : (
           <div class="row">
-            <button onClick={props.onClose}>{mass?.ok ? 'Discard' : 'Close'}</button>
-            {phase === 'massDone' && mass?.ok && (
-              <button disabled={!connected} onClick={() => test?.startGradient()}>
-                Test highest gradient
-              </button>
-            )}
-            {mass?.ok && (phase === 'massDone' || phase === 'done') ? (
-              <button class="primary" onClick={() => (c.saveTrainerTest(), props.onClose())}>
-                Save
-              </button>
+            {!kind ? (
+              <button onClick={props.onClose}>Close</button>
+            ) : test?.hasResult ? (
+              <>
+                <button onClick={back}>Discard</button>
+                <button class="primary" onClick={() => (c.saveTrainerTest(), back())}>
+                  Save
+                </button>
+              </>
             ) : (
-              <button class="primary" disabled={!connected} onClick={() => c.startTrainerTest()}>
-                {test ? 'Run again' : 'Start'}
-              </button>
+              <>
+                <button onClick={back}>Back</button>
+                <button
+                  class="primary"
+                  disabled={!connected}
+                  onClick={() => c.startTrainerTest(kind)}
+                >
+                  {test ? 'Run again' : 'Start'}
+                </button>
+              </>
             )}
           </div>
         )}

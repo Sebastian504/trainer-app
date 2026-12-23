@@ -159,12 +159,16 @@ export function gradientResult(
   return { done: false };
 }
 
-export type TestPhase = 'mass' | 'massDone' | 'gradient' | 'done' | 'cancelled';
+/** The two tests, each run on its own */
+export type TestKind = 'mass' | 'gradient';
+export type TestPhase = TestKind | 'done' | 'cancelled';
 
 export interface TrainerTestDeps {
   /** Bluetooth name of the trainer under test */
   name: string;
   reportedMaxPct: number;
+  /** The mass in the profile: the gradient test judges by it how much a step should add */
+  trainerMass: number;
   /** Send this gradient; rejects when the trainer refuses it */
   send: (gradientPct: number) => void | Promise<void>;
   read: () => Partial<TestReading>;
@@ -173,7 +177,7 @@ export interface TrainerTestDeps {
 
 /** Runs the test, one tick a second. Nothing is stored here: the rider saves the result. */
 export class TrainerTest {
-  phase: TestPhase = 'mass';
+  phase: TestPhase;
   mass?: MassResult;
   maxGradient?: MaxGradient;
   /** Seconds into the lead-in, then into the step */
@@ -185,7 +189,12 @@ export class TrainerTest {
   private steps: number[] = [];
   private timer?: ReturnType<typeof setInterval>;
 
-  constructor(private deps: TrainerTestDeps) {}
+  constructor(
+    readonly kind: TestKind,
+    private deps: TrainerTestDeps,
+  ) {
+    this.phase = kind;
+  }
 
   get name(): string {
     return this.deps.name;
@@ -212,18 +221,17 @@ export class TrainerTest {
   }
 
   start(): void {
-    this.begin('mass', -1);
-  }
-
-  /** Part 2, after a mass was found */
-  startGradient(): void {
-    if (this.phase !== 'massDone' || !this.mass?.ok) return;
+    if (this.kind === 'mass') return this.begin('mass', -1);
     this.steps = gradientSteps(this.deps.reportedMaxPct);
-    this.measured = [];
     this.begin('gradient', 0);
   }
 
-  /** The rider ends the part that runs. Part 1 is then lost, part 2 gives "at least". */
+  /** There is something to keep */
+  get hasResult(): boolean {
+    return this.phase === 'done' && (!!this.mass?.ok || !!this.maxGradient);
+  }
+
+  /** The rider ends the test. The mass test is then lost, the gradient test gives "at least". */
   stop(): void {
     if (this.phase === 'gradient') this.finishGradient('rider');
     else if (this.phase === 'mass') this.cancel();
@@ -258,7 +266,7 @@ export class TrainerTest {
       if (phase === 'gradient') return this.finishGradient('trainer');
       const why = e instanceof Error ? e.message : String(e);
       this.mass = { ok: false, reason: `The trainer did not take the command: ${why}` };
-      this.end('massDone');
+      this.end('done');
     };
     try {
       void Promise.resolve(this.deps.send(this.gradient)).catch(failed);
@@ -301,13 +309,17 @@ export class TrainerTest {
     this.stepReadings = [];
     if (this.phase === 'mass' && this.step >= MASS_STEPS.length) {
       this.mass = fitMass(this.readings);
-      this.end('massDone');
+      this.end('done');
     }
   }
 
   private finishGradient(stopped?: 'rider' | 'trainer'): boolean {
-    const mass = this.mass?.ok ? this.mass.mass : 0;
-    const { done, result } = gradientResult(this.measured, this.steps, mass, stopped);
+    const { done, result } = gradientResult(
+      this.measured,
+      this.steps,
+      this.deps.trainerMass,
+      stopped,
+    );
     if (!done) return false;
     this.maxGradient = result;
     this.end('done');

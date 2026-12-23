@@ -330,7 +330,7 @@ export function SettingsPanel(props: {
                         : `${trainer.range.maxPct} %, as the trainer reports it`}
                       <br />
                       {profile?.testedAt
-                        ? `Tested on ${new Date(profile.testedAt).toLocaleDateString()}`
+                        ? `Last tested on ${new Date(profile.testedAt).toLocaleDateString()}`
                         : 'Not tested yet'}
                     </p>
                     <button
