@@ -25,7 +25,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
 2. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
-4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again, ride, and press **Stop** to finish. A dialog then offers the `.fit` file and, for a route or workout ride, a picture of the ride.
+4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again (the app goes to full screen), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and, for a route or workout ride, a picture of the ride.
 
 The screen stays on while a ride is running.
 
@@ -40,13 +40,14 @@ The screen stays on while a ride is running.
 
 ### Controls
 
-| Key   | Action                                                                   |
-| ----- | ------------------------------------------------------------------------ |
-| → / ← | Shift harder / easier                                                    |
-| ↑ / ↓ | Gradient +0.5% / −0.5%                                                   |
-| Space | Start, pause or resume                                                   |
-| N     | Skip to the next workout step, or on a route to the next gradient change |
-| D     | Show or hide the debug drawer                                            |
+| Key          | Action                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| → / ←        | Shift harder / easier                                                                                                                         |
+| ↑ / ↓        | Gradient +0.5% / −0.5%                                                                                                                        |
+| Space        | Start, pause or resume                                                                                                                        |
+| Enter, Enter | Skip to the next workout step, or on a route to the next gradient change. The first press frames **Skip**, the second one, within 3 s, skips. |
+| F            | Full screen on or off                                                                                                                         |
+| D            | Show or hide the debug drawer                                                                                                                 |
 
 Stop is a button only and asks for confirmation. The shift and gradient controls do nothing during an ERG step.
 
@@ -64,7 +65,7 @@ Built in: 17 workouts in eight types (test, recovery, endurance, tempo and sweet
 
 **Parameters.** A workout can declare up to 8 parameters (warm-up power, your FTP, the number of repeats, a duration in minutes…). When you select it, a dialog asks for them, pre-filled with the values you used last time, with a live preview of the target graph, number of steps and total time. Out-of-range values, values off the step, and combinations that make a workout invalid (for example more than 6 hours) are refused. The values are fixed for the ride and remembered per workout on this device.
 
-**During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and the target power large beside your power. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `N`) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
+**During a workout** the ride view shows the whole workout as a target graph with a "now" marker, the current step with a large countdown, a preview of the next step, "ERG" or "Free" to say who is in control, and the target power large beside your power. In the last 10 s of a step the countdown and next-step preview change colour and pulse (no sound). **Skip** (or `Enter` twice) ends the step at once; skipping the last step completes the workout. Pausing and auto-pausing stop the workout clock. When the workout is complete the trainer returns to simulation with your last gear and gradient, recording continues, and you can keep riding or stop.
 
 **Soft start and adjusting ERG.** A trainer in ERG sets the resistance that gives the target power at your current cadence, so from a standstill it is very hard to get going. The app therefore holds the trainer at 40 W until you pedal at 35 rpm or more, then raises the power by 10 W per second up to the target ("target 150 W (easing in)"). It does the same after a pause, or if you stop pedalling for 2 seconds. In an ERG step, **Harder** and **Easier** (or → and ←) raise and lower the target by 5 W for that step only; the gear tile shows the change, and the next step starts as planned. Test steps (the FTP effort, the ramp, and the CP efforts) cannot be changed, so their results stay comparable.
 

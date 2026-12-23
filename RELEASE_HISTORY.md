@@ -7,6 +7,8 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **Each trainer has its own profile**, remembered by its name and used as soon as it connects. Your old trainer mass setting goes to the first trainer you connect.
 - **Trainer test:** **☰ → Settings → Trainer test** offers two tests, each on its own: one measures, in about four minutes, the rider mass your trainer assumes, so that the resistance fits, and one finds the steepest gradient the trainer really gives. Neither is saved as a ride.
 - The trainer mass moved from **Advanced** to the new **Trainer** section of the settings, where you can also delete a profile.
+- **Full screen:** starting a ride switches to full screen by itself, and **F** turns it on or off.
+- **Skip from the keyboard** is now **Enter** pressed twice (it was **N**): the first press frames the Skip button, the second skips.
 
 ## 0.17: Route races
 

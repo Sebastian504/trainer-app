@@ -47,6 +47,8 @@ import type { UpdateNotice } from '../appUpdate';
 const AUTO_PROMPT_W = 80;
 const AUTO_PROMPT_MS = 10_000;
 const FOCUS_KEY = 'trainer-app.focus';
+/** How long the first Enter keeps Skip armed for the second one */
+const SKIP_ARMED_MS = 3000;
 
 interface Props {
   /** The message of a new version waiting to be installed, shown in the snack bar */
@@ -114,13 +116,28 @@ export function App({
     const id = window.setTimeout(() => sync.clearMessage(), 8000);
     return () => window.clearTimeout(id);
   }, [coachMessage, sync]);
+  const rideOn = c.recorder.status === 'running' || c.recorder.status === 'paused';
+  const [snack, setSnack] = useState<string>();
+  /** The first Enter arms Skip for the step named here; a second Enter skips it */
+  const [skipArmed, setSkipArmed] = useState<string>();
+  const skipArmedRef = useRef<string | undefined>(undefined);
+  skipArmedRef.current = skipArmed;
+  useEffect(() => {
+    if (!skipArmed) return;
+    const t = setTimeout(() => setSkipArmed(undefined), SKIP_ARMED_MS);
+    return () => clearTimeout(t);
+  }, [skipArmed]);
+  /** What Skip would end now. Undefined while there is nothing to skip in a ride. */
+  const canSkip = rideOn && (c.route ? c.canSkipRoute : !!c.currentStep);
+  const skipAt = !canSkip ? undefined : c.route ? 'route' : `step ${c.position?.index}`;
+  const skipAtRef = useRef<string | undefined>(undefined);
+  skipAtRef.current = skipAt;
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
   const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
   const startOpen = useRef(false);
   startOpen.current = !!startStep;
   /** A ride is chosen and waits for Start, so that the rider can get ready first */
   const [prepared, setPrepared] = useState(false);
-  const rideOn = c.recorder.status === 'running' || c.recorder.status === 'paused';
   // a coach link chooses a ride too
   const ready = !rideOn && (prepared || links.selected);
   const readyRef = useRef(false);
@@ -131,6 +148,26 @@ export function App({
       localStorage.setItem(FOCUS_KEY, v ? 'ride' : 'climb');
       return !v;
     });
+
+  /** Switches the browser to full screen and says how to get out again. `quiet` hides failures. */
+  const enterFullscreen = (quiet = false) => {
+    if (document.fullscreenElement) return;
+    const el = document.documentElement;
+    if (!el.requestFullscreen) {
+      if (!quiet) setSnack('Full screen is not available in this browser.');
+      return;
+    }
+    el.requestFullscreen().then(
+      () => setSnack('Full screen. Press F or Esc to exit, or use the ☰ menu.'),
+      () => {
+        if (!quiet) setSnack('The browser did not allow full screen.');
+      },
+    );
+  };
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else enterFullscreen();
+  };
 
   /** Pause and resume as before; with no ride on, ask what to ride first */
   const play = () => {
@@ -185,6 +222,8 @@ export function App({
     };
   })();
   const startRide = () => {
+    // the browser allows this only straight from a click or a key press
+    enterFullscreen(true);
     links.dismiss();
     setPrepared(false);
     setStartStep(undefined);
@@ -222,7 +261,6 @@ export function App({
     }
   });
 
-  const [snack, setSnack] = useState<string>();
   useEffect(
     () =>
       updates.subscribe(() => {
@@ -246,44 +284,48 @@ export function App({
     return () => clearTimeout(t);
   }, [snack]);
 
-  /** Switches the browser to full screen and says how to get out again */
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-      return;
-    }
-    const el = document.documentElement;
-    if (!el.requestFullscreen) {
-      setSnack('Full screen is not available in this browser.');
-      return;
-    }
-    el.requestFullscreen().then(
-      () => setSnack('Full screen. Press Esc to exit, or use the ☰ menu.'),
-      () => setSnack('The browser did not allow full screen.'),
-    );
-  };
-
   const [confirmStop, setConfirmStop] = useState(false);
   const stop = () => setConfirmStop(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const playRef = useRef(play);
   playRef.current = play;
+  const toggleFullscreenRef = useRef(toggleFullscreen);
+  toggleFullscreenRef.current = toggleFullscreen;
 
   useEffect(() => {
+    // `:focus-visible` cannot tell: a clicked button matches it as soon as a key is pressed
+    let tabbed = false;
+    const onPointer = () => {
+      tabbed = false;
+    };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
+      if (e.key === 'Tab') tabbed = true;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.overlay')) return; // a dialog is open: keys belong to it
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
+      if (e.key === 'Enter') {
+        // Enter on a control reached with the keyboard presses that control
+        if (tabbed && t.matches('a, button, summary, [tabindex]')) return;
+        const at = skipAtRef.current;
+        if (!at) return;
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        const second = skipArmedRef.current === at;
+        skipArmedRef.current = second ? undefined : at;
+        setSkipArmed(skipArmedRef.current);
+        if (second) c.skip();
+        return;
+      }
       const act: Record<string, () => void> = {
         ArrowRight: () => c.shift(1),
         ArrowLeft: () => c.shift(-1),
         ArrowUp: () => c.changeGradient(1),
         ArrowDown: () => c.changeGradient(-1),
         ' ': () => playRef.current(),
-        n: () => c.skip(),
-        N: () => c.skip(),
+        f: () => toggleFullscreenRef.current(),
+        F: () => toggleFullscreenRef.current(),
         v: () => c.route && toggleFocus(),
         V: () => c.route && toggleFocus(),
         d: () => setShowDebug((v) => !v),
@@ -293,10 +335,15 @@ export function App({
       if (!fn) return;
       e.preventDefault();
       (document.activeElement as HTMLElement | null)?.blur();
+      setSkipArmed(undefined);
       fn();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
   }, [c]);
 
   const physical = c.settings.gearing === 'physical';
@@ -367,10 +414,17 @@ export function App({
           </button>
           {(c.workout || c.route) && (
             <button
-              class="icon"
+              class={`icon skip${skipAt && skipArmed === skipAt ? ' armed' : ''}`}
               aria-label={c.route ? 'Skip to the next gradient change' : 'Skip step'}
-              title={c.route ? 'Skip to the next gradient change (N)' : 'Skip step (N)'}
-              onClick={() => c.skip()}
+              title={
+                c.route
+                  ? 'Skip to the next gradient change (Enter twice)'
+                  : 'Skip step (Enter twice)'
+              }
+              onClick={() => {
+                setSkipArmed(undefined);
+                c.skip();
+              }}
               disabled={c.route ? !c.canSkipRoute : !c.currentStep}
             >
               <span aria-hidden="true">⏭</span>
@@ -421,7 +475,7 @@ export function App({
               items: [
                 { label: 'Settings', onSelect: () => setShowSettings(true) },
                 {
-                  label: document.fullscreenElement ? 'Exit full screen' : 'Full screen',
+                  label: document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)',
                   onSelect: toggleFullscreen,
                 },
               ],

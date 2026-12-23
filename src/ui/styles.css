@@ -2406,6 +2406,29 @@ select.chip:disabled {
   outline: none;
   box-shadow: inset 0 -5px 0 var(--fg);
 }
+/* Skip waits for the second Enter: a frame along the slant, which an outline cannot draw */
+.controls .icon.armed {
+  position: relative;
+}
+.controls .icon.armed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  clip-path: polygon(
+    evenodd,
+    var(--s) 0,
+    100% 0,
+    calc(100% - var(--s)) 100%,
+    0 100%,
+    var(--s) 0,
+    calc(var(--s) + 3px) 3px,
+    4px calc(100% - 3px),
+    calc(100% - var(--s) - 3px) calc(100% - 3px),
+    calc(100% - 4px) 3px,
+    calc(var(--s) + 3px) 3px
+  );
+}
 .topbar .badge.erg {
   background: var(--erg);
   color: #1b0b3a;

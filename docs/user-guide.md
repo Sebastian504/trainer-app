@@ -22,7 +22,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 1. Open the app. To try it first without a trainer, add `?mock` to the address: a fake trainer and strap stand in.
 2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
 3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
-4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space).
+4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). Starting a ride also switches to full screen; press F or Esc to leave it.
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
 6. Press **Stop** and confirm. A dialog offers **Download .fit only**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
@@ -42,13 +42,14 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 | Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                  |
 | Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                    |
 
-| Key   | Action                                                                   |
-| ----- | ------------------------------------------------------------------------ |
-| → / ← | Harder / easier gear (in an ERG step: target power ±5 W)                 |
-| ↑ / ↓ | Gradient +0.5 % / −0.5 %                                                 |
-| Space | Start, pause, or resume                                                  |
-| N     | Skip to the next workout step, or on a route to the next gradient change |
-| D     | Show or hide the debug drawer                                            |
+| Key          | Action                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| → / ←        | Harder / easier gear (in an ERG step: target power ±5 W)                                                                                      |
+| ↑ / ↓        | Gradient +0.5 % / −0.5 %                                                                                                                      |
+| Space        | Start, pause, or resume                                                                                                                       |
+| Enter, Enter | Skip to the next workout step, or on a route to the next gradient change. The first press frames **Skip**, the second one, within 3 s, skips. |
+| F            | Full screen on or off                                                                                                                         |
+| D            | Show or hide the debug drawer                                                                                                                 |
 
 ### Choosing your fields
 
@@ -115,7 +116,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - Several routes are built in. Add your own with **Add a route**, in the list.
 - The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
 - The maps come from OpenTopoMap, whose server sees your IP address and which area you look at (in the route overview, every area you move to), which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
-- **Skip** (N) jumps to the next change of colour in the profile. The part you skipped turns grey, and its ascent does not count as climbed. When you reach the end of the route, the ride goes on as a free ride.
+- **Skip** (Enter twice) jumps to the next change of colour in the profile. The part you skipped turns grey, and its ascent does not count as climbed. When you reach the end of the route, the ride goes on as a free ride.
 
 ### Racing your own times
 

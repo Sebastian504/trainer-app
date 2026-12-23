@@ -13,10 +13,11 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
   },
   { keys: ['Space'], action: 'Start, pause or resume', note: 'or the button in the title bar' },
   {
-    keys: ['N'],
+    keys: ['Enter', 'Enter'],
     action: 'Skip ahead',
-    note: 'workout: next step. Route: jump to the next gradient change (nothing is recorded for the gap)',
+    note: 'press twice. Workout: next step. Route: jump to the next gradient change (nothing is recorded for the gap)',
   },
+  { keys: ['F'], action: 'Full screen on or off', note: 'Start switches it on by itself' },
 ];
 
 /** Key bindings, shown after the onboarding and from the ☰ menu */
@@ -33,8 +34,8 @@ export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?
           {KEYS.filter((k) => !physical || k.keys[0] !== '→').map((k) => (
             <div key={k.action} class="keyrow">
               <dt>
-                {k.keys.map((key) => (
-                  <kbd key={key}>{key}</kbd>
+                {k.keys.map((key, i) => (
+                  <kbd key={i}>{key}</kbd>
                 ))}
               </dt>
               <dd>

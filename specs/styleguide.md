@@ -44,7 +44,7 @@ The tokens and components live in `src/ui/styles.css`.
 - **One slant.** Every slanted edge leans like `/`, never like `\`. Slanted: title bar buttons, the ERG badge, the gradient and difficulty − and + buttons, the shift buttons, and the gear box. Outer edges of the screen stay straight.
 - Dialogs, cards, inputs, and the device buttons keep rounded corners.
 - Value tiles are not cards: they form a grid divided by 1 px lines.
-- A slanted element is clipped, so it has no border or outline. Show keyboard focus with an inset bar at the bottom.
+- A slanted element is clipped, so it has no border or outline. Show keyboard focus with an inset bar at the bottom. A button that waits for a second key press (Skip) gets a light frame that follows the slant.
 
 ## Components
 
