@@ -37,3 +37,6 @@ tmp/
 
 # Local Claude Code skills
 .claude/skills/frontend-design/
+
+# SolidCraft lock files
+.~*.lock

@@ -104,7 +104,7 @@ This needs no framing, no handshake, and no timing: a lost or doubled character 
 3. **FR-12.3** A `+` byte shifts one gear harder and a `-` byte one gear easier, with the same rules as the keyboard (FR-3): clamped to 1 to 24, ignored during calibration, nudging the target power during an ERG step (FR-10), merged sends. The button is hidden with physical gears (FR-17.5).
 4. **FR-12.4** Other bytes are ignored.
 5. **FR-12.5** Shifts arrive whether or not the app window has focus.
-6. **FR-12.6** If the device is unplugged mid-ride, the ride continues unaffected, the status shows reconnecting, and the link retries with the same backoff as the other devices (1, 2, 4, 8, then every 10 s). When the board is plugged in again, it reconnects without a new picker.
+6. **FR-12.6** If the device is unplugged mid-ride, the ride continues unaffected, the status shows reconnecting, and the link retries with the same backoff as the other devices (1, 2, 4, 8, then every 10 s). When the board is plugged in again, it reconnects without a new picker, provided the browser still permits the port. Chromium on Linux drops the permission of a board without a USB serial number (such as a CH340 clone) on unplug, unless a policy permits it.
 7. **FR-12.7** A refused or failed connection shows a readable error ("Shifter: …") and leaves the app usable.
 8. **FR-12.8** The shifter is never required to start or finish a ride, and recording does not depend on it.
 9. **FR-12.9** The keyboard and on-screen buttons keep working in parallel.
@@ -138,6 +138,7 @@ On hardware (partly done, see the status line):
 
 ## Hardware notes
 
+- A printable case and button: `hardware/shifter/case/` (STL files).
 - Two momentary switches, one to pin 2 and one to pin 3, each also to GND. No resistors needed.
 - A 1 to 2 m USB extension cable to the handlebar. Strain-relieve it and keep it clear of the laptop so a tug cannot pull it off the desk.
 - Sweatproofing: sealed switches or Di2 parts, and heat shrink or conformal coating on the joints.
@@ -149,5 +150,4 @@ On hardware (partly done, see the status line):
 - Which buttons should the first hardware have? The Di2 route needs a used pair of blips and a board.
 - A wireless version: a BLE board with a custom GATT service, read through Web Bluetooth (works without focus, no cable).
 - More actions (pause, skip, gradient up and down) on extra buttons. The wire format would gain new characters.
-- Auto-connect to a previously granted port on page load, using `navigator.serial.getPorts()`, so no click is needed after a restart.
 - Zwift Play or Click support, if the Play's protocol turns out to be easier than the research suggests (see the probe-page step above).

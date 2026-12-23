@@ -19,6 +19,7 @@ import {
   supportsSimulation,
 } from './ftms';
 import { ConnectError, type ConnectStage } from './errors';
+import { findBluetoothDevice } from './restore';
 import type { TrainerLink } from './link';
 import type { DeviceInfo } from '../trainerProfile';
 
@@ -51,6 +52,16 @@ export class FtmsTrainer implements TrainerLink {
     return this.device?.name || undefined;
   }
   private cleanup: (() => void)[] = [];
+
+  get deviceId(): string | undefined {
+    return this.device?.id;
+  }
+
+  async restore(id: string): Promise<boolean> {
+    const device = await findBluetoothDevice(id);
+    if (device) this.use(device);
+    return !!device;
+  }
   private queue?: ControlQueue;
   private data = new Emitter<BikeData>();
   private statuses = new Emitter<ConnectionStatus>();
@@ -74,12 +85,9 @@ export class FtmsTrainer implements TrainerLink {
     let server: BluetoothRemoteGATTServer | undefined;
     try {
       if (!this.device) {
-        this.device = await this.pickDevice();
-        this.device.addEventListener('gattserverdisconnected', () => this.onDropped());
-        this.log(`chosen "${this.device.name ?? '(no name)'}" id ${this.device.id}`);
-        this.log(`browser ${navigator.userAgent}`);
+        this.use(await this.pickDevice());
       }
-      const gatt = this.device.gatt;
+      const gatt = this.device?.gatt;
       if (!gatt) throw new Error('Device has no GATT server');
       server = await gatt.connect();
       this.log('GATT connected');
@@ -136,6 +144,13 @@ export class FtmsTrainer implements TrainerLink {
         await q.send(cmd);
       } else throw e;
     }
+  }
+
+  private use(device: BluetoothDevice): void {
+    this.device = device;
+    device.addEventListener('gattserverdisconnected', () => this.onDropped());
+    this.log(`chosen "${device.name ?? '(no name)'}" id ${device.id}`);
+    this.log(`browser ${navigator.userAgent}`);
   }
 
   private async pickDevice(): Promise<BluetoothDevice> {

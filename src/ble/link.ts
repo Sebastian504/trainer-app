@@ -18,6 +18,10 @@ export interface TrainerLink {
   readonly powerRange?: { min: number; max: number };
   onData(cb: (d: BikeData) => void): Unsubscribe;
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
+  /** Set once a device is chosen; it finds the same one again with restore() */
+  readonly deviceId?: string;
+  /** Take up a device picked before, without the chooser. False if the browser no longer offers it. */
+  restore?(id: string): Promise<boolean>;
   /** Connect, take control, start. Throws a readable error if the trainer refuses. */
   connect(): Promise<void>;
   disconnect(): void;
@@ -34,6 +38,10 @@ export interface StrapLink {
   readonly deviceName?: string;
   onData(cb: (bpm: number) => void): Unsubscribe;
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
+  /** Set once a device is chosen; it finds the same one again with restore() */
+  readonly deviceId?: string;
+  /** Take up a device picked before, without the chooser. False if the browser no longer offers it. */
+  restore?(id: string): Promise<boolean>;
   connect(): Promise<void>;
   disconnect(): void;
   onLog?(cb: (line: string) => void): Unsubscribe;
@@ -45,6 +53,10 @@ export interface ShifterLink {
   readonly deviceName?: string;
   onShift(cb: (delta: 1 | -1) => void): Unsubscribe;
   onStatus(cb: (s: ConnectionStatus) => void): Unsubscribe;
+  /** Set once a device is chosen; it finds the same one again with restore() */
+  readonly deviceId?: string;
+  /** Take up a device picked before, without the chooser. False if the browser no longer offers it. */
+  restore?(id: string): Promise<boolean>;
   connect(): Promise<void>;
   disconnect(): void;
 }

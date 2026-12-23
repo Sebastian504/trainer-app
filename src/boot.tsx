@@ -6,6 +6,7 @@ import { FtmsTrainer } from './ble/ftmsLink';
 import { HrStrap } from './ble/hrLink';
 import { SerialShifter } from './ble/serialShifter';
 import { hasWebSerial } from './ble/support';
+import { rememberedDevices } from './rememberedDevices';
 import { CoachSync } from './coachSync';
 import { Controller } from './controller';
 import { downloadFit } from './download';
@@ -83,6 +84,7 @@ export function boot(
     createTrainer,
     createStrap,
     createShifter: mock || hasWebSerial() ? createShifter : undefined,
+    remembered: mock ? undefined : rememberedDevices(),
     download: downloadFit,
     // ?mock&nofill: Skip cuts short as with a real trainer
     fillSkips: mock && !new URLSearchParams(location.search).has('nofill'),
@@ -101,6 +103,7 @@ export function boot(
     appUrl: `${location.origin}${import.meta.env.BASE_URL}`,
   });
   void sync.init();
+  void controller.restoreDevices();
   profile.subscribe(() => void sync.onProfileChanged());
 
   const links: CoachLinks = new CoachLinks(

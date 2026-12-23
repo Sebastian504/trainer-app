@@ -4,7 +4,8 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.20: Handlebar shifter
 
-- **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring. Needs Chrome or Chromium on a computer.
+- **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring; a case to 3D-print comes with the source code. Needs Chrome or Chromium on a computer.
+- **The app connects your devices again at the next start**, where the browser allows it. In Chrome this takes a setting once; see the user guide.
 
 ## 0.19: Ride history
 

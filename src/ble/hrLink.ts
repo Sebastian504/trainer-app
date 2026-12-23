@@ -2,6 +2,7 @@ import type { ConnectionStatus } from '../types';
 import { Emitter } from './emitter';
 import { HR_MEASUREMENT, HR_SERVICE, parseHeartRate } from './hr';
 import { ConnectError, type ConnectStage } from './errors';
+import { findBluetoothDevice } from './restore';
 import type { StrapLink } from './link';
 
 export interface HrOptions {
@@ -18,6 +19,16 @@ export class HrStrap implements StrapLink {
     return this.device?.name || undefined;
   }
   private cleanup: (() => void)[] = [];
+
+  get deviceId(): string | undefined {
+    return this.device?.id;
+  }
+
+  async restore(id: string): Promise<boolean> {
+    const device = await findBluetoothDevice(id);
+    if (device) this.use(device);
+    return !!device;
+  }
   private data = new Emitter<number>();
   private statuses = new Emitter<ConnectionStatus>();
   private logs = new Emitter<string>();
@@ -40,14 +51,9 @@ export class HrStrap implements StrapLink {
     let server: BluetoothRemoteGATTServer | undefined;
     try {
       if (!this.device) {
-        this.device = await this.pickDevice();
-        this.device.addEventListener('gattserverdisconnected', () => {
-          this.teardown();
-          this.setStatus('disconnected');
-        });
-        this.logs.emit(`chosen "${this.device.name ?? '(no name)'}" id ${this.device.id}`);
+        this.use(await this.pickDevice());
       }
-      const gatt = this.device.gatt;
+      const gatt = this.device?.gatt;
       if (!gatt) throw new Error('Device has no GATT server');
       server = await gatt.connect();
       stage = 'service';
@@ -82,6 +88,15 @@ export class HrStrap implements StrapLink {
     this.device?.gatt?.disconnect();
     this.teardown();
     this.setStatus('disconnected');
+  }
+
+  private use(device: BluetoothDevice): void {
+    this.device = device;
+    device.addEventListener('gattserverdisconnected', () => {
+      this.teardown();
+      this.setStatus('disconnected');
+    });
+    this.logs.emit(`chosen "${device.name ?? '(no name)'}" id ${device.id}`);
   }
 
   private async pickDevice(): Promise<BluetoothDevice> {

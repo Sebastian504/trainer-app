@@ -215,9 +215,9 @@ The format, the ids of the built-in workouts and routes, and when to use a link 
 
 ## Handlebar shifter (optional)
 
-Two buttons on an Arduino-type board can shift gears, and they keep working while another window (a video, say) has focus. Press **Connect Shifter** (shown in Chrome or Chromium, which have Web Serial) and pick the board. Unplugging it shows "reconnecting" and it is picked up again when plugged back in.
+Two buttons on an Arduino-type board can shift gears, and they keep working while another window (a video, say) has focus. Press **Connect Shifter** (shown in Chrome or Chromium, which have Web Serial) and pick the board. Unplugging it shows "reconnecting". It is picked up again when plugged back in if the browser still permits the port; for a board without a USB serial number that needs a browser policy (see the user guide, which also covers connecting by itself at startup).
 
-- Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
+- Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. STL files for a printable case and button are in `hardware/shifter/case/`. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
 - On Linux your user needs access to the serial port, usually by being in the `dialout` or `uucp` group.
 - Tried on an Arduino Nano clone with a jumper wire for a button; not yet with real buttons on a ride. The Shifter button is hidden with physical gears. With `?mock` the Shifter button connects a fake one.
 
