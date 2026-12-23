@@ -1,9 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { GEAR_PRESETS, presetRange, type GearPreset } from '../gearing';
+import { GEAR_PRESETS, presetRange, type GearPreset, type InclinationRange } from '../gearing';
+import type { TrainerProfile } from '../trainerProfile';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
 import { AboutDialog } from './AboutDialog';
 import { backdrop } from './backdrop';
+import { ConfirmDialog } from './ConfirmDialog';
 
 type NumKey = {
   [K in keyof Settings]-?: Settings[K] extends number ? K : never;
@@ -27,19 +29,20 @@ const PHYSICS: NumField[] = [
 const ADVANCED: NumField[] = [
   { key: 'cda', label: 'CdA (m²)', step: 0.01 },
   { key: 'crr', label: 'Rolling resistance', step: 0.0005 },
-  {
-    key: 'trainerMass',
-    label: 'Trainer’s built-in rider mass (kg)',
-    step: 0.5,
-    hint: 'What the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass above. With virtual gears, tune it with the calibration ride under Troubleshooting.',
-  },
 ];
-const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
+/** Kept in the profile of the connected trainer (FR-26.6) */
+const TRAINER_MASS: NumField = {
+  key: 'trainerMass',
+  label: 'Trainer mass (kg)',
+  step: 0.5,
+  hint: 'The rider mass the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass. The trainer test measures it.',
+};
+const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED, TRAINER_MASS];
 
 /** The settings each section's reset button restores */
 const SECTIONS = {
   physical: ['chainring', 'cog'],
-  virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr', 'trainerMass'],
+  virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr'],
   app: ['autoPause', 'ghost', 'mapBackground', 'historyWindowMin', 'fitSubSport'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
@@ -77,8 +80,18 @@ export function SettingsPanel(props: {
   onSave: (s: Settings) => void;
   /** Opens the first-run questions again */
   onSetup: () => void;
-  /** A ride is on: the gearing waits until it ends */
+  /** A ride is on: the gearing and the trainer test wait until it ends */
   lockGearing?: boolean;
+  /** The connected trainer; absent without one */
+  trainer?: {
+    name: string;
+    profile?: TrainerProfile;
+    range: InclinationRange;
+  };
+  /** Deletes the profile of the connected trainer at once */
+  onDeleteTrainer: () => void;
+  /** Closes the settings and opens the trainer test */
+  onTrainerTest: () => void;
   onClose: () => void;
   /** Closes the settings and opens the list of ride fields */
   onFields: () => void;
@@ -92,6 +105,14 @@ export function SettingsPanel(props: {
 }) {
   const [s, setS] = useState(props.settings);
   const [about, setAbout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const trainer = props.trainer;
+  const profile = trainer?.profile;
+  const max = profile?.maxGradient;
+  const made = [profile?.manufacturer, profile?.model].filter(Boolean).join(' ');
+  // the trainer may connect, or its profile be deleted, while the dialog is open
+  const mass = props.settings.trainerMass;
+  useEffect(() => setS((cur) => ({ ...cur, trainerMass: mass })), [mass]);
   const physical = s.gearing === 'physical';
   const unchanged = JSON.stringify(s) === JSON.stringify(props.settings);
   const valid = ALL.every(
@@ -292,6 +313,51 @@ export function SettingsPanel(props: {
               </Section>
               <section class="set-section">
                 <header>
+                  <h3>Trainer</h3>
+                </header>
+                {trainer ? (
+                  <>
+                    <p>
+                      <strong>{trainer.name}</strong>
+                      {made && ` · ${made}`}
+                      {profile?.firmware && ` · firmware ${profile.firmware}`}
+                    </p>
+                    {number(TRAINER_MASS)}
+                    <p class="hint">
+                      Highest gradient:{' '}
+                      {max
+                        ? `${max.atLeast ? 'at least ' : ''}${max.pct} %, measured`
+                        : `${trainer.range.maxPct} %, as the trainer reports it`}
+                      <br />
+                      {profile?.testedAt
+                        ? `Tested on ${new Date(profile.testedAt).toLocaleDateString()}`
+                        : 'Not tested yet'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={!unchanged || props.lockGearing}
+                      onClick={props.onTrainerTest}
+                    >
+                      Trainer test…
+                    </button>
+                    {!unchanged && <p class="hint">Save or cancel your changes first.</p>}
+                    {props.lockGearing && <p class="hint">Test it after you stop the ride.</p>}
+                    {profile && (
+                      <button
+                        type="button"
+                        class="link setup"
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        Delete profile
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p class="hint">Connect a trainer to see its profile and to test it.</p>
+                )}
+              </section>
+              <section class="set-section">
+                <header>
                   <h3>Troubleshooting</h3>
                 </header>
                 {/* both leave the dialog, so unsaved changes have to be settled first */}
@@ -321,6 +387,19 @@ export function SettingsPanel(props: {
         </form>
       </div>
       {about && <AboutDialog onClose={() => setAbout(false)} />}
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete this trainer profile?"
+          message="Its trainer mass and test result are removed from this device. The trainer starts again with the defaults."
+          confirmLabel="Delete profile"
+          danger
+          onConfirm={() => {
+            setConfirmDelete(false);
+            props.onDeleteTrainer();
+          }}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
     </>
   );
 }

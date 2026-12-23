@@ -82,6 +82,16 @@ With **auto-pause** on (the default), the ride pauses after 5 s of no power and 
 
 With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
 
+### Your trainer
+
+The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. The first time, it offers a test ride. Find it later under **☰ → Settings → Trainer test**, with the trainer connected and no ride running.
+
+1. Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. This measures the **trainer mass**: the rider weight the trainer assumes, which the app corrects for. It is not your weight.
+2. If you like, also test the **highest gradient**. Shift to your easiest gear and pedal slowly. The gradient rises in steps of 2 % until the resistance stops rising. The steps get hard; the large **Stop** button ends them, and the result is then “at least” the last step.
+3. Press **Save** to keep the result, or **Discard** to change nothing.
+
+The test is not saved as a ride. It changes how a ride feels, not your time on a route. **☰ → Settings** shows the profile of the connected trainer, where you can type in another mass or delete the profile.
+
 ### Structured workouts
 
 A workout is a list of timed steps: **steady** at a power target, **free** (you shift), **ramp**, **max** effort, and **repeat**. A steady step runs in **ERG** (the trainer holds the power) or in **simulation** (you shift to reach the target shown).
@@ -145,7 +155,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.
@@ -181,5 +191,5 @@ The app stores your settings, library, and history on your device. The coach fol
 - **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
 - **A dialog is stuck behind another.** Result cards and the FTP suggestion come first, then the ride dialog.
-- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
+- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, run the **trainer test** (see [Your trainer](#your-trainer)). If the warning stays, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
 - **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.

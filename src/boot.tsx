@@ -13,6 +13,7 @@ import { IdbRaceStore, MOCK_RACE_DB, RACE_DB } from './raceStore';
 import { IdbStore } from './storage';
 import { WorkoutLibrary } from './workoutLibrary';
 import { ProfileStore } from './powerProfile';
+import { TrainerProfiles, TRAINERS_KEY } from './trainerProfile';
 import skill from '../skills/trainer-coach-folder/SKILL.md?raw';
 import linksSkill from '../skills/trainer-coach-links/SKILL.md?raw';
 import { acceptHandOvers, CoachLinks, type TabChannel } from './coachLink';
@@ -34,7 +35,15 @@ export function boot(
   async function createTrainer(): Promise<TrainerLink> {
     if (!mock) return new FtmsTrainer();
     const { MockTrainer } = await import('./ble/mock');
-    mockTrainer ??= new MockTrainer({ cadenceNoise: 2, sawtooth: { periodS: 20, amplitude: 0.3 } });
+    if (!mockTrainer) {
+      const sawtooth = { periodS: 20, amplitude: 0.3 };
+      const made = new MockTrainer({ cadenceNoise: 2, sawtooth });
+      // the trainer test needs steady power
+      controller.subscribe(() => {
+        made.sawtooth = controller.trainerTest?.running ? undefined : sawtooth;
+      });
+      mockTrainer = made;
+    }
     return mockTrainer;
   }
 
@@ -45,8 +54,16 @@ export function boot(
   }
 
   const profile = new ProfileStore();
+  const settings = loadSettings();
+  // made before any trainer connects, so that it takes over the old trainer mass setting
+  const trainers = new TrainerProfiles(
+    localStorage,
+    settings.trainerMass,
+    mock ? `${TRAINERS_KEY}.mock` : TRAINERS_KEY,
+  );
   const controller: Controller = new Controller({
-    settings: loadSettings(),
+    settings,
+    trainers,
     profile,
     library: workoutLibrary,
     routes: routeLibrary,
@@ -114,7 +131,10 @@ export function boot(
   // every half hour.
   const updates = new UpdateNotice();
   let announced = false;
-  const reloadable = () => canReload(controller.recorder.status, controller.postRide !== undefined);
+  // a trainer test would be lost by a reload, like a result that waits for the rider
+  const reloadable = () =>
+    canReload(controller.recorder.status, controller.postRide !== undefined) &&
+    !controller.trainerTest;
   const announce = async () => {
     if (announced) return;
     announced = true;

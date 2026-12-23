@@ -2,6 +2,7 @@ import { G, type EncodedSim, type InclinationRange } from '../gearing';
 import type { BikeData, ConnectionStatus } from '../types';
 import { ControlError, OP, parseIndoorBikeData } from './ftms';
 import { parseHeartRate } from './hr';
+import type { DeviceInfo } from '../trainerProfile';
 
 /**
  * Fake trainer and strap for development and end-to-end tests without hardware.
@@ -19,6 +20,12 @@ export interface MockTrainerOptions {
   realRatio?: number;
   wheelCircumference?: number;
   inclinationRange?: InclinationRange;
+  /** The steepest gradient really delivered, percent, whatever the range says */
+  maxDeliveredPct?: number;
+  /** Peak noise on the reported power and speed, as a share (0.05 = 5 %) */
+  noise?: number;
+  name?: string;
+  deviceInfo?: DeviceInfo;
   /** Rider's cadence in rpm; may be changed during a ride */
   cadence?: number;
   /** Peak noise on cadence, rpm (0 = deterministic) */
@@ -35,7 +42,8 @@ export interface Sawtooth {
 }
 
 export class MockTrainer {
-  readonly deviceName = 'Mock trainer';
+  readonly deviceName: string;
+  readonly deviceInfo?: DeviceInfo;
   status: ConnectionStatus = 'disconnected';
   cadence: number;
   readonly inclinationRange: InclinationRange;
@@ -61,7 +69,7 @@ export class MockTrainer {
   readonly targetLog: number[] = [];
 
   private readonly opts: Required<
-    Omit<MockTrainerOptions, 'cadence' | 'inclinationRange' | 'sawtooth'>
+    Omit<MockTrainerOptions, 'cadence' | 'inclinationRange' | 'sawtooth' | 'name' | 'deviceInfo'>
   >;
   private timer: ReturnType<typeof setInterval> | undefined;
   private dataListeners = new Set<Listener<BikeData>>();
@@ -74,7 +82,11 @@ export class MockTrainer {
       wheelCircumference: options.wheelCircumference ?? 2.105,
       cadenceNoise: options.cadenceNoise ?? 0,
       random: options.random ?? Math.random,
+      maxDeliveredPct: options.maxDeliveredPct ?? Infinity,
+      noise: options.noise ?? 0,
     };
+    this.deviceName = options.name ?? 'Mock trainer';
+    this.deviceInfo = options.deviceInfo;
     this.cadence = options.cadence ?? 90;
     this.sawtooth = options.sawtooth;
     this.inclinationRange = options.inclinationRange ?? { minPct: -10, maxPct: 20 };
@@ -144,7 +156,8 @@ export class MockTrainer {
   get power(): number {
     if (this.targetPower !== undefined) return this.targetPower;
     const v = this.realSpeed;
-    const s = this.lastSim.gradient * 0.01 * 0.01; // 0.01 % units -> fraction
+    // 0.01 % units -> fraction
+    const s = Math.min(this.lastSim.gradient * 0.01, this.opts.maxDeliveredPct) * 0.01;
     const crr = this.honourCrrAndCw ? this.lastSim.crr * 0.0001 : 0.004;
     const cw = this.honourCrrAndCw ? this.lastSim.cw * 0.01 : 0;
     const force = this.opts.trainerMass * G * (s + crr) + cw * v * v;
@@ -161,10 +174,11 @@ export class MockTrainer {
     const rpm = Math.max(0, this.cadence + noise);
     const saved = this.cadence;
     this.cadence = rpm;
+    const off = () => (this.opts.noise ? 1 + (this.opts.random() * 2 - 1) * this.opts.noise : 1);
     const bytes = encodeIndoorBikeData({
-      speedMps: this.realSpeed,
+      speedMps: this.realSpeed * off(),
       cadenceRpm: rpm,
-      powerW: Math.round(this.power),
+      powerW: Math.round(this.power * off()),
     });
     this.cadence = saved;
     const data = parseIndoorBikeData(new DataView(bytes.buffer));

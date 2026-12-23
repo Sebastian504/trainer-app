@@ -11,6 +11,10 @@ export const CHAR = {
   controlPoint: 0x2ad9,
 } as const;
 
+export const DEVICE_INFO_SERVICE = 0x180a;
+/** Characteristics of the Device Information service; the serial number is blocked by browsers */
+export const INFO_CHAR = { manufacturer: 0x2a29, model: 0x2a24, firmware: 0x2a26 } as const;
+
 export const OP = {
   requestControl: 0x00,
   setTargetPower: 0x05,

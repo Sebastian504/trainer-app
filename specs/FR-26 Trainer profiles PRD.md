@@ -4,7 +4,12 @@ Dec 23, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md). It builds on the gradient-only trainer commands of the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md) (FR-24). Requirement IDs continue the numbering (FR-26, after FR-25 in the [route races PRD](FR-25%20Route%20races%20PRD.md)).
 
-**Status: not implemented.**
+**Status: implemented in 0.18 (FR-26.1 to FR-26.7), tested with unit tests and the mock trainer only. The acceptance check on each real trainer is still to do.** Choices made while building:
+
+- A test stopped by the rider in part 2 says only that the trainer delivers "at least x %". Such a result never lowers the reported maximum: it replaces it only when it is higher.
+- Nothing is stored until the rider presses **Save**. Stopping part 1 discards the test; **Stop** in part 2 ends that part and shows its result, which can still be discarded.
+- Part 1 starts with a 20 s lead-in at 1 %. The speed check compares the 5th and 95th percentile with the median, so that one odd second does not spoil a test.
+- Part 2 starts at 0 %, holds each step for 20 s (the first 10 s dropped), and counts a step as raising the force if it adds at least half of what the trainer mass predicts. A refused command ends it like a step that adds nothing.
 
 ## Overview
 

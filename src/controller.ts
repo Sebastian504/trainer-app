@@ -5,7 +5,16 @@ import {
   simulationParams,
   GEAR_COUNT,
   type EncodedSim,
+  type InclinationRange,
 } from './gearing';
+import {
+  DEFAULT_TRAINER_MASS,
+  effectiveRange,
+  TrainerProfiles,
+  UNNAMED_TRAINER,
+  type TrainerProfile,
+} from './trainerProfile';
+import { TrainerTest } from './trainerTest';
 import { ControlError } from './ble/ftms';
 import { explainConnectError, isChooserCancelled } from './ble/errors';
 import { Calibration } from './calibration';
@@ -85,6 +94,8 @@ export interface ControllerOptions {
   download?: (ride: Ride, settings: Settings) => void;
   /** The rider's power profile: FTP, CP, W′, and the CP series (FR-13.8) */
   profile?: ProfileStore;
+  /** What is known about each trainer (FR-26) */
+  trainers?: TrainerProfiles;
   /** Where the last-ridden time of a workout is kept (FR-13.17) */
   library?: Pick<WorkoutLibrary, 'markRidden'>;
   /** Remembers when a route was last ridden (FR-15.10) */
@@ -163,6 +174,12 @@ export class Controller {
   private massCheck = new MassCheck();
   private massWarnedAt = -Infinity;
   calibration?: Calibration;
+  readonly trainers: TrainerProfiles;
+  /** Bluetooth name of the trainer whose profile is applied */
+  trainerName?: string;
+  /** A trainer seen for the first time: offer the test, once. A new `id` for every offer. */
+  testOffer?: { id: number; text: string };
+  trainerTest?: TrainerTest;
   /** Gradient the next calibration ride uses, as a fraction */
   calibrationGradient = 0;
   /** Errors by source, so one cannot hide or clear another */
@@ -261,6 +278,8 @@ export class Controller {
     this.profile = opts.profile ?? new ProfileStore(memoryStorage());
     this.profile.subscribe(() => this.emit());
     this.state = new RideState(this.settings);
+    this.trainers =
+      opts.trainers ?? new TrainerProfiles(memoryStorage(), opts.settings.trainerMass);
     this.races = opts.races ?? new MemoryRaceStore();
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
@@ -300,6 +319,7 @@ export class Controller {
     clearInterval(this.keepAlive);
     clearInterval(this.historyTimer);
     clearTimeout(this.sendTimer);
+    this.trainerTest?.cancel();
     keepScreenOn(false);
   }
 
@@ -363,7 +383,7 @@ export class Controller {
       this.emit();
       return;
     }
-    if (this.calibration?.running) return;
+    if (this.calibration?.running || this.trainerTest?.running) return;
     const saved = { gear: this.state.gear, gradient: this.state.gradient };
     const state = this.state;
     const table = (gear: number) => {
@@ -377,7 +397,7 @@ export class Controller {
     const cal = new Calibration({
       gradient,
       settings: () => this.settings,
-      range: () => this.trainer?.inclinationRange ?? { minPct: -10, maxPct: 20 },
+      range: () => this.range,
       setGear: (g) => {
         state.gear = g;
         state.gradient = gradient;
@@ -403,6 +423,127 @@ export class Controller {
     cal.start();
   }
 
+  // ---- trainer profiles (FR-26) ----
+
+  /** The profile applied to the trainer, if one is known */
+  get trainerProfile(): TrainerProfile | undefined {
+    return this.trainerName === undefined ? undefined : this.trainers.get(this.trainerName);
+  }
+
+  /** The gradients the trainer is asked for: the reported range, or what was measured */
+  get range(): InclinationRange {
+    return effectiveRange(
+      this.trainer?.inclinationRange ?? { minPct: -10, maxPct: 20 },
+      this.trainerProfile,
+    );
+  }
+
+  /** On connect and reconnect, before the first command (FR-26.3) */
+  private applyTrainer(): void {
+    const name = this.trainer?.deviceName ?? UNNAMED_TRAINER;
+    const { profile, isNew } = this.trainers.connect(name, this.trainer?.deviceInfo);
+    this.trainerName = name;
+    this.useMass(profile.trainerMass);
+    const max = profile.maxGradient;
+    this.record(
+      `trainer profile "${name}": mass ${profile.trainerMass} kg` +
+        (max ? `, highest gradient ${max.atLeast ? 'at least ' : ''}${max.pct} %` : ''),
+    );
+    if (isNew) {
+      this.testOffer = {
+        id: Date.now(),
+        text: `New trainer: ${name}. A test ride measures how to drive it.`,
+      };
+    }
+  }
+
+  /** The trainer mass in force is part of the settings the physics reads */
+  private useMass(trainerMass: number): void {
+    if (trainerMass === this.settings.trainerMass) return;
+    this.settings = { ...this.settings, trainerMass };
+    this.state.settings = this.settings;
+    saveSettings(this.settings);
+  }
+
+  /** A trainer mass typed in by the rider */
+  setTrainerMass(kg: number): void {
+    if (this.trainerName === undefined || !(kg > 0)) return;
+    this.trainers.update(this.trainerName, { trainerMass: kg });
+    this.useMass(kg);
+    this.requestSend();
+    this.emit();
+  }
+
+  deleteTrainerProfile(): void {
+    if (this.trainerName === undefined) return;
+    this.trainers.delete(this.trainerName);
+    this.useMass(DEFAULT_TRAINER_MASS);
+    this.requestSend();
+    this.emit();
+  }
+
+  /** With a trainer connected and no ride on. Returns false when it cannot start. */
+  startTrainerTest(): boolean {
+    const t = this.trainer;
+    const s = this.recorder.status;
+    if (!t || this.status.trainer !== 'connected' || this.trainerName === undefined) return false;
+    if (s === 'running' || s === 'paused') return false;
+    if (this.calibration?.running || this.trainerTest?.running) return false;
+    let was = false;
+    const test: TrainerTest = new TrainerTest({
+      name: this.trainerName,
+      reportedMaxPct: t.inclinationRange.maxPct,
+      send: (gradientPct) => {
+        const enc = encodeSimulation({
+          windSpeed: 0,
+          gradientPct,
+          crr: this.settings.crr,
+          cw: 0,
+        });
+        this.lastSim = enc;
+        this.log(`trainer test → ${JSON.stringify(enc)}`, false);
+        return t.setSimulation(enc);
+      },
+      read: () => ({ power: this.state.snapshot().power, speed: this.state.realSpeed() }),
+      onChange: () => {
+        if (was !== test.running) {
+          was = test.running;
+          keepScreenOn(was);
+          this.record(`trainer test ${test.phase}`);
+          // the app's own gradient again
+          if (!was) this.requestSend();
+        }
+        this.emit();
+      },
+    });
+    this.trainerTest = test;
+    this.limited = false;
+    test.start();
+    return true;
+  }
+
+  /** Keep what the test measured in the profile of the tested trainer */
+  saveTrainerTest(): void {
+    const test = this.trainerTest;
+    if (!test || test.running || !test.mass?.ok) return;
+    const profile = this.trainers.update(test.name, {
+      trainerMass: test.mass.mass,
+      testedAt: Date.now(),
+      ...(test.maxGradient ? { maxGradient: test.maxGradient } : {}),
+    });
+    if (test.name === this.trainerName) this.useMass(profile.trainerMass);
+    this.trainerTest = undefined;
+    this.requestSend();
+    this.emit();
+  }
+
+  /** Leave the test; nothing changes */
+  closeTrainerTest(): void {
+    this.trainerTest?.cancel();
+    this.trainerTest = undefined;
+    this.emit();
+  }
+
   get canShiftHarder(): boolean {
     return this.state.gear < GEAR_COUNT;
   }
@@ -412,6 +553,9 @@ export class Controller {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') {
       s = { ...s, gearing: this.settings.gearing };
     }
+    // the trainer mass belongs to the trainer's profile: a copy of the settings made before the
+    // trainer connected must not overwrite it
+    s = { ...s, trainerMass: this.settings.trainerMass };
     this.settings = s;
     this.state.settings = s;
     saveSettings(s);
@@ -1006,6 +1150,7 @@ export class Controller {
   // ---- recording (FR-6) ----
 
   toggleRecording(): void {
+    if (this.trainerTest?.running) return;
     const r = this.recorder;
     if (r.status === 'running') r.pause();
     else if (r.status === 'paused') r.resume();
@@ -1205,14 +1350,15 @@ export class Controller {
     this.unsubs[device] = [
       link.onStatus((s) => {
         if (s === 'connected') {
+          if (device === 'trainer') this.applyTrainer();
           this.setStatus(device, 'connected');
           // FR-1.5: take control again and resend the current settings
           if (device === 'trainer') this.requestSend(true);
-        } else if (
-          s === 'disconnected' &&
-          !this.userDisconnected[device] &&
-          !this.attempting[device]
-        ) {
+          return;
+        }
+        // the test cannot go on without the trainer
+        if (device === 'trainer' && this.trainerTest?.running) this.trainerTest.cancel();
+        if (s === 'disconnected' && !this.userDisconnected[device] && !this.attempting[device]) {
           this.scheduleReconnect(device, 0);
         }
       }),
@@ -1264,6 +1410,8 @@ export class Controller {
   private async pump(): Promise<void> {
     const t = this.trainer;
     if (this.inFlight || !this.dirty || !t || this.status.trainer !== 'connected') return;
+    // the test ride sets the gradient itself
+    if (this.trainerTest?.running) return;
     const wait = this.lastSentAt + MIN_SEND_INTERVAL_MS - Date.now();
     if (wait > 0) {
       this.sendTimer ??= setTimeout(() => {
@@ -1287,14 +1435,14 @@ export class Controller {
       baseGradient: this.state.gradient,
       realSpeedMps: this.state.realSpeed(),
       headwindMps: this.headwind,
-      range: t.inclinationRange,
+      range: this.range,
     });
     const enc = encodeSimulation(params);
     // at the edge of the range it may come and go with every command: record once a minute
     if (limited !== this.limitRecorded && Date.now() - this.limitRecordedAt >= 60_000) {
       this.limitRecorded = limited;
       this.limitRecordedAt = Date.now();
-      const range = t.inclinationRange;
+      const range = this.range;
       this.record(
         limited
           ? `resistance limited: wanted ${wantedPct.toFixed(1)} %, sent ${params.gradientPct.toFixed(1)} % (trainer range ${range.minPct} to ${range.maxPct} %)`

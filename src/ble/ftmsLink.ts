@@ -5,7 +5,9 @@ import {
   CHAR,
   ControlError,
   ControlQueue,
+  DEVICE_INFO_SERVICE,
   FTMS_SERVICE,
+  INFO_CHAR,
   OP,
   buildSimulationCommand,
   buildTargetPowerCommand,
@@ -18,6 +20,7 @@ import {
 } from './ftms';
 import { ConnectError, type ConnectStage } from './errors';
 import type { TrainerLink } from './link';
+import type { DeviceInfo } from '../trainerProfile';
 
 const DEFAULT_RANGE: InclinationRange = { minPct: -10, maxPct: 20 };
 const hex = (v: DataView) =>
@@ -40,6 +43,7 @@ export class FtmsTrainer implements TrainerLink {
   inclinationRange: InclinationRange = DEFAULT_RANGE;
   supportsTargetPower?: boolean;
   powerRange?: { min: number; max: number };
+  deviceInfo?: DeviceInfo;
 
   private device?: BluetoothDevice;
 
@@ -83,6 +87,7 @@ export class FtmsTrainer implements TrainerLink {
       const service = await server.getPrimaryService(FTMS_SERVICE);
       stage = 'setup';
       await this.setup(service);
+      await this.readDeviceInfo(server);
       this.setStatus('connected');
     } catch (e) {
       const found = stage === 'service' ? await listServices(server) : undefined;
@@ -138,8 +143,31 @@ export class FtmsTrainer implements TrainerLink {
     if (!('bluetooth' in navigator)) throw new Error('Web Bluetooth is not available');
     const device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [FTMS_SERVICE] }],
+      optionalServices: [DEVICE_INFO_SERVICE],
     });
     return device;
+  }
+
+  /** FR-26.1: who made it and what it runs. Everything works without it. */
+  private async readDeviceInfo(server: BluetoothRemoteGATTServer): Promise<void> {
+    const info: DeviceInfo = {};
+    try {
+      const service = await server.getPrimaryService(DEVICE_INFO_SERVICE);
+      for (const [key, id] of Object.entries(INFO_CHAR) as [keyof DeviceInfo, number][]) {
+        try {
+          const value = await (await service.getCharacteristic(id)).readValue();
+          const text = new TextDecoder().decode(value).replaceAll('\0', '').trim();
+          if (text) info[key] = text;
+        } catch {
+          // not every trainer has every value
+        }
+      }
+    } catch (e) {
+      this.log(`device information unavailable: ${errText(e)}`);
+    }
+    this.deviceInfo = info;
+    const found = Object.values(info);
+    if (found.length) this.log(`device ${found.join(', ')}`);
   }
 
   private onDropped(): void {

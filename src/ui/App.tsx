@@ -10,6 +10,7 @@ import { RideTiles, useFit } from './RideTiles';
 import { ZonesDialog } from './ZonesDialog';
 import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
+import { TrainerTestPanel } from './TrainerTestPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WorkoutCard } from './WorkoutCard';
@@ -97,6 +98,7 @@ export function App({
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showCal, setShowCal] = useState(false);
+  const [showTest, setShowTest] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const [showKeys, setShowKeys] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
@@ -232,10 +234,15 @@ export function App({
   useEffect(() => {
     if (massWarning) setSnack(massWarning.text);
   }, [massWarning?.id]);
+  const testOffer = c.testOffer;
+  useEffect(() => {
+    if (testOffer) setSnack(testOffer.text);
+  }, [testOffer?.id]);
   useEffect(() => {
     if (!snack) return;
     // a warning has to be readable from the saddle
-    const t = setTimeout(() => setSnack(undefined), snack === massWarning?.text ? 15000 : 6000);
+    const long = snack === massWarning?.text || snack === testOffer?.text;
+    const t = setTimeout(() => setSnack(undefined), long ? 15000 : 6000);
     return () => clearTimeout(t);
   }, [snack]);
 
@@ -297,6 +304,10 @@ export function App({
   const live = c.state.snapshot();
   const rec = c.recorder;
   const active = rec.status === 'running' || rec.status === 'paused';
+  const openTest = () => {
+    c.closeTrainerTest();
+    setShowTest(true);
+  };
   const startLabel =
     rec.status === 'running' ? 'Pause' : rec.status === 'paused' ? 'Resume' : 'Start';
   const targetZone = powerZone(c.currentTarget, c.zones);
@@ -725,11 +736,26 @@ export function App({
         <SettingsPanel
           settings={c.settings}
           lockGearing={active}
+          trainer={
+            c.status.trainer === 'connected' && c.trainerName !== undefined && c.trainer
+              ? {
+                  name: c.trainerName,
+                  profile: c.trainerProfile,
+                  range: c.trainer.inclinationRange,
+                }
+              : undefined
+          }
+          onDeleteTrainer={() => c.deleteTrainerProfile()}
+          onTrainerTest={() => {
+            setShowSettings(false);
+            openTest();
+          }}
           onSetup={() => {
             setShowSettings(false);
             setShowOnboarding(true);
           }}
           onSave={(s) => {
+            if (s.trainerMass !== c.settings.trainerMass) c.setTrainerMass(s.trainerMass);
             c.updateSettings(s);
             setShowSettings(false);
           }}
@@ -809,10 +835,31 @@ export function App({
       {snack && (
         <div class="snack" role="status" onClick={() => setSnack(undefined)}>
           {snack}
+          {/* not over another dialog, which would stay open behind the test */}
+          {snack === testOffer?.text && !active && !document.querySelector('.overlay') && (
+            <button
+              onClick={() => {
+                setSnack(undefined);
+                openTest();
+              }}
+            >
+              Trainer test…
+            </button>
+          )}
         </div>
       )}
 
       {showCal && <CalibrationPanel controller={c} onClose={() => setShowCal(false)} />}
+
+      {showTest && (
+        <TrainerTestPanel
+          controller={c}
+          onClose={() => {
+            c.closeTrainerTest();
+            setShowTest(false);
+          }}
+        />
+      )}
     </main>
   );
 }

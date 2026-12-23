@@ -1089,6 +1089,15 @@ button.link {
   box-shadow: 0 6px 20px #000a;
 }
 
+.snack button {
+  margin-left: 12px;
+  color: var(--fg);
+}
+.panel .test-stop {
+  min-height: 80px;
+  font-size: 28px;
+}
+
 .dctl {
   display: flex;
   flex-direction: column;

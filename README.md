@@ -165,16 +165,25 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 
 **☰ → Settings** opens the settings, saved in localStorage:
 
-| Setting                       | Meaning                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------- |
-| Gears                         | Virtual gears (default) or physical gears. Locked during a ride.                |
-| Chainring, cog                | The real bike, with virtual gears. Defaults 34 × 14.                            |
-| Rider, bike mass, CdA, Crr    | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                        |
-| Trainer's built-in rider mass | What the trainer assumes when it turns gradient into resistance. Default 75 kg. |
-| FIT sport type                | Indoor cycling (default) or Virtual ride.                                       |
-| Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                      |
-| Auto-pause                    | On by default.                                                                  |
-| Ghost                         | Race the fastest time of a route. On by default.                                |
+| Setting                    | Meaning                                                          |
+| -------------------------- | ---------------------------------------------------------------- |
+| Gears                      | Virtual gears (default) or physical gears. Locked during a ride. |
+| Chainring, cog             | The real bike, with virtual gears. Defaults 34 × 14.             |
+| Rider, bike mass, CdA, Crr | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.         |
+| Trainer mass               | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
+| FIT sport type             | Indoor cycling (default) or Virtual ride.                        |
+| Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                       |
+| Auto-pause                 | On by default.                                                   |
+| Ghost                      | Race the fastest time of a route. On by default.                 |
+
+## Trainer profiles
+
+The app keeps a profile for each trainer, on the device, under the trainer's Bluetooth name (two trainers with the same name share one). It shows the maker, model, and firmware where the trainer offers them, and holds two values:
+
+- **Trainer mass:** the rider mass the trainer assumes when it turns gradient into resistance. Default 75 kg; after the update to 0.18, your old setting goes to the first trainer you connect.
+- **Highest gradient:** the steepest gradient the trainer really delivers. Without a test, the range the trainer reports is used.
+
+**☰ → Settings → Trainer test** measures both in a short ride that is not recorded. You keep an easy gear at about 18 km/h for four minutes while the app raises the gradient from 1 to 4 % and lowers it again; the mass follows from how the force grows with the gradient. A result is refused, with the reason, if the speed or the readings are too unsteady. The second, optional part raises the gradient in steps of 2 % until the resistance stops rising. Nothing changes until you press **Save**. A profile can also be edited or deleted in **☰ → Settings**. The design is in `specs/FR-26 Trainer profiles PRD.md`.
 
 ## Coach folder
 
@@ -205,7 +214,7 @@ The format, the ids of the built-in workouts and routes, and when to use a link 
 
 ## Debug drawer, calibration and mock mode
 
-Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass. Shifting is locked while it runs. It is only available with virtual gears.
+Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and check the trainer mass. Shifting is locked while it runs. It is only available with virtual gears.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 

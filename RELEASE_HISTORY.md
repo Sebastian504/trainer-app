@@ -2,6 +2,12 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.18: Trainer profiles
+
+- **Each trainer has its own profile**, remembered by its name and used as soon as it connects. Your old trainer mass setting goes to the first trainer you connect.
+- **Trainer test:** **☰ → Settings → Trainer test** measures, in a ride of about four minutes, the rider mass your trainer assumes, so that the resistance fits. It can also find the steepest gradient the trainer really gives. The test is not saved as a ride.
+- The trainer mass moved from **Advanced** to the new **Trainer** section of the settings, where you can also delete a profile.
+
 ## 0.17: Route races
 
 - **Race your own times.** Every route has a table of your 10 fastest times, before and after the ride. A ride counts when you ride it from start to end at 100 % difficulty without a skip. The clock starts when you press **Start**, and keeps running through pauses.
