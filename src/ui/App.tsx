@@ -38,6 +38,7 @@ import { PostRideDialog } from './PostRideDialog';
 import type { CoachLinks } from '../coachLink';
 import { LinkBanner, LinkDialog } from './CoachLinkNotice';
 import { totalSeconds } from '../workout';
+import { windLabel } from '../route';
 import type { UpdateNotice } from '../appUpdate';
 
 /** Power above this for this long, with no ride on, opens the Start dialog */
@@ -159,9 +160,10 @@ export function App({
   const startRoute = (() => {
     if (!c.route) return undefined;
     const p = timeParams(c.settings, c.profile.profile.ftp?.value, loadEffort(), c.difficulty);
-    const e = p && makeEstimator(p)(routeFacts(c.route).bands);
+    const e = p && makeEstimator(p)(routeFacts(c.route));
     return {
       name: c.route.name,
+      wind: c.route.wind && windLabel(c.route.wind),
       estimate: p && e ? `${formatTime(e.seconds)} at ${p.power} W` : undefined,
     };
   })();
@@ -789,7 +791,7 @@ function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: ()
     <aside class="debug">
       <h3>Debug (D to hide)</h3>
       <pre>
-        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · mode ${c.settings.gearingMode}\n`}
+        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · headwind ${num(c.headwind, 1)} m/s\n`}
         {`raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm\n`}
         {`last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`}
       </pre>

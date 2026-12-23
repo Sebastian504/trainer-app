@@ -35,7 +35,7 @@ The base address is `https://sebastian504.github.io/trainer-app/`, unless the ri
 
 ## The built-in workouts and routes
 
-This is a snapshot of the app when this skill was written, so a newer version may have more. Parameters are written `id (unit, min to max, default)`. Workouts or routes the rider added themselves have other ids, and you cannot see them: use `custom`, or ask the rider.
+This is a snapshot of the app when this skill was written, so a newer version may have more. Parameters are written `id (unit, min to max, default)`. A route's wind belongs to the route, so a link cannot set it. Workouts or routes the rider added themselves have other ids, and you cannot see them: use `custom`, or ask the rider.
 
 <!-- prettier-ignore-start -->
 <!-- built-ins:start (written by scripts/build-docs.mjs) -->
@@ -67,6 +67,7 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | `builtin:col-de-la-madone` | Col de la Madone |
 | `builtin:col-des-borderes` | Col des Borderes |
 | `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
+| `builtin:dutch-headwind-championships` | Dutch Headwind Championships |
 | `builtin:gotthard-tremola` | Gotthard (Tremola) |
 | `builtin:mt-ventoux` | Mt Ventoux |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |

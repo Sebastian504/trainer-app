@@ -142,6 +142,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     const gain = ascentRidden(ride);
     route = {
       name: f.name,
+      ...(f.wind ? { wind: f.wind } : {}),
       difficultyPct: ride.route.difficulty,
       skippedM: Math.round(ride.route.skipped ?? 0),
       ascentRiddenM: Math.round(gain),
@@ -184,7 +185,6 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
           }),
       riderMassKg: settings.riderMass,
       bikeMassKg: settings.bikeMass,
-      gearingMode: settings.gearingMode,
     },
     files: { fit: opts.fitFile, samplesCsv: opts.csvFile },
   };

@@ -39,7 +39,7 @@ const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED];
 /** The settings each section's reset button restores */
 const SECTIONS = {
   physical: ['chainring', 'cog'],
-  virtual: ['gearPreset', 'gearingMode', 'riderMass', 'bikeMass', 'cda', 'crr', 'trainerMass'],
+  virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr', 'trainerMass'],
   app: ['autoPause', 'mapBackground', 'historyWindowMin', 'fitSubSport'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
@@ -278,21 +278,6 @@ export function SettingsPanel(props: {
                 <details>
                   <summary>Advanced</summary>
                   {ADVANCED.map(number)}
-                  <label>
-                    Gearing mode
-                    <select
-                      value={s.gearingMode}
-                      onChange={(e) =>
-                        setS({
-                          ...s,
-                          gearingMode: e.currentTarget.value as Settings['gearingMode'],
-                        })
-                      }
-                    >
-                      <option value="A">A: crr and c_w fields</option>
-                      <option value="B">B: gradient only</option>
-                    </select>
-                  </label>
                 </details>
               </Section>
               <section class="set-section">

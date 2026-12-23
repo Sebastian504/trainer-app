@@ -43,7 +43,7 @@ export class MockTrainer {
   lastSim: EncodedSim = { windSpeed: 0, gradient: 0, crr: 40, cw: 0 };
   /** Commands received, newest last (for the debug drawer and tests) */
   readonly commandLog: EncodedSim[] = [];
-  /** If false, behaves like a trainer that ignores the crr and cw fields (mode B testing) */
+  /** If false, behaves like a trainer that ignores the crr and cw fields (as some trainers do) */
   honourCrrAndCw = true;
   /** Sawtooth on the power in simulation mode; ERG holds its target exactly */
   sawtooth?: Sawtooth;

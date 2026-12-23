@@ -34,7 +34,7 @@ async function rig(settings: Settings = physical) {
 }
 
 describe('physical gears: simulation', () => {
-  it('mode A sends the road with k = 1, whatever the gear and the chainring', () => {
+  it('sends the road with k = 1, whatever the gear and the chainring', () => {
     const settings: Settings = { ...physical, riderMass: 65, bikeMass: 10, trainerMass: 75 };
     for (const gear of [1, 12, 24]) {
       const r = simulationParams({
@@ -45,7 +45,7 @@ describe('physical gears: simulation', () => {
       });
       // m = M, so the slope is the road gradient
       expect(r.params.gradientPct).toBeCloseTo(5, 6);
-      expect(r.params.cw).toBeCloseTo(0.5 * 1.2 * settings.cda, 6);
+      expect(r.params.cw).toBe(0);
     }
   });
 
@@ -56,8 +56,8 @@ describe('physical gears: simulation', () => {
     expect(r.params.gradientPct).toBeCloseTo(expected, 6);
   });
 
-  it('mode B folds the drag into the gradient with k = 1', () => {
-    const settings: Settings = { ...physical, gearingMode: 'B', riderMass: 65, bikeMass: 10 };
+  it('folds the drag into the gradient with k = 1', () => {
+    const settings: Settings = { ...physical, riderMass: 65, bikeMass: 10 };
     const r = simulationParams({ settings, gear: 3, baseGradient: 0, realSpeedMps: 10, range });
     const cw = 0.5 * 1.2 * settings.cda;
     expect(r.params.cw).toBe(0);

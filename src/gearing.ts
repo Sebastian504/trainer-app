@@ -1,3 +1,4 @@
+import { bodyOf, roadForce } from './physics.ts';
 import type { Settings } from './types.ts';
 
 /** Pure functions only. See PRD "Virtual gearing model". */
@@ -112,15 +113,16 @@ export function virtualSpeed(k: number, realSpeedMps: number): number {
 
 export interface SimResult {
   params: SimParams;
-  /** True if gradient or cw had to be limited */
+  /** True if the gradient had to be limited */
   limited: boolean;
   /** The gradient before limiting, percent */
   wantedPct: number;
 }
 
 /**
- * Mode A: field-based. s' = k*(m/M)*(s+crr) - crr', cw' = k^3 * cw, crr' = crr.
- * Mode B: gradient only, drag folded in using the current real speed.
+ * Gradient only (FR-24.6): trainers differ in which simulation fields they apply, so the app
+ * works out the whole resistance and changes only the gradient. It is k times the force on the
+ * road at the virtual speed, expressed for the trainer's assumed mass.
  * @param s base gradient as a fraction
  */
 export function simulationParams(opts: {
@@ -129,35 +131,27 @@ export function simulationParams(opts: {
   gear: number;
   baseGradient: number;
   realSpeedMps?: number;
+  /** Headwind, m/s, negative from behind; 0 off a route */
+  headwindMps?: number;
   range: InclinationRange;
 }): SimResult {
   const { settings, gear, baseGradient: s, range } = opts;
   const table = opts.table ?? gearTable(settings.gearPreset);
   const rv = table[clampGear(gear) - 1] as number;
   const k = settings.gearing === 'physical' ? 1 : gearFactor(rv, realRatio(settings));
-  const m = settings.riderMass + settings.bikeMass;
-  const M = settings.trainerMass;
   const crr = settings.crr;
-  const cw = cwOf(settings.cda);
-
-  let slope = k * (m / M) * (s + crr) - crr;
-  let cwOut = k ** 3 * cw;
-  if (settings.gearingMode === 'B') {
-    const v = opts.realSpeedMps ?? 0;
-    slope += (k ** 3 * cw * v * v) / (M * G);
-    cwOut = 0;
-  }
+  const v = k * (opts.realSpeedMps ?? 0);
+  const force = k * roadForce(bodyOf(settings), s, v, opts.headwindMps ?? 0);
+  const slope = force / (settings.trainerMass * G) - crr;
 
   const slopePct = Math.min(
     range.maxPct,
     Math.max(Math.min(range.minPct, SIM_MIN_PCT), slope * 100),
   );
-  const cwClamped = Math.min(2.55, Math.max(0, cwOut));
-  const limited = slopePct !== slope * 100 || cwClamped !== cwOut;
 
   return {
-    params: { windSpeed: 0, gradientPct: slopePct, crr, cw: cwClamped },
-    limited,
+    params: { windSpeed: 0, gradientPct: slopePct, crr, cw: 0 },
+    limited: slopePct !== slope * 100,
     wantedPct: slope * 100,
   };
 }

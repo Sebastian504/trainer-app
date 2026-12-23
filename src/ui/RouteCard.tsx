@@ -1,12 +1,20 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Controller } from '../controller';
-import { ascentRemaining, elevationAt, gradientAt, type Route } from '../route';
+import {
+  ascentRemaining,
+  elevationAt,
+  gradientAt,
+  headwindAt,
+  headwindLabel,
+  type Route,
+} from '../route';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
 import { useSize } from './useSize';
+import { WindMark } from './WindMark';
 
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
@@ -106,6 +114,10 @@ export function RouteCard({
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
 
+  // after the finish there is no wind
+  const wind = c.routeComplete ? undefined : r.wind;
+  const headwind = wind && headwindLabel(headwindAt(r, d));
+
   const stats = [
     { label: 'Ridden km', value: km(d) },
     { label: 'Remaining km', value: km(r.length - d) },
@@ -147,6 +159,7 @@ export function RouteCard({
       {climb ? (
         <div class="mapbox" ref={boxRef}>
           <RouteMap route={r} at={at} tiles={tiles} follow={follow} />
+          {wind && <WindMark wind={wind} />}
           {tiles && (
             <button type="button" class="map-view" onClick={toggleMapView}>
               {follow ? 'Whole route' : 'Follow'}
@@ -164,12 +177,14 @@ export function RouteCard({
           >
             <Stat {...(stats[0] as (typeof stats)[number])} />
             <Stat {...(stats[3] as (typeof stats)[number])} />
+            {headwind && <div class="headwind">{headwind}</div>}
           </Block>
           <Milestones c={c} />
         </div>
       ) : (
         <div class="rrow">
           <RouteMap route={r} at={at} tiles={tiles} />
+          {wind && <WindMark wind={wind} />}
           <div class="rside">
             <DifficultyControl c={c} />
             <dl class="rnums">
@@ -181,6 +196,7 @@ export function RouteCard({
                 </div>
               ))}
             </dl>
+            {headwind && <div class="headwind">{headwind}</div>}
           </div>
           <Milestones c={c} />
         </div>

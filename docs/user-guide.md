@@ -80,7 +80,7 @@ With **auto-pause** on (the default), the ride pauses after 5 s of no power and 
 
 ### Virtual and physical gears
 
-With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road (gradient, rolling and wind resistance) unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
+With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
 
 ### Structured workouts
 
@@ -100,6 +100,8 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
 - **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Start ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
 - With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
+- On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, drag, rolling resistance, the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.
+- A route can have a **wind**, which you feel in the legs: a headwind or a tailwind as the road turns. An arrow on the map shows where it blows, and the figures beside it show the headwind or tailwind right now. It comes with the GPX file and cannot be changed in the app.
 - Several routes are built in. Add your own with **Add a route**, in the list.
 - The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
 - The maps come from OpenTopoMap, whose server sees your IP address and which area you look at (in the route overview, every area you move to), which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
@@ -165,5 +167,5 @@ The app stores your settings, library, and history on your device. The coach fol
 - **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
 - **A dialog is stuck behind another.** Result cards and the FTP suggestion come first, then the ride dialog.
-- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent.
+- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
 - **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.

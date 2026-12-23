@@ -13,6 +13,19 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const GRADIENT_LIMIT_PCT = { min: -20, max: 30 };
 export const FORMAT = 'trainer-app-route';
 export const VERSION = 1;
+/** Namespace of the app's own GPX extension (FR-24.1) */
+export const GPX_NAMESPACE = 'urn:trainer-app:gpx:1';
+export const MAX_WIND_MPS = 25;
+/** The road's bearing is taken over this distance, so that coordinate noise does not turn it */
+export const HEADING_SPAN_M = 100;
+
+/** The one wind of a route, the same on every ride of it (FR-24) */
+export interface Wind {
+  /** Where it comes from, degrees clockwise from north, 0 to less than 360 */
+  from: number;
+  /** m/s */
+  speed: number;
+}
 
 export const DIFFICULTY_MIN = 10;
 export const DIFFICULTY_MAX = 100;
@@ -27,6 +40,8 @@ export interface RouteFile {
   elevation: number[];
   lat: number[];
   lon: number[];
+  /** Absent for a calm route */
+  wind?: Wind;
 }
 
 export interface Route {
@@ -40,6 +55,7 @@ export interface Route {
   length: number;
   ascent: number;
   descent: number;
+  wind?: Wind;
 }
 
 export interface Imported {
@@ -67,6 +83,34 @@ export function haversine(lat1: number, lon1: number, lat2: number, lon2: number
   const a =
     Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// ---- wind ----
+
+/** Check a wind from a file; speed 0 is calm and gives none */
+function checkWind(from: unknown, speed: unknown): Result<Wind | undefined> {
+  if (typeof from !== 'number' || !(from >= 0 && from < 360)) {
+    return fail('wind: "from" must be a direction from 0 to less than 360 degrees');
+  }
+  if (typeof speed !== 'number' || !(speed >= 0 && speed <= MAX_WIND_MPS)) {
+    return fail(`wind: "speed" must be from 0 to ${MAX_WIND_MPS} metres per second`);
+  }
+  const s = round(speed, 1);
+  return { ok: true, value: s > 0 ? { from, speed: s } : undefined };
+}
+
+/** The wind extension of the track or route element the name comes from */
+function gpxWind(owner: Element | undefined): Result<Wind | undefined> {
+  const el = Array.from(owner?.children ?? [])
+    .filter((c) => c.localName === 'extensions')
+    .flatMap((c) => Array.from(c.children))
+    .find((c) => c.localName === 'wind' && c.namespaceURI === GPX_NAMESPACE);
+  if (!el) return { ok: true, value: undefined };
+  const number = (name: string) => {
+    const text = el.getAttribute(name)?.trim();
+    return text ? Number(text) : undefined;
+  };
+  return checkWind(number('from'), number('speed'));
 }
 
 // ---- GPX ----
@@ -131,7 +175,9 @@ export function parseGpx(
 
   const owner = useTrack ? all('trk')[0] : all('rte')[0];
   const name = (owner && childText(owner, 'name')?.trim()) || fileName;
-  return processPoints(parsed, name);
+  const wind = gpxWind(owner);
+  if (!wind.ok) return wind;
+  return processPoints(parsed, name, wind.value);
 }
 
 // ---- processing ----
@@ -147,7 +193,7 @@ function windowed(v: number[], half: number, f: (w: number[]) => number): number
   return v.map((_, i) => f(v.slice(Math.max(0, i - half), Math.min(v.length, i + half + 1))));
 }
 
-function processPoints(raw: Point[], name: string): Result<Imported> {
+function processPoints(raw: Point[], name: string, wind?: Wind): Result<Imported> {
   if (raw.length < 2) return fail('A route needs at least 2 points');
 
   // Distance along the route; points closer than 1 m to the previous kept one are dropped
@@ -203,12 +249,13 @@ function processPoints(raw: Point[], name: string): Result<Imported> {
       elevation: smooth.map((v) => round(v, 1)),
       lat: lat.map((v) => round(v, 5)),
       lon: lon.map((v) => round(v, 5)),
+      ...(wind ? { wind } : {}),
     }),
   };
 }
 
 /** Gradient, length, ascent and descent from the stored lists (FR-11.1). No smoothing here. */
-function derive(f: Pick<Route, 'name' | 'step' | 'elevation' | 'lat' | 'lon'>): Imported {
+function derive(f: Pick<Route, 'name' | 'step' | 'elevation' | 'lat' | 'lon' | 'wind'>): Imported {
   const gradient: number[] = [];
   let limited = 0;
   let ascent = 0;
@@ -245,6 +292,7 @@ export function toRouteFile(r: Route): RouteFile {
     elevation: r.elevation,
     lat: r.lat,
     lon: r.lon,
+    ...(r.wind ? { wind: r.wind } : {}),
   };
 }
 
@@ -277,6 +325,13 @@ export function routeFromFile(o: unknown): Result<Imported> {
   const length = (f.elevation.length - 1) * f.step;
   if (length < MIN_LENGTH_M) return fail(`Route is too short: ${Math.round(length)} m`);
   if (length > MAX_LENGTH_M) return fail('Route is too long (at most 300 km)');
+  let wind: Wind | undefined;
+  if (f.wind !== undefined) {
+    const w = (typeof f.wind === 'object' && f.wind !== null ? f.wind : {}) as Partial<Wind>;
+    const checked = checkWind(w.from, w.speed);
+    if (!checked.ok) return fail(`Route file: ${checked.error}`);
+    wind = checked.value;
+  }
   return {
     ok: true,
     value: derive({
@@ -285,6 +340,7 @@ export function routeFromFile(o: unknown): Result<Imported> {
       elevation: f.elevation,
       lat: f.lat,
       lon: f.lon,
+      ...(wind ? { wind } : {}),
     }),
   };
 }
@@ -355,6 +411,48 @@ export function ascentRemaining(r: Route, d: number): number {
 export function coordsAt(r: Route, d: number): { lat: number; lon: number } {
   const x = index(r, d);
   return { lat: lerpAt(r.lat, x), lon: lerpAt(r.lon, x) };
+}
+
+/** Bearing of the road around distance d, degrees; undefined where it goes nowhere */
+function headingAt(r: Route, d: number): number | undefined {
+  const lo = clamp(d - HEADING_SPAN_M / 2, 0, Math.max(0, r.length - HEADING_SPAN_M));
+  const hi = Math.min(r.length, lo + HEADING_SPAN_M);
+  const at = clamp(d, lo, hi);
+  // at the tip of an out-and-back the ends meet: then look only behind, or ahead
+  for (const [a, b] of [
+    [lo, hi],
+    [lo, at],
+    [at, hi],
+  ] as const) {
+    const p = coordsAt(r, a);
+    const q = coordsAt(r, b);
+    if (haversine(p.lat, p.lon, q.lat, q.lon) < HEADING_SPAN_M / 5) continue;
+    const rad = Math.PI / 180;
+    const east = (q.lon - p.lon) * Math.cos(((p.lat + q.lat) / 2) * rad);
+    return (Math.atan2(east, q.lat - p.lat) / rad + 360) % 360;
+  }
+  return undefined;
+}
+
+/** Headwind in m/s at distance d, positive against the rider and negative behind (FR-24.3) */
+export function headwindAt(r: Route, d: number): number {
+  if (!r.wind) return 0;
+  const heading = headingAt(r, d);
+  if (heading === undefined) return 0;
+  return r.wind.speed * Math.cos(((r.wind.from - heading) * Math.PI) / 180);
+}
+
+const COMPASS = 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ');
+
+/** "Wind 18 km/h from W" */
+export const windLabel = (w: Wind): string =>
+  `Wind ${Math.round(w.speed * 3.6)} km/h from ${COMPASS[Math.round(w.from / 22.5) % 16]}`;
+
+/** "Headwind 12 km/h", "Tailwind 8 km/h", or across the road "Side wind" */
+export function headwindLabel(mps: number): string {
+  const kmh = Math.round(Math.abs(mps) * 3.6);
+  if (kmh === 0) return 'Side wind';
+  return `${mps > 0 ? 'Headwind' : 'Tailwind'} ${kmh} km/h`;
 }
 
 // ---- sections ----

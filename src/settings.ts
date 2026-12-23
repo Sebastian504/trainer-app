@@ -16,8 +16,9 @@ export function loadSettings(): Settings {
     if (!FIELD_SIZES.includes(s.fieldSize)) s.fieldSize = DEFAULT_SETTINGS.fieldSize;
     s.zones = normalizeZones(s.zones);
     if (!isMaxHr(s.maxHr)) delete s.maxHr;
-    // no longer a setting; drop it from older saved copies
+    // no longer settings; drop them from older saved copies
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
+    delete (s as unknown as Record<string, unknown>).gearingMode;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;

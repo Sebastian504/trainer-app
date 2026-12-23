@@ -23,6 +23,7 @@ import {
   clampDifficulty,
   coordsAt,
   elevationAt,
+  headwindAt,
   DIFFICULTY_STEP,
   routeFromFile,
   toRouteFile,
@@ -215,6 +216,9 @@ export class Controller {
   private listeners = new Set<() => void>();
   private dirty = false;
   private inFlight = false;
+  private lastSendCause = '';
+  private limitRecordedAt = -Infinity;
+  private limitRecorded = false;
   private lastSentAt = 0;
   private sendTimer: ReturnType<typeof setTimeout> | undefined;
   private keepAlive: ReturnType<typeof setInterval>;
@@ -243,8 +247,8 @@ export class Controller {
       this.emit();
     };
     this.keepAlive = setInterval(() => {
-      const modeB = this.settings.gearingMode === 'B' && !this.ergActive;
-      if (modeB || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
+      // in simulation the gradient follows the speed, so it is sent again every second (FR-24.6)
+      if (!this.ergActive || Date.now() - this.lastSentAt >= KEEPALIVE_MS) this.requestSend();
     }, 1000);
     this.historyTimer = setInterval(() => {
       this.sampleHistory();
@@ -428,6 +432,13 @@ export class Controller {
   dismissRouteMessage(): void {
     this.routeMessage = false;
     this.emit();
+  }
+
+  /** The wind against the rider where they are on the route, m/s; 0 off a route (FR-24) */
+  get headwind(): number {
+    const r = this.route;
+    if (!r || !this.routeRunning || this.routeComplete || this.calibration?.running) return 0;
+    return headwindAt(r, this.routePosition);
   }
 
   /** Where the rider is on the route: the ridden distance plus what a skip jumped over */
@@ -827,6 +838,7 @@ export class Controller {
   private checkMass(): void {
     const r = this.recorder;
     const live = this.state.snapshot();
+    const speed = this.state.gearSpeed();
     // In ERG the power is the trainer's choice and says nothing about the road
     if (
       r.status !== 'running' ||
@@ -834,12 +846,18 @@ export class Controller {
       this.ergActive ||
       this.calibration?.running ||
       live.power === undefined ||
-      live.speed === undefined
+      // the gear speed, never the modelled one: see MassSample
+      speed === undefined
     ) {
       this.massCheck.reset();
       return;
     }
-    this.massCheck.add({ power: live.power, speed: live.speed, gradient: live.gradient });
+    this.massCheck.add({
+      power: live.power,
+      speed,
+      gradient: live.gradient,
+      headwind: this.headwind,
+    });
     const estimate = this.massCheck.estimate(this.settings);
     const set = this.settings.riderMass + this.settings.bikeMass;
     const now = Date.now();
@@ -847,7 +865,7 @@ export class Controller {
     if (now - this.massWarnedAt < MASS_WARN_EVERY_MS) return;
     this.massWarnedAt = now;
     const kg = Math.max(0, Math.round(estimate));
-    const text = `Resistance looks wrong: your last ${WINDOW_S} s fit a rider and bike of ${kg} kg, but your settings say ${set} kg.`;
+    const text = `Resistance looks wrong: your last ${WINDOW_S} s fit a rider and bike of ${kg} kg, but your settings say ${set} kg.${this.routeRunning ? ' Your route time is not affected.' : ''}`;
     this.massWarning = { id: now, text };
     this.record(text);
     this.emit();
@@ -889,6 +907,7 @@ export class Controller {
         difficulty: this.difficulty,
         ...(this.difficulty < 100 ? { eased: true } : {}),
       };
+      if (rideRoute) this.state.startModel(() => this.headwind);
       r.start(Date.now(), rideWorkout, rideRoute);
       keepScreenOn(true);
       this.requestSend();
@@ -899,6 +918,7 @@ export class Controller {
   /** Caller has already asked for confirmation. */
   async stop(): Promise<Ride | undefined> {
     const ride = await this.recorder.stop();
+    this.state.endModel();
     keepScreenOn(false);
     if (this.workout) {
       this.clearWorkout();
@@ -969,6 +989,7 @@ export class Controller {
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
+        this.state.startModel(() => this.headwind);
       } else {
         this.setError('other', `Route of the ride could not be restored: ${parsed.error}`);
       }
@@ -1123,10 +1144,14 @@ export class Controller {
       gear: this.state.gear,
       baseGradient: this.state.gradient,
       realSpeedMps: this.state.realSpeed(),
+      headwindMps: this.headwind,
       range: t.inclinationRange,
     });
     const enc = encodeSimulation(params);
-    if (limited !== this.limited) {
+    // at the edge of the range it may come and go with every command: record once a minute
+    if (limited !== this.limitRecorded && Date.now() - this.limitRecordedAt >= 60_000) {
+      this.limitRecorded = limited;
+      this.limitRecordedAt = Date.now();
       const range = t.inclinationRange;
       this.record(
         limited
@@ -1136,7 +1161,11 @@ export class Controller {
     }
     this.limited = limited;
     this.lastSim = enc;
-    this.log(`gear ${this.state.gear} → ${JSON.stringify(enc)}`);
+    // the command changes every second with the speed: the session log gets it on a change of
+    // gear, gradient, or settings only
+    const cause = JSON.stringify([this.state.gear, this.state.gradient, this.settings]);
+    this.log(`gear ${this.state.gear} → ${JSON.stringify(enc)}`, cause !== this.lastSendCause);
+    this.lastSendCause = cause;
     try {
       await t.setSimulation(enc);
     } catch (e) {
@@ -1178,10 +1207,10 @@ export class Controller {
     }
   }
 
-  private log(line: string): void {
+  private log(line: string, keep = true): void {
     this.commandLog.push(`${time()} ${line}`);
     if (this.commandLog.length > 50) this.commandLog.shift();
-    this.record(line, false);
+    if (keep) this.record(line, false);
   }
 
   private reconnect(line: string): void {

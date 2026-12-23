@@ -1,5 +1,5 @@
-import { cwOf, G } from './gearing.ts';
-import { GRADIENT_LIMIT_PCT, type Route } from './route.ts';
+import { bodyOf, steadySpeed, TOP_SPEED_MPS, type Body } from './physics.ts';
+import { GRADIENT_LIMIT_PCT, headwindAt, type Route, type Wind } from './route.ts';
 import type { Settings } from './types.ts';
 
 /**
@@ -14,6 +14,8 @@ export const BAND_PCT = 0.5;
 /** Bands of 0.5 % from -20 % to +30 % (FR-15.2) */
 export const BAND_COUNT = Math.round((GRADIENT_LIMIT_PCT.max - GRADIENT_LIMIT_PCT.min) / BAND_PCT);
 export const THUMB_POINTS = 60;
+/** Headwinds are summarised in steps of this many m/s (FR-24.9) */
+export const HEADWIND_STEP = 0.5;
 /** The thumbnail scale is never finer than this many metres, so a flat route stays flat */
 export const THUMB_MIN_SPAN_M = 20;
 
@@ -28,6 +30,12 @@ export interface RouteFacts {
   thumb: number[];
   /** Metres of the route in each 0.5 % gradient band from -20 % to +30 % */
   bands: number[];
+  wind?: Wind;
+  /**
+   * With a wind: the route in groups of 0.5 % gradient and 0.5 m/s headwind, as
+   * [mean headwind in m/s, mean gradient in percent, metres]. A calm route has `bands` only.
+   */
+  windBands?: [number, number, number][];
   /** Latitude and longitude of the start, for the overview map (FR-23.6); missing only in an old index */
   start?: [number, number];
 }
@@ -74,6 +82,29 @@ export const thumbScale = (thumbs: readonly (readonly number[])[]): number =>
 export const thumbLow = (thumbs: readonly (readonly number[])[]): number =>
   Math.min(Infinity, ...thumbs.filter((t) => t.length > 1).map((t) => Math.max(1, ...t)));
 
+/** The headwind of each step of the route, m/s, taken at its middle */
+const headwinds = (r: Route): number[] =>
+  r.gradient.map((_, i) => headwindAt(r, (i + 0.5) * r.step));
+
+function windSummary(r: Route): [number, number, number][] {
+  const groups = new Map<string, { wind: number; gradient: number; metres: number }>();
+  headwinds(r).forEach((w, i) => {
+    const gradient = r.gradient[i] as number;
+    const key = `${Math.round(w / HEADWIND_STEP)}:${bandIndex(gradient)}`;
+    const g = groups.get(key) ?? { wind: 0, gradient: 0, metres: 0 };
+    g.wind += w * r.step;
+    g.gradient += gradient * r.step;
+    g.metres += r.step;
+    groups.set(key, g);
+  });
+  // means, not the middle of the group: on a long, straight, flat road rounding would not even out
+  return [...groups.values()].map((g) => [
+    round(g.wind / g.metres, 2),
+    round(g.gradient / g.metres, 2),
+    g.metres,
+  ]);
+}
+
 export function routeFacts(r: Route): RouteFacts {
   return {
     length: r.length,
@@ -82,6 +113,7 @@ export function routeFacts(r: Route): RouteFacts {
     gradient: r.length > 0 ? round((r.ascent / r.length) * 100, 1) : 0,
     thumb: thumbnailPoints(r.elevation),
     bands: gradientSummary(r),
+    ...(r.wind ? { wind: r.wind, windBands: windSummary(r) } : {}),
     // 5 decimals are about a metre
     start: [round(r.lat[0] as number, 5), round(r.lon[0] as number, 5)],
   };
@@ -116,8 +148,8 @@ export const effortPower = (ftp: number, id: EffortId): number =>
 
 // ---- time model ----
 
-/** On a descent the rider would stop pedalling hard: no faster than this */
-export const MAX_SPEED_MPS = 45 / 3.6;
+/** The top speed of the ride, so that the estimate and the ride agree */
+export const MAX_SPEED_MPS = TOP_SPEED_MPS;
 /** A bad file or a very steep step cannot make the estimate explode */
 export const MIN_SPEED_MPS = 3 / 3.6;
 
@@ -139,25 +171,14 @@ export interface TimeEstimate {
 }
 
 /**
- * Speed in m/s at a steady power on a gradient (percent): the positive root of
- * P = v (m g (s d + crr) + cw v²), limited to 3 km/h and 45 km/h. The gear drops out, because
- * the virtual gearing scales both sides of the equation by the same factor.
+ * Speed in m/s at a steady power on a gradient (percent) with a headwind (m/s), by the model of
+ * the ride, limited to 3 km/h and 70 km/h. The gear drops out, because the virtual gearing
+ * scales both sides of the equation by the same factor.
  */
-export function speedAt(gradientPct: number, p: TimeParams): number {
-  const a = p.massKg * G * ((gradientPct / 100) * (p.difficulty / 100) + p.crr);
-  const cw = cwOf(p.cda);
-  // f is convex for v > 0 with f(0) = -P, so it has one positive root
-  const f = (v: number) => v * (a + cw * v * v) - p.power;
-  if (f(MIN_SPEED_MPS) >= 0) return MIN_SPEED_MPS;
-  if (f(MAX_SPEED_MPS) <= 0) return MAX_SPEED_MPS;
-  let lo = MIN_SPEED_MPS;
-  let hi = MAX_SPEED_MPS;
-  for (let i = 0; i < 50; i++) {
-    const mid = (lo + hi) / 2;
-    if (f(mid) < 0) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
+export function speedAt(gradientPct: number, p: TimeParams, headwind = 0): number {
+  const body: Body = { massKg: p.massKg, cda: p.cda, crr: p.crr };
+  const slope = (gradientPct / 100) * (p.difficulty / 100);
+  return Math.max(MIN_SPEED_MPS, steadySpeed(body, p.power, slope, headwind, MAX_SPEED_MPS));
 }
 
 /** The numbers of the estimate from the rider's settings, FTP, effort, and difficulty (FR-15.4) */
@@ -169,9 +190,7 @@ export function timeParams(
 ): TimeParams | undefined {
   if (ftp === undefined) return undefined;
   return {
-    massKg: settings.riderMass + settings.bikeMass,
-    cda: settings.cda,
-    crr: settings.crr,
+    ...bodyOf(settings),
     power: effortPower(ftp, effort),
     difficulty,
   };
@@ -197,20 +216,29 @@ export function estimateFromBands(
 }
 
 /** Time from the 25 m steps of the full route, the reference for the summary */
-export function estimateFromRoute(
-  route: Pick<Route, 'gradient' | 'step'>,
-  p: TimeParams,
-): TimeEstimate {
+export function estimateFromRoute(route: Route, p: TimeParams): TimeEstimate {
   let seconds = 0;
-  for (const g of route.gradient) seconds += route.step / speedAt(g, p);
+  const wind = headwinds(route);
+  route.gradient.forEach((g, i) => (seconds += route.step / speedAt(g, p, wind[i])));
   const length = route.gradient.length * route.step;
   return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
 }
 
-/** An estimator for one set of numbers, computing the speed table once */
-export function makeEstimator(p: TimeParams): (bands: readonly number[]) => TimeEstimate {
+/** An estimator for one set of numbers, computing the calm speed table once */
+export function makeEstimator(
+  p: TimeParams,
+): (facts: Pick<RouteFacts, 'bands' | 'windBands'>) => TimeEstimate {
   const table = speedTable(p);
-  return (bands) => estimateFromBands(bands, table);
+  return ({ bands, windBands }) => {
+    if (!windBands) return estimateFromBands(bands, table);
+    let seconds = 0;
+    let length = 0;
+    for (const [headwind, gradient, metres] of windBands) {
+      seconds += metres / speedAt(gradient, p, headwind);
+      length += metres;
+    }
+    return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
+  };
 }
 
 // ---- display ----

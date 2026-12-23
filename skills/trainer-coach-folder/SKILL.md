@@ -138,15 +138,29 @@ Write a `.gpx` file into `inbox/`. Requirements:
 - 500 m to 300 km long, and at most 10 MB.
 - The file name (without `.gpx`) is the route's name unless the GPX has its own `<name>`.
 
+**Wind.** A route can carry one wind, which the rider feels and which changes their speed. Add it as an extension on `trk` (or on `rte` for route points), after `name` and `type` and before `trkseg`, with the app's namespace on the `gpx` element:
+
+```xml
+<gpx version="1.1" creator="coach" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ta="urn:trainer-app:gpx:1">
+  <trk>
+    <name>Coast road, westerly</name>
+    <extensions><ta:wind from="270" speed="5.0"/></extensions>
+    <trkseg>…</trkseg>
+  </trk>
+</gpx>
+```
+
+`from` is the direction the wind comes from, in degrees clockwise from north (0 to less than 360). `speed` is in **metres per second**, 0 to 25 (18 km/h is 5.0); 0 means no wind. A missing or impossible value rejects the file. The wind is the same on every ride of the route and cannot be edited in the app: for another wind, write another file, with its own name.
+
 The app resamples to 25 m, smooths the elevation, and limits gradients to −20 to +30 %. It rides the route by distance: the app sets the trainer's gradient from the profile, so a 8 % ramp feels like 8 % (scaled by the rider's difficulty setting, 10 to 100 %).
 
 ### How long a route takes
 
 The app's route list shows an estimated ride time for every route when the rider has an FTP. Use it to judge whether a route fits the time the rider has. `library.json` does not carry the time yet, so compute a rough check yourself from `profile.json` and a route's length and ascent, and tell the rider it is a planning aid.
 
-- **What it is.** The time for one steady power held on the whole route, as moving time. Pauses and skipped distance are not counted. The power is the rider's FTP times an effort: Easy 60 %, Steady 75 % (the default), Hard 90 %. The app solves `P = v · (m · g · (s · d + crr) + ½ · 1.2 · CdA · v²)` for the speed `v` on every 25 m of the route, with `m` the rider's plus the bike's mass, `s` the gradient, `d` the difficulty (10 to 100 %), and the rider's `crr` and `CdA`. Speed is limited to 45 km/h on descents and is never below 3 km/h. The gear does not change the result.
+- **What it is.** The time for one steady power held on the whole route, as moving time. Pauses and skipped distance are not counted. The power is the rider's FTP times an effort: Easy 60 %, Steady 75 % (the default), Hard 90 %. The app solves `P = v · (m · g · (s · d + crr) + ½ · 1.2 · CdA · (v + w) · |v + w|)` for the speed `v` on every 25 m of the route, with `m` the rider's plus the bike's mass, `s` the gradient, `d` the difficulty (10 to 100 %), `w` the headwind (negative from behind), and the rider's `crr` and `CdA`. Speed is limited to 70 km/h and is never below 3 km/h. The gear does not change the result, and the ride itself uses the same model.
 - **The facts it uses.** For each route the app keeps the length, ascent, descent, the average gradient (ascent divided by length), and the route's length at each gradient in bands of 0.5 %.
-- **By hand, as a rough check.** With only length and ascent, take the average gradient `s = ascent ÷ length`, solve the equation above for `v` at the steady power, and divide the length by `v`. At 225 W and 85 kg of rider and bike, a flat road gives about 36 km/h, 3 % about 23 km/h, 5 % about 16 km/h, 7 % about 13 km/h, and 10 % about 9 km/h. This is rough: a route that climbs and then descends takes longer than its average gradient says, because the descent cannot make up the time.
+- **By hand, as a rough check.** With only length and ascent, take the average gradient `s = ascent ÷ length`, solve the equation above for `v` at the steady power, and divide the length by `v`. At 225 W and 85 kg of rider and bike, a flat road gives about 36 km/h, 3 % about 23 km/h, 5 % about 16 km/h, 7 % about 13 km/h, and 10 % about 9 km/h. These are calm figures: a route with a `wind` takes longer on a windy loop, and longer or shorter on a one-way route depending on its direction. This is rough: a route that climbs and then descends takes longer than its average gradient says, because the descent cannot make up the time.
 - **Judge it.** A rider whose real sustainable power is below the FTP in `profile.json` will take longer. A Hard effort is hard to hold for more than an hour, and a long route at Hard will take longer than estimated.
 
 Ask the user for the GPX or fetch it from a source they name. Do not invent routes: coordinates and elevations must be real.
@@ -197,7 +211,7 @@ Read `library.json` before you plan or add a workout, and use what is there. The
 ```
 
 - `type` is the `category` (`other` when the file has none). `minutes` is the length with the default parameter values. `control` is `erg`, `sim` (free riding or gear-and-gradient), or `mixed`. `needsRidersNumbers` is true when the workout has a parameter with a `source`. `parameters` are what the rider confirms before the ride. The app pre-fills the ones with a `source` from the power profile, so tell the rider only the other values, for example "VO2max intervals with 6 repeats".
-- Routes carry an `id` (for coach links), length, ascent, and average gradient. Pick a route for its character: a long steady climb, a rolling ride, or a short steep one.
+- Routes carry an `id` (for coach links), length, ascent, average gradient, and, if they have one, the `wind` as `{ from, speed }` (degrees, m/s). Pick a route for its character: a long steady climb, a rolling ride, or a short steep one.
 - The app rewrites the file when it starts, when the rider presses Start, and after they add something from the inbox. A workout you just dropped in `inbox/` appears in it only after the rider adds it.
 - Do not drop a copy of something that is already listed. An identical workout is filed away unseen.
 
@@ -271,8 +285,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
     "cogTeeth": 14,
     "riderMassKg": 78,
     "bikeMassKg": 9,
-    "gearPreset": "default",
-    "gearingMode": "A"
+    "gearPreset": "default"
   },
   "zones": {
     "power": {
@@ -296,7 +309,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 - `zones` has the time in each zone, lowest first: 7 power zones and 5 heart rate zones. `upToW` and `upToBpm` are the upper boundaries of every zone but the last, as they were when the ride started (so `ftpW` can differ from `ftpUsedW`, the FTP when the file was written). A part is absent without its FTP or maximum heart rate, or without readings, and rides from before version 0.14 have no `zones`.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need an FTP in the power profile (`ftpUsedW`).
-- **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear and the route, not the flywheel. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
+- **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear, not the flywheel. **On a route** they come from the rider's power with a physics model (weight, drag, rolling resistance, gradient, and wind), whatever the gear. A route ride's summary has `route.wind` if the route has one. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
 - **Difficulty** below 100 % means the rider chose gentler gradients. Take it into account when comparing two rides on the same route. `skippedM` is the part of a route the rider skipped, which is not in the ride's distance, nor is its ascent in `ascentRiddenM`.
 
 For a **workout** ride, `workout.steps` has one entry per step ridden (repeat rounds are separate steps): `name`, `plannedSeconds`, `seconds` actually ridden, `control`, `targetWatts`, and `power`, `cadence`, and `heartRate` as `{ avg, max }`. Compare `targetWatts` with `power.avg` for how well the rider held it. A shorter `seconds` than `plannedSeconds` means the step was skipped or the ride stopped. `targetEndWatts` is set for a ramp step (`targetWatts` is its start). `workout.ftpTests` lists the test steps: `kind` (`ftp` for a max effort, `ramp`, or `cp`), `avgPower`, `maxPower`, and `estimatedFtp` (set only when the step ran its full length: 95 % of the average for `ftp`, 75 % of the best minute for `ramp`). A `ramp` also has `bestMinutePower`, and a `cp` effort has `storedCpEffortW` when it was stored in the series. A test result becomes the rider's FTP or CP only when the rider chose it on the result card: check `profile.json`.

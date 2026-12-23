@@ -12,7 +12,7 @@ import {
   type PickerView,
 } from '../overviewMap';
 import { describeValue } from '../powerProfile';
-import { serializeRoute, type Route } from '../route';
+import { serializeRoute, windLabel, type Route } from '../route';
 import {
   EFFORTS,
   effortOf,
@@ -135,7 +135,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
 
   const items = useMemo<RouteItem[]>(() => {
     const toItem = (r: Omit<RouteItem, 'seconds'>): RouteItem => {
-      const e = r.bands.length ? estimate?.(r.bands) : undefined;
+      const e = r.bands.length ? estimate?.(r) : undefined;
       return e ? { ...r, seconds: e.seconds } : r;
     };
     return [
@@ -259,11 +259,16 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     }
     const { route, limited, id } = r.value;
     const f = routeFacts(route);
-    const e = estimate?.(f.bands);
+    const e = estimate?.(f);
     setMessage({
       ok: true,
       text:
         `Imported ${route.name}: ${km1(f.length)} km, +${spaced(f.ascent)} m` +
+        (f.wind
+          ? `, ${windLabel(f.wind)
+              .toLowerCase()
+              .replace(/[nesw]+$/, (d) => d.toUpperCase())}`
+          : '') +
         (e ? `, ${formatTime(e.seconds)} at ${params?.power} W.` : '.') +
         (limited ? ` ${limited} steps had an impossible gradient and were limited.` : ''),
     });
@@ -312,6 +317,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
         </div>
         <RouteThumb points={item.thumb} scale={scale} low={low} />
         <span class="wo-meta">{facts(item)}</span>
+        {item.wind && <span class="wo-meta">{windLabel(item.wind)}</span>}
         {item.seconds !== undefined && <span class="wo-meta">{formatTime(item.seconds)}</span>}
         {ridden !== undefined && <span class="hint">ridden {ago(ridden, now)}</span>}
         {message && !message.ok && (
@@ -349,6 +355,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
               {!item.builtIn && <span class="hint"> (yours)</span>}
               <span class="wo-meta">
                 {facts(item)}
+                {item.wind && ` · ${windLabel(item.wind)}`}
                 {item.seconds !== undefined && ` · ${formatTime(item.seconds)}`}
                 {ridden !== undefined && <span class="hint"> · ridden {ago(ridden, now)}</span>}
               </span>
@@ -371,7 +378,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
             <EstimateNote
               item={item}
               params={params && estimate ? params : undefined}
-              avgSpeed={item.bands.length ? estimate?.(item.bands).avgSpeed : undefined}
+              avgSpeed={item.bands.length ? estimate?.(item).avgSpeed : undefined}
               riderMass={settings.riderMass}
             />
             <div class="row">

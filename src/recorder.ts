@@ -91,6 +91,7 @@ export class Recorder {
     if (this.status !== 'running' || !this.ride) return;
     this.status = this.ride.status = 'paused';
     this.autoPaused = auto;
+    this.state.halt();
     this.ride.events.push({ t: now + this.skewMs, type: 'stop' });
     this.persist();
     this.onChange?.();
@@ -102,6 +103,7 @@ export class Recorder {
     this.autoPaused = false;
     this.zeroSince = undefined;
     this.lastTickAt = now;
+    this.state.halt();
     this.ride.events.push({ t: now + this.skewMs, type: 'start' });
     this.persist();
     this.onChange?.();

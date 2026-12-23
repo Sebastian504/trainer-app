@@ -55,7 +55,7 @@ The rider is assumed to hold one steady power on the whole route. For each step 
 
 Two limits keep the result honest where the equation gives silly values:
 
-- **Descents.** On a descent the equation gives speeds a rider would never hold at constant power, because they would stop pedalling hard. The speed is limited to 45 km/h. The time on a descent is therefore never less than the length divided by 45 km/h.
+- **Descents.** On a descent the equation gives speeds a rider would never hold at constant power, because they would stop pedalling hard. The speed is limited to 45 km/h. (Since [FR-24](FR-24%20Wind%20and%20route%20speed%20PRD.md) the limit is 70 km/h, the estimate counts the wind of the route, and the ride uses the same model.) The time on a descent is therefore never less than the length divided by 45 km/h.
 - **Very slow speeds.** The speed is never less than 3 km/h, so that a bad file or a 30 % step cannot make the estimate explode. (At 225 W and a gradient of 30 %, the equation gives about 3 km/h for 85 kg of rider and bike, so the floor only matters for lower powers.)
 
 The estimate is for the moving time: the rider's pauses, and any distance skipped with Skip (FR-11.13), are not counted. It is a time to plan with, not a promise.

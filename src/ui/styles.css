@@ -2713,6 +2713,78 @@ select.chip:disabled {
   right: 0;
 }
 
+/* The wind of a route (FR-24.8): an arrow in the top right corner of the map */
+.wind-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #0c1512d9;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wind-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+/* in the ride view the mark follows the map in the row and is drawn back over its corner */
+.rrow .wind-mark {
+  align-self: flex-start;
+  z-index: 1;
+  width: 92px;
+  justify-content: flex-end;
+  margin: 4px 4px 0 -104px;
+}
+.rcard.wide .rrow .wind-mark {
+  position: absolute;
+  right: 0;
+  margin: 4px 4px 0 0;
+}
+.rcard.wide .rrow {
+  position: relative;
+}
+/* in the climb view it stands below the Follow button, left of the stones */
+.mapbox .wind-mark {
+  position: absolute;
+  top: 56px;
+  right: 126px;
+  z-index: 1;
+}
+@media (max-height: 640px), (max-width: 500px) {
+  .mapbox .wind-mark {
+    right: 136px;
+  }
+}
+/* a phone held upright places the row on a grid: the mark shares the map's cell */
+@media (max-width: 500px) and (orientation: portrait) {
+  .rcard.tall .rrow:has(.tiled) .wind-mark {
+    grid-area: 1 / 1 / 2 / 2;
+    justify-self: end;
+    align-self: start;
+    margin: 4px 4px 0 0;
+  }
+  /* room for the headwind line under the numbers */
+  .rcard.tall .rrow:has(.tiled):has(.headwind) {
+    min-height: 192px;
+  }
+  .rcard.tall .rrow:has(.tiled) .rside:has(.headwind) {
+    gap: 0;
+  }
+}
+.headwind {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rcard.cv .headwind {
+  font-size: clamp(13px, 2.6vh, 24px);
+}
+
 /* The route on map tiles (FR-20) */
 .route-map.tiled {
   position: relative;

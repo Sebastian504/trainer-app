@@ -92,13 +92,18 @@ describe('time model', () => {
     const settings = { ...DEFAULT_SETTINGS };
     const s = 0.05;
     const virtual = [4, 12, 20].map((gear) => {
-      const { params } = simulationParams({ settings, gear, baseGradient: s, range });
       const k = gearFactor(gearTable(settings.gearPreset)[gear - 1] as number, realRatio(settings));
       // the real speed at which the trainer's force needs exactly 225 W
-      const f = (v: number) =>
-        v *
-          (settings.trainerMass * G * (params.gradientPct / 100 + params.crr) + params.cw * v * v) -
-        225;
+      const f = (v: number) => {
+        const { params } = simulationParams({
+          settings,
+          gear,
+          baseGradient: s,
+          realSpeedMps: v,
+          range,
+        });
+        return v * settings.trainerMass * G * (params.gradientPct / 100 + params.crr) - 225;
+      };
       let lo = 0;
       let hi = 40;
       for (let i = 0; i < 80; i++) {
@@ -135,7 +140,7 @@ describe('route facts', () => {
         for (const pw of [135, 225, 270]) {
           const p = { ...base, power: pw, difficulty };
           const full = estimateFromRoute(r, p).seconds;
-          const summary = estimateFromBands(routeFacts(r).bands, speedTable(p)).seconds;
+          const summary = makeEstimator(p)(routeFacts(r)).seconds;
           expect(Math.abs(summary - full) / full, `${name} ${difficulty} % ${pw} W`).toBeLessThan(
             0.01,
           );
@@ -235,9 +240,9 @@ describe('effort and display', () => {
   });
 
   it('makes one estimator per set of numbers', () => {
-    const r = sample('Mt Ventoux.gpx');
+    const r = sample('Gotthard (Tremola).gpx');
     const f = routeFacts(r);
-    expect(makeEstimator(base)(f.bands).seconds).toBeCloseTo(
+    expect(makeEstimator(base)(f).seconds).toBeCloseTo(
       estimateFromBands(f.bands, speedTable(base)).seconds,
       6,
     );

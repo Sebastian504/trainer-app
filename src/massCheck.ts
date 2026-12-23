@@ -1,4 +1,5 @@
-import { AIR_DENSITY, cwOf, G } from './gearing.ts';
+import { cwOf, G } from './gearing.ts';
+import { airForce } from './physics.ts';
 import type { Settings } from './types.ts';
 
 /** Pure. A plausibility check on the resistance: which mass do the last seconds of riding fit? */
@@ -14,8 +15,13 @@ const HIGH = 1.4;
 export interface MassSample {
   /** Watts */
   power: number;
-  /** Virtual speed, m/s */
+  /**
+   * Gear speed, k times the wheel speed, m/s. Never the modelled speed of a route: that is worked
+   * out from the set mass, which this would then only get back.
+   */
   speed: number;
+  /** Headwind, m/s, negative from behind */
+  headwind?: number;
   /** Road gradient as a fraction, with the route difficulty applied */
   gradient: number;
 }
@@ -40,14 +46,14 @@ export class MassCheck {
    */
   estimate(settings: Pick<Settings, 'cda' | 'crr'>): number | undefined {
     if (this.window.length < WINDOW_S) return undefined;
-    const cw = cwOf(settings.cda, AIR_DENSITY);
+    const cw = cwOf(settings.cda);
     let work = 0;
     let drag = 0;
     let climbed = 0;
     let distance = 0;
-    for (const { power, speed, gradient } of this.window) {
+    for (const { power, speed, gradient, headwind } of this.window) {
       work += power;
-      drag += cw * speed ** 3;
+      drag += airForce(cw, speed, headwind) * speed;
       climbed += gradient * speed;
       distance += speed;
     }

@@ -4,7 +4,11 @@ Dec 23, 2026 · @You
 
 Extends the [climbs PRD](FR-11%20Climbs%20PRD.md), which gave the app routes, and the [route library PRD](FR-15%20Route%20library%20PRD.md), which estimates their ride time. It comes before the [route races PRD](FR-25%20Route%20races%20PRD.md), which needs comparable times. Requirement IDs continue the numbering (FR-24, after FR-23 in the [route overview map PRD](FR-23%20Route%20overview%20map%20PRD.md)).
 
-**Status: not implemented.**
+**Status: implemented in 0.16 (FR-24.1 to FR-24.11), tested with unit tests and the mock trainer only. The acceptance list on the trainer is still to do.** Changes made while building:
+
+- The top wind speed is 25 m/s (90 km/h), not 20, so that the built-in Dutch Headwind Championships can have its 80 km/h.
+- The summary for the estimate groups the route by 0.5 % gradient and 0.5 m/s headwind, but keeps the mean gradient and headwind of each group. The middle of the group was off by more than 1 % on long, straight, flat roads.
+- The session log gets a trainer command only when the gear, gradient, or a setting changes, since one is now sent every second.
 
 ## Overview
 
@@ -60,7 +64,7 @@ The wind is an extension in the app's own namespace, on the `trk` element (or on
 ```
 
 - `from`: the direction the wind comes from, degrees clockwise from true north, 0 to less than 360.
-- `speed`: metres per second, 0 to 20, kept to 0.1.
+- `speed`: metres per second, 0 to 25, kept to 0.1.
 
 The element is found by namespace, not by prefix. It is read from the element the route name comes from (FR-11.1). Wind anywhere else, such as on a track point, is ignored. A `wind` element with a missing or unusable value rejects the file with a message that names the problem. A speed of 0 means calm and is stored as no wind.
 

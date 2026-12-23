@@ -133,7 +133,7 @@ export function toCsv(
   date = new Date(),
 ): string {
   const meta =
-    `# calibration ${date.toISOString()} mode=${settings.gearingMode} gradient=${(gradient * 100).toFixed(1)}% ` +
+    `# calibration ${date.toISOString()} gradient=${(gradient * 100).toFixed(1)}% ` +
     `trainerMass=${settings.trainerMass} riderMass=${settings.riderMass} bikeMass=${settings.bikeMass} ` +
     `chainring=${settings.chainring} cog=${settings.cog} crr=${settings.crr} ` +
     `cda=${settings.cda} cw=${cwOf(settings.cda).toFixed(3)}`;

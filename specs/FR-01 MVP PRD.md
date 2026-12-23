@@ -104,7 +104,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    1. FR-8.1 Settings: chainring teeth, cog teeth, rider mass, bike mass, CdA, rolling resistance, the trainer’s assumed mass, a gear-table preset, auto-pause, the FIT sport type, and the window of the history graphs ([FR-9.3](FR-09%20Ride%20history%20graphs%20PRD.md)). The ride fields have their own dialog ([FR-21.7](FR-21%20Ride%20fields%20PRD.md)), and so do the maximum heart rate and the zones ([FR-22.3](FR-22%20Zones%20PRD.md)).
    2. FR-8.2 Settings are saved in localStorage and stay the same between sessions.
    3. FR-8.3 On the first run (no saved settings), a dialog asks for the chainring and cog the rider will leave the bike in, the rider's weight and the bike's weight. Everything else stays at its default; a rider who sees oddities runs the calibration ride. The dialog can be skipped, and Settings can open it again.
-   4. FR-8.4 A calibration ride (☰ → Calibration ride) helps tune the trainer's assumed mass and the choice between mode A and mode B, and checks the gear steps. After a 30 s lead-in, the rider holds 90 rpm (±5) while the app steps through gears 1 to 24, 25 s each, dropping the first 10 s of each step while the trainer settles. The rider picks the gradient for the ride (0, 1, 2, 3, or 5 %). Seconds below 20 rpm are left out, and a step needs at least 5 pedalling seconds to count. The result is a table with, for each gear, the measured power, the change from the step before, the power the model predicts, and the ratio of the two. It flags steps outside 5 to 20 %, steps where resistance was limited, and steps that were freewheeling or off cadence, and it summarises how many steps were in range, whether power rises with every gear, and the median of measured over model. A short text explains how to read the ratio: near 1.00 means the model fits, far below 1 in the high gears suggests mode B, a steady offset suggests changing the trainer's assumed mass. The rider makes the change in Settings. Shifting is locked during the ride.
+   4. FR-8.4 A calibration ride (☰ → Calibration ride) helps tune the trainer's assumed mass and checks the gear steps. After a 30 s lead-in, the rider holds 90 rpm (±5) while the app steps through gears 1 to 24, 25 s each, dropping the first 10 s of each step while the trainer settles. The rider picks the gradient for the ride (0, 1, 2, 3, or 5 %). Seconds below 20 rpm are left out, and a step needs at least 5 pedalling seconds to count. The result is a table with, for each gear, the measured power, the change from the step before, the power the model predicts, and the ratio of the two. It flags steps outside 5 to 20 %, steps where resistance was limited, and steps that were freewheeling or off cadence, and it summarises how many steps were in range, whether power rises with every gear, and the median of measured over model. A short text explains how to read the ratio: near 1.00 means the model fits, a steady offset suggests changing the trainer's assumed mass. The rider makes the change in Settings. Shifting is locked during the ride.
 
 ## Virtual gearing model (option 1: gradient scaling)
 
@@ -116,7 +116,7 @@ The trainer works out resistance itself from simulation settings and its own fly
 - Virtual ratio r\_v = the current gear-table entry
 - Gear factor k = r\_v ÷ r\_p
 - Real speed v\_p = the instantaneous speed the trainer reports in Indoor Bike Data, in m/s
-- Virtual speed v\_v = k × v\_p. This is the speed displayed, used for distance, and recorded.
+- Virtual speed v\_v = k × v\_p. This is the speed displayed, used for distance, and recorded. On a route it is replaced by the speed from the rider’s power ([FR-24](FR-24%20Wind%20and%20route%20speed%20PRD.md#the-speed-model)).
 - m = rider mass + bike mass; M = the mass the trainer assumes in its own physics (unknown, a setting with default 75 kg)
 - s = base gradient as a fraction; crr = rolling resistance; c\_w = 0.5 × ρ × CdA, in kg/m
 
@@ -133,6 +133,8 @@ The trainer applies an FTMS force of the form M g (s’ + crr’) + c\_w’ v\_p
 ```latex
 s' = k \frac{m}{M}(s + c_{rr}) - c_{rr}', \qquad c_w' = k^3 c_w, \qquad c_{rr}' = c_{rr}
 ```
+
+The app no longer sends these field values: see Gradient only below.
 
 Recorded power is always the power the trainer measures. The model only shapes resistance.
 
@@ -162,15 +164,9 @@ With a 34×14 real ratio, k runs from 0.37 to 1.98, so c\_w’ stays between 0.0
 - Limit s’ to the trainer’s Supported Inclination Range (but send descents down to at least −10 %, because the RCR’s range starts at 0 %), and c\_w’ to 0–2.55 kg/m. When a value is limited, show a “resistance limited” indicator, and note in the session log when limiting starts (with the wanted and sent gradient) and ends.
 - While recording (not in ERG), work out once per second the rider and bike mass that the last 60 s fit: work minus air resistance, over g × (climbed height + crr × distance). Only when those 60 s average 3 % or more. If it is below 70 % or above 140 % of the mass in Settings, warn in the snack bar (at most every 5 minutes) and note it in the session log.
 
-### Fallback mode B: gradient only
+### Gradient only
 
-Some trainers ignore the crr and c\_w fields. If testing shows that, fold the air drag into the gradient, recompute once per second from the current v\_p, and send c\_w’ = 0:
-
-```latex
-s' = k \frac{m}{M}(s + c_{rr}) + \frac{k^3 c_w v_p^2}{M g} - c_{rr}'
-```
-
-Mode A (field-based) or mode B is a setting. The gearing module is pure functions so it can be unit tested.
+The trainer is sent a gradient that holds the whole resistance, with wind speed and wind coefficient 0, because trainers differ in which fields they apply. It is worked out once a second from the speed. The field-based mode A and the choice between the modes were removed with the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md#the-trainer-commands), which has the formula.
 
 ## Technical architecture and BLE details
 
@@ -187,7 +183,7 @@ The gearing model is the only part that sends commands to the trainer. Everythin
 | `ble/ftms.ts` | Connect, take control, parse Indoor Bike Data, send control-point commands one at a time | Parser unit tests with captured byte arrays |
 | `ble/hr.ts` | Parse Heart Rate Measurement (0x2A37), 8- or 16-bit values | Parser unit tests |
 | `ble/mock.ts` | Fake trainer and strap that produce data from the current resistance, for development without hardware | Used in end-to-end tests |
-| `gearing.ts` | Gear table, k, simulation settings (mode A and B), encoding, limits. Pure functions | Unit tests against hand-worked values |
+| `gearing.ts` | Gear table, k, simulation settings, encoding, limits. Pure functions | Unit tests against hand-worked values |
 | `state.ts` | Combines the latest readings, computes virtual speed and distance, averages | Unit tests |
 | `recorder.ts` | 1 Hz wall-clock sampling, pause and auto-pause, saving to IndexedDB, recovery after reload | Unit tests with a fake clock |
 | `fit.ts` | Builds the .fit file with the app’s own FIT encoder (`fitEncoder.ts`) | Decode round-trip tests and the FIT SDK’s own checks |
@@ -279,7 +275,7 @@ Test plan:
 
 1. Unit tests: FTMS and HR parsers using captured byte arrays, gearing maths against hand-worked values, recorder with a fake clock, FIT encode then decode.
 2. Mock-device tests: the whole flow in the browser with `ble/mock.ts`.
-3. Calibration ride: 10 minutes stepping through all gears at 90 rpm with the debug drawer open, to tune the trainer’s assumed mass and check mode A against mode B.
+3. Calibration ride: 10 minutes stepping through all gears at 90 rpm with the debug drawer open, to tune the trainer’s assumed mass.
 4. Endurance ride: 2 hours on Android with the screen kept on.
 
 ## Open questions and future work
@@ -287,7 +283,7 @@ Test plan:
 Open questions:
 
 - [ ] Exact trainer model (D100, D500 or RCR) and its supported gradient range, read from 0x2AD5 on first connect.
-- [ ] Does the trainer use the crr and c\_w fields of command 0x11, or only the gradient? This decides between mode A and mode B.
+- [x] Does the trainer use the crr and c\_w fields of command 0x11, or only the gradient? The app no longer depends on it: it sends the gradient only ([FR-24](FR-24%20Wind%20and%20route%20speed%20PRD.md)).
 - [ ] What mass does the trainer assume in its simulation? The 75 kg default needs calibrating.
 - [ ] Is the Zwift Cog 14 teeth on this trainer? Count the teeth.
 - [ ] Can the trainer hold high resistance at low flywheel speed (hard gear, low cadence, steep climb)? If not, show the limit indicator instead of the target.

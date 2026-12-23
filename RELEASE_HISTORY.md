@@ -2,6 +2,14 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.16: Wind and route speed
+
+- **Your speed on a route now comes from your power.** The app works it out from your power, weight, drag, rolling resistance, the road, and the wind, as on a real road. The gear you are in, and a trainer that cannot give all the resistance asked for, no longer change your time. Speed builds up, and carries you over a crest.
+- **Wind:** a route can have a wind, read from its GPX file. You feel the headwind or tailwind as the road turns, and see it on the map and beside the route figures.
+- The built-in **Dutch Headwind Championships** (80 km/h from NNE) is new, and **Mt Ventoux** now has 20 km/h from the north-west.
+- The app now changes only the trainer’s gradient, which every trainer applies. The **Gearing mode** setting is gone.
+- The time estimate counts the wind, and allows up to 70 km/h downhill instead of 45.
+
 ## 0.15: Route overview map
 
 - Choose a route by where it is: the **List / Map** switch in the route picker shows all your routes on a world map. Zoom from the whole world to a single valley, pick a marker to see its route up close, and start the ride from its card.

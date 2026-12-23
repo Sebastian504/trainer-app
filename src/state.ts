@@ -1,5 +1,6 @@
 import { clampGear, gearFactor, gearTable, realRatio, virtualSpeed } from './gearing';
 import type { Source } from './fields';
+import { bodyOf, ride } from './physics';
 import type { BikeData, Settings } from './types';
 
 /** A reading older than this is treated as "no data" (device silent or disconnected). */
@@ -59,6 +60,8 @@ export class RideState {
   /** The readings received since the app was opened; kept over `reset` (FR-21.13) */
   readonly seen = new Set<Source>();
 
+  /** Set while a route is ridden: the speed comes from the physics model (FR-24.5) */
+  private model: { speed: number; headwind: () => number } | undefined;
   private bike: { t: number; data: BikeData } | undefined;
   private hr: Timed<number> | undefined;
   private powerWindow: Timed<number>[] = [];
@@ -83,11 +86,32 @@ export class RideState {
     return gearFactor(this.ratio, realRatio(this.settings));
   }
 
+  /** The speed and distance of the ride follow the model from here on, starting at rest */
+  startModel(headwind: () => number): void {
+    this.model = { speed: 0, headwind };
+  }
+
+  endModel(): void {
+    this.model = undefined;
+  }
+
+  /** A pause or a reload: the rider stands still */
+  halt(): void {
+    if (this.model) this.model.speed = 0;
+  }
+
+  /** k times the wheel speed, m/s: what the gear says, without the physics model */
+  gearSpeed(now = Date.now()): number | undefined {
+    const v = this.realSpeed(now);
+    return v === undefined ? undefined : virtualSpeed(this.k, v);
+  }
+
   /** Start of a new ride: gear 12, 0% gradient, zero distance, empty stats. */
   reset(): void {
     this.gear = 12;
     this.gradient = 0;
     this.distance = 0;
+    this.model = undefined;
     this.power = new Stat();
     this.cadence = new CadenceStat();
     this.heartRate = new Stat();
@@ -123,7 +147,8 @@ export class RideState {
       power3s: w.length ? w.reduce((a, p) => a + p.v, 0) / w.length : undefined,
       cadence: bike?.cadenceRpm,
       heartRate: this.fresh(this.hr, now),
-      speed: bike?.speedMps === undefined ? undefined : virtualSpeed(this.k, bike.speedMps),
+      // with no power reading a route stops
+      speed: this.model ? (bike?.powerW === undefined ? 0 : this.model.speed) : this.gearSpeed(now),
       distance: this.distance,
       gear: this.gear,
       ratio: this.ratio,
@@ -131,8 +156,21 @@ export class RideState {
     };
   }
 
-  /** Advance virtual distance by dt seconds at the current virtual speed. */
+  /** Advance the distance by dt seconds: with the model on a route, else at the gear speed. */
   advance(dtSec: number, now = Date.now()): void {
+    const m = this.model;
+    if (m) {
+      const power = this.fresh(this.bike, now)?.powerW;
+      if (power === undefined) {
+        m.speed = 0;
+        return;
+      }
+      const body = bodyOf(this.settings);
+      const next = ride(body, m.speed, power, this.gradient, m.headwind(), dtSec);
+      m.speed = next.speed;
+      this.distance += next.distance;
+      return;
+    }
     const v = this.snapshot(now).speed;
     if (v !== undefined) this.distance += v * dtSec;
   }

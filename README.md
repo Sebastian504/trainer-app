@@ -112,17 +112,33 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 ## Routes
 
-Press **Start** and choose **Route…** to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Three routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
+Press **Start** and choose **Route…** to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Several routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
 
 **The route list.** Search by name, filter with the **Length**, **Climb**, and **Time** dropdowns and the **★ Star** pill (the dropdowns show how many routes each value would give), and sort by name, length, ascent, steepness (average gradient, steepest first), or time. Favorites are listed first, and the three routes you rode last are listed under **Recent**. Each row shows an elevation thumbnail, the length, the ascent, the average gradient (ascent divided by length), and the estimated time. Tap a row to see the profile, the map, the numbers behind the time, and **Start ride**, **Export**, and (for your own routes) **Delete**. The built-in routes are listed, filtered, and timed without loading their files; a route loads when you open or select it.
 
-**The time estimate.** The time is for a steady power held on the whole route, so it needs an FTP (☰ → Power profile). Choose the effort with **Change** on the line at the top: **Easy** is 60 % of your FTP, **Steady** (the default) 75 %, **Hard** 90 %. The app solves the power equation of the virtual gearing model for every part of the route:
+**Speed on a route.** On a route the speed comes from your power, not from the wheel: the app integrates `m · dv/dt = P / v − F(v)` with
 
 ```
-P = v · ( m · g · (s · d + crr) + ½ · 1.2 · CdA · v² )
+F(v) = m · g · (s · d + crr) + ½ · 1.2 · CdA · (v + w) · |v + w|
 ```
 
-with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, and your `crr` and `CdA` from the settings. The gear does not matter, because it scales both sides of the equation. The speed is limited to 45 km/h on descents and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
+where `v` is the speed over the road, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, `w` the headwind (negative from behind), and `crr` and `CdA` come from the settings. So the time depends on your power, the road, and the wind, and not on the gear or on how much resistance the trainer manages to give. Speed builds up and carries over a crest. It is never below 0 or above 70 km/h, stops when the trainer sends no power, and starts from 0 after a pause or a reload. Free rides and workouts keep the trainer's wheel speed times the gear factor.
+
+**Wind.** A route can have one wind, the same on every ride of it, read from its GPX file. It is an extension on `<trk>` (or `<rte>`): the direction it comes from in degrees (0 to less than 360, clockwise from north) and the speed in metres per second (0 to 25):
+
+```xml
+<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:ta="urn:trainer-app:gpx:1" …>
+  <trk>
+    <name>Coast road</name>
+    <extensions><ta:wind from="270" speed="5.0"/></extensions>
+    <trkseg>…</trkseg>
+  </trk>
+</gpx>
+```
+
+As the road turns, the wind is a headwind, a tailwind, or a side wind. The map shows it as an arrow with its speed, the route figures say "Headwind 12 km/h" or "Tailwind 8 km/h", and the route list and start dialog say "Wind 18 km/h from W". The wind cannot be edited in the app: for another wind, import a GPX file with that wind, which is a route of its own.
+
+**The time estimate.** The time is for a steady power held on the whole route, so it needs an FTP (☰ → Power profile). Choose the effort with **Change** on the line at the top: **Easy** is 60 % of your FTP, **Steady** (the default) 75 %, **Hard** 90 %. The app solves `P = v · F(v)` above for every part of the route, with its headwind. The speed is limited to 70 km/h and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the FTP shown will take longer. Without an FTP no time is shown, and the Time filter and sort are off. A rough check by hand: on a calm climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
 
 **The overview map.** On a screen of at least 700 × 500 px, the **List / Map** switch in the picker shows your routes on a world map, with a marker at the start of each one. Drag to pan, and zoom in five steps (world, continent, country, region, and local) with **+** and **−**, the wheel, a pinch, or a double-click; arrow keys and **+** / **−** work too. Markers that would overlap are merged and show the number of routes. A marker opens a card with the facts of the route, its line on the map, **Start ride**, and **Details**, which opens its row in the list. The map zooms in on the selected route, and goes back when you close the card. Search and filters apply to both views. The overview loads map pictures of the areas you look at, and needs **Map background**.
 
@@ -139,7 +155,7 @@ with `v` the speed, `m` your mass plus the bike's, `s` the gradient, `d` the dif
 ## Virtual or physical gears
 
 - **Virtual gears** (default): the bike stays in one gear, usually a fixed cog, and the app shifts 24 virtual gears with the arrow keys or the on-screen buttons. Pick this when the bike's own shifting is worn or missing.
-- **Physical gears**: you shift your bike as on the road, and the app only simulates the road. It sends the gradient, rolling resistance, and wind resistance to the trainer unscaled (gear factor `k = 1`, the mass correction stays), and speed and distance are the trainer's own. There is no gear tile, no shift keys, no calibration ride, and no chainring, cog, or gear table settings. The gear is not recorded.
+- **Physical gears**: you shift your bike as on the road, and the app only simulates the road. It sends the road to the trainer unscaled (gear factor `k = 1`, the mass correction stays), and outside routes speed and distance are the trainer's own. There is no gear tile, no shift keys, no calibration ride, and no chainring, cog, or gear table settings. The gear is not recorded.
 
 The first-run questions ask which one you want, and you can change it in **☰ → Settings** (not during a ride). Cadence, power, ERG, workouts, and routes work the same in both.
 
@@ -147,16 +163,15 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 
 **☰ → Settings** opens the settings, saved in localStorage:
 
-| Setting                       | Meaning                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Gears                         | Virtual gears (default) or physical gears. Locked during a ride.                           |
-| Chainring, cog                | The real bike, with virtual gears. Defaults 34 × 14.                                       |
-| Rider, bike mass, CdA, Crr    | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                                   |
-| Trainer's built-in rider mass | What the trainer assumes when it turns gradient into resistance. Default 75 kg.            |
-| Gearing mode                  | A: crr and c_w fields are sent (default). B: gradient only, for trainers that ignore them. |
-| FIT sport type                | Indoor cycling (default) or Virtual ride.                                                  |
-| Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                                 |
-| Auto-pause                    | On by default.                                                                             |
+| Setting                       | Meaning                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Gears                         | Virtual gears (default) or physical gears. Locked during a ride.                |
+| Chainring, cog                | The real bike, with virtual gears. Defaults 34 × 14.                            |
+| Rider, bike mass, CdA, Crr    | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.                        |
+| Trainer's built-in rider mass | What the trainer assumes when it turns gradient into resistance. Default 75 kg. |
+| FIT sport type                | Indoor cycling (default) or Virtual ride.                                       |
+| Graph window                  | 1, 3, 5 or 10 minutes for the tile graphs.                                      |
+| Auto-pause                    | On by default.                                                                  |
 
 ## Coach folder
 
@@ -187,7 +202,7 @@ The format, the ids of the built-in workouts and routes, and when to use a link 
 
 ## Debug drawer, calibration and mock mode
 
-Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass or gearing mode. Shifting is locked while it runs. It is only available with virtual gears.
+Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and tune the trainer's built-in rider mass. Shifting is locked while it runs. It is only available with virtual gears.
 
 With `?mock` in the URL the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on top so the graphs move; in ERG steps it holds the target exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then has a cadence slider and a "Drop trainer" button for testing reconnects.
 
@@ -216,12 +231,12 @@ It is a static page: no backend, and no network calls apart from the map tiles b
 The real bike has one fixed ratio (chainring ÷ cog). The app picks a virtual ratio from a gear table and scales the simulation it sends to the trainer, so that at the same cadence the pedals feel like that gear on a real road:
 
 - gear factor `k = virtual ratio ÷ real ratio`
-- virtual speed `= k × real speed` (shown, recorded and used for distance)
-- gradient and wind-resistance coefficient are rescaled and sent with FTMS _Set Indoor Bike Simulation Parameters_ (0x11)
+- virtual speed `= k × real speed` (shown, recorded and used for distance, except on a route, where it comes from your power)
+- the whole resistance (gradient, rolling, air, and wind) is worked out by the app and sent as a gradient with FTMS _Set Indoor Bike Simulation Parameters_ (0x11), because trainers differ in which of the other fields they apply
 
-With physical gears `k = 1`: the gradient is only corrected for your mass against the trainer's assumed mass. Recorded power is always what the trainer measures; the model only shapes resistance. The maths, defaults and the gradient-only mode B are in the [MVP PRD](specs/FR-01%20MVP%20PRD.md).
+With physical gears `k = 1`. Recorded power is always what the trainer measures. The maths and defaults are in the [MVP PRD](specs/FR-01%20MVP%20PRD.md) and the [wind and route speed PRD](specs/FR-24%20Wind%20and%20route%20speed%20PRD.md).
 
-Commands go through one queue: at most 4 per second, a pending one is replaced by a newer one, and the current one is resent every 5 s as a keep-alive and after every reconnect. In an ERG step the command is FTMS _Set Target Power_ (0x05), limited to the trainer's Supported Power Range; entering a simulation step sends the simulation parameters again, which takes the trainer out of target-power mode.
+Commands go through one queue: at most 4 per second, and a pending one is replaced by a newer one. In simulation the gradient depends on the speed, so it is worked out and sent once a second (and after every reconnect); in ERG the target is resent every 5 s as a keep-alive. In an ERG step the command is FTMS _Set Target Power_ (0x05), limited to the trainer's Supported Power Range; entering a simulation step sends the simulation parameters again, which takes the trainer out of target-power mode.
 
 A workout is a pure description: `workout.ts` parses and validates it, resolves the parameters into plain numbers, expands repeats into a flat list of steps, and computes the position in the workout from the timer seconds and the recorded skips. Because the position depends only on those, the same function rebuilds it after a reload and gives the laps for the `.fit` file. The controller follows the recorder's timer, so pauses stop the workout.
 
@@ -234,7 +249,8 @@ src/
   workout.ts        workout format: parsing, validation, parameters, steps, position, laps
   workoutLibrary.ts built-in and imported workouts, derived facts, favorites, recents, last-used values
   libraryView.ts    filtering, sorting, and recents of the workout picker
-  route.ts          GPX and route files: parsing, 25 m resampling, gradient lookups
+  physics.ts        the forces on the rider, and the speed model of route rides
+  route.ts          GPX and route files: parsing, wind, 25 m resampling, gradient and headwind lookups
   mapTiles.ts       the map behind a route: projection, view, tile selection, and the tile source
   overviewMap.ts    the route overview map: zoom steps, camera, and grouping of the markers
   routeFacts.ts     route facts, gradient summary, thumbnail points, and the ride time model
@@ -268,7 +284,7 @@ Next:
 
 - Upload an exported ride to strava.com/upload and check moving time, power, distance and the workout laps
 - Run the acceptance list of the [structured workouts PRD](specs/FR-10%20Structured%20workouts%20PRD.md) on the real trainer: ERG accuracy at 70, 90 and 100 rpm, mode changes between ERG and simulation, the trainer's supported power range
-- PWA offline check and a hardware calibration ride (trainer's assumed mass, mode A vs B)
+- PWA offline check and a hardware calibration ride (trainer's assumed mass)
 
 Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS, an in-app workout editor, `.zwo` import, ramp segments, audio cues, FIT workout messages.
 

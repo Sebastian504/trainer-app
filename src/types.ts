@@ -34,8 +34,6 @@ export interface Sample {
   lon?: number;
 }
 
-export type GearingMode = 'A' | 'B';
-
 /** Virtual gears shifted by the app, or the bike's own gears (physical-gears PRD) */
 export type Gearing = 'virtual' | 'physical';
 
@@ -52,7 +50,6 @@ export interface Settings {
   crr: number;
   trainerMass: number;
   gearPreset: GearPreset;
-  gearingMode: GearingMode;
   autoPause: boolean;
   /** Map tiles behind a route (FR-20.6) */
   mapBackground: boolean;
@@ -79,7 +76,6 @@ export const DEFAULT_SETTINGS: Settings = {
   crr: 0.004,
   trainerMass: 75,
   gearPreset: 'default',
-  gearingMode: 'A',
   autoPause: true,
   mapBackground: true,
   fitSubSport: 'virtual_activity',

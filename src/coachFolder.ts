@@ -2,7 +2,7 @@ import { buildFit } from './fit';
 import { buildProfile } from './profile';
 import type { PowerProfile } from './powerProfile';
 import { fileBase, samplesCsv, summarizeRide } from './rideSummary';
-import { parseRouteText } from './route';
+import { parseRouteText, windLabel, type Route } from './route';
 import type { Ride, Settings } from './types';
 import { CATEGORIES, parseWorkout, type Result } from './workout';
 import type { RouteLibrary } from './routeLibrary';
@@ -96,9 +96,7 @@ export class CoachFolder {
     const items: InboxItem[] = [];
     const bad: ScanResult['rejected'] = [];
     const known = workouts.list().map((w) => JSON.stringify(w.source));
-    const knownRoutes = routes
-      .list()
-      .map((r) => `${r.route.name}|${r.route.length}|${r.route.ascent}`);
+    const knownRoutes = routes.list().map((r) => routeKey(r.route));
 
     for await (const e of inbox.values()) {
       if (e.kind !== 'file' || e.name.startsWith('.')) continue;
@@ -252,6 +250,10 @@ export class CoachFolder {
   }
 }
 
+/** What makes two routes the same: with another wind it is a route of its own (FR-24) */
+const routeKey = (r: Route) =>
+  `${r.name}|${r.length}|${r.ascent}|${r.wind?.from ?? ''}|${r.wind?.speed ?? ''}`;
+
 /** Decide what a dropped file is. Workouts and routes are checked by the same code as the importers. */
 export function classify(
   name: string,
@@ -277,8 +279,10 @@ export function classify(
       value: {
         kind: 'route',
         title: x.name,
-        detail: `${(x.length / 1000).toFixed(1)} km, +${Math.round(x.ascent)} m`,
-        key: `${x.name}|${x.length}|${x.ascent}`,
+        detail:
+          `${(x.length / 1000).toFixed(1)} km, +${Math.round(x.ascent)} m` +
+          (x.wind ? `, ${windLabel(x.wind)}` : ''),
+        key: routeKey(x),
       },
     };
   }
@@ -333,6 +337,7 @@ export async function buildLibrary(
     lengthKm: r1(b.length / 1000),
     ascentM: Math.round(b.ascent),
     averageGradientPct: r1((b.ascent / b.length) * 100),
+    wind: b.wind,
   }));
   const mine = routes.list().map(({ id, route: x }) => ({
     id,
@@ -341,6 +346,7 @@ export async function buildLibrary(
     lengthKm: r1(x.length / 1000),
     ascentM: Math.round(x.ascent),
     averageGradientPct: r1((x.ascent / x.length) * 100),
+    wind: x.wind,
   }));
   return {
     format: 'trainer-app-library',
