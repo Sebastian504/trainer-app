@@ -219,7 +219,7 @@ Two buttons on an Arduino-type board can shift gears, and they keep working whil
 
 - Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
 - On Linux your user needs access to the serial port, usually by being in the `dialout` or `uucp` group.
-- The sketch has been tried on an Arduino Nano clone with a jumper wire for a button; the app has not yet been tried with a real board. The Shifter button is hidden with physical gears. With `?mock` the Shifter button connects a fake one.
+- Tried on an Arduino Nano clone with a jumper wire for a button; not yet with real buttons on a ride. The Shifter button is hidden with physical gears. With `?mock` the Shifter button connects a fake one.
 
 ## Debug drawer, calibration and mock mode
 

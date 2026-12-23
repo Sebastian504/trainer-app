@@ -7,7 +7,7 @@ Dec 19, 2026 · @You
 - [Ride history graphs](FR-09%20Ride%20history%20graphs%20PRD.md) (FR-9): graphs behind the tiles.
 - [Structured workouts](FR-10%20Structured%20workouts%20PRD.md) (FR-10): ERG and workouts, laps per step.
 - [Climbs](FR-11%20Climbs%20PRD.md) (FR-11): GPX routes, altitude and position in the .fit file.
-- [Handlebar shifter](FR-12%20Handlebar%20shifter%20PRD.md) (FR-12): two buttons over USB serial (prototype, on a branch).
+- [Handlebar shifter](FR-12%20Handlebar%20shifter%20PRD.md) (FR-12): two buttons over USB serial.
 - [Workout library](FR-13%20Workout%20library%20PRD.md) (FR-13): more workouts, types, FTP, and critical power.
 - [Coach folder](FR-14%20Coach%20folder%20PRD.md) (FR-14): a shared folder with a coach, and ride files.
 

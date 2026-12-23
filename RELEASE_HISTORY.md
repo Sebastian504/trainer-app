@@ -2,6 +2,10 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.20: Handlebar shifter
+
+- **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring. Needs Chrome or Chromium on a computer.
+
 ## 0.19: Ride history
 
 - **The history shows each ride as a card**, across the whole window, with its main figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride.

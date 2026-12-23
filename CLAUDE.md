@@ -21,7 +21,7 @@ The app's version is **MAJOR.MINOR.REVISION**, shown in **☰ → Settings → A
 - Revision counts commits since the last change of `version` in `package.json`, so the commit that raises MINOR (or MAJOR) builds as `X.Y.0` and every later commit adds one. Several commits in one push raise it by several. Do not rewrite or squash history on `main`. Do not touch the `version` line for any other reason, since that restarts the count.
 - CI checks out the full history (`fetch-depth: 0`); with a shallow clone the revision would be wrong.
 - Landing a PRD's feature also means: add an entry for the new MINOR to `RELEASE_HISTORY.md`, and set the PRD's status line.
-- A PRD that is only written, or a feature that is not merged (the handlebar shifter lives on a branch), does not raise MINOR.
+- A PRD that is only written, or a feature that is not merged, does not raise MINOR.
 
 ## Release history
 

@@ -4,7 +4,7 @@ Dec 19, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md). Requirement IDs continue the numbering (FR-12, after FR-11 in the [Climbs PRD](FR-11%20Climbs%20PRD.md)).
 
-**Status: prototype written, app untested with hardware.** The code is on the git branch `handlebar-shifter`, with `main` merged in (not merged to `main`). It type-checks and has unit tests against fake ports. The firmware works on an Arduino Nano clone (CH340, old bootloader) with a jumper wire for a button. Real buttons and the app's link to the board have not been tried. Skip now also exists for routes ([FR-11.13](FR-11%20Climbs%20PRD.md)), so "other button functions" would add real value for the rider.
+**Status: implemented in 0.20 (FR-12.1 to FR-12.9). Tried on an Arduino Nano clone (CH340, old bootloader) with a jumper wire for a button, including shifting in the app. Real buttons, a ride, and the rest of the hardware checklist are still to do.** Skip now also exists for routes ([FR-11.13](FR-11%20Climbs%20PRD.md)), so "other button functions" would add real value for the rider.
 
 ## Overview
 
@@ -118,13 +118,13 @@ This needs no framing, no handshake, and no timing: a lost or doubled character 
 
 ## Test plan
 
-Automated (done on the branch, `tests/serialShifter.test.ts`):
+Automated (`tests/serialShifter.test.ts`):
 
 1. `parseShifts` maps `+` and `-` and ignores other bytes.
 2. `SerialShifter` against a fake port emits one shift per character, in order, and reports `disconnected` when the stream ends.
 3. The controller shifts on mock presses, clamps, and goes to `reconnecting` on `unplug()`.
 
-On hardware (not yet done):
+On hardware (partly done, see the status line):
 
 1. Flash `shifter.ino`. Open a serial monitor and press each button: one character per press, none on release, none while held, no double characters from bounce.
 2. In the app, press **Connect Shifter** and pick the board. The status turns connected and the button shows the device name.

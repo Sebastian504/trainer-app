@@ -16,6 +16,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 - A smart trainer that speaks Bluetooth FTMS (made for a Van Rysel D100, D500, or RCR with a Zwift Cog, but others work).
 - Chrome or Chromium on Linux or Android. Web Bluetooth does not exist on iOS, Safari, or Firefox.
 - Optional: a Bluetooth heart-rate strap.
+- Optional: [two handlebar buttons](#handlebar-shifter-optional) to shift with.
 
 **Your first ride**
 
@@ -82,6 +83,16 @@ With **auto-pause** on (the default), the ride pauses after 5 s of no power and 
 ### Virtual and physical gears
 
 With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
+
+### Handlebar shifter (optional)
+
+With virtual gears, you can shift with two buttons on the handlebars instead of the keyboard. They keep working while another window (a video, say) has focus. You build it yourself from an Arduino-type board and two momentary buttons, and it connects to the computer with a USB cable. It needs Chrome or Chromium on a computer.
+
+1. **Wire the buttons.** One between pin 2 and GND (harder), and one between pin 3 and GND (easier). No resistors are needed. Sealed buttons cope better with sweat.
+2. **Put the program on the board.** Upload `hardware/shifter/shifter.ino` from the app's source code with the Arduino IDE or `arduino-cli`. For a Nano clone, you may have to choose the old bootloader if the upload fails with `not in sync`.
+3. **Connect it.** Close any serial monitor, press **Connect Shifter** in the app, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
+
+In an ERG step, the buttons raise and lower the target power, as the arrow keys do. The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working. With physical gears, there is no **Shifter** button.
 
 ### Your trainer
 
