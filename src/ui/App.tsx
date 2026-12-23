@@ -885,44 +885,133 @@ function DeviceButton(props: {
   );
 }
 
+/** The fake trainer's rider, for trying the app without hardware */
+function MockControls({ mock }: { mock: MockTrainer }) {
+  const saw = mock.sawtooth;
+  const slider = (
+    label: string,
+    value: number,
+    max: number,
+    unit: string,
+    set: (v: number) => void,
+    disabled = false,
+  ) => (
+    <label>
+      {label}
+      <input
+        type="range"
+        min="0"
+        max={max}
+        value={value}
+        disabled={disabled}
+        onInput={(e) => set(e.currentTarget.valueAsNumber)}
+      />
+      {value} {unit}
+    </label>
+  );
+  const percent = (v = 0) => Math.round(v * 100);
+  const fixed = mock.riderPower !== undefined;
+  return (
+    <div class="mock-controls">
+      {slider('Mock cadence', mock.cadence, 130, 'rpm', (v) => (mock.cadence = v))}
+      {saw &&
+        slider('Cadence variability', percent(saw.cadenceAmplitude), 50, '%', (v) => {
+          saw.cadenceAmplitude = v / 100;
+        })}
+      <label>
+        <input
+          type="checkbox"
+          checked={fixed}
+          onChange={(e) => {
+            const on = e.currentTarget.checked;
+            // start from the middle of the sawtooth, not from where it is now
+            mock.steady = true;
+            mock.riderPower = on ? Math.round(mock.power) : undefined;
+            mock.steady = false;
+          }}
+        />
+        Set the power (otherwise it follows the resistance)
+      </label>
+      {slider(
+        'Mock power',
+        Math.round(mock.riderPower ?? mock.power),
+        600,
+        'W',
+        (v) => (mock.riderPower = v),
+        !fixed,
+      )}
+      {saw &&
+        slider('Power variability', percent(saw.amplitude), 100, '%', (v) => {
+          saw.amplitude = v / 100;
+        })}
+      <div class="row">
+        <button onClick={() => mock.dropConnection()}>Drop trainer</button>
+      </div>
+    </div>
+  );
+}
+
 function DebugDrawer(props: { c: Controller; mock?: MockTrainer; onCalibrate: () => void }) {
   const { c, mock } = props;
   const live = c.state.snapshot();
+  const [copied, setCopied] = useState<string>();
+  const real = c.state.realSpeed();
+  const readings = [
+    `real speed ${num(real === undefined ? undefined : real * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · headwind ${num(c.headwind, 1)} m/s`,
+    `raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm`,
+    `last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`,
+  ].join('\n');
+  const sections = [
+    { title: 'Test results', text: c.testLog.join('\n') || dash },
+    { title: 'Commands', text: c.commandLog.slice(-8).join('\n') || dash },
+    {
+      title: 'Session log (also saved to the coach folder)',
+      text: c.sessionLog.slice(-30).join('\n') || dash,
+      cls: 'session-log',
+    },
+    { title: 'Reconnects', text: c.reconnectLog.slice(-8).join('\n') || dash },
+  ];
+  const copy = async () => {
+    const parts = [readings, ...sections.map((x) => `${x.title}\n${x.text}`)];
+    if (mock) {
+      const saw = mock.sawtooth;
+      parts.splice(
+        1,
+        0,
+        `mock: cadence ${mock.cadence} rpm ±${Math.round((saw?.cadenceAmplitude ?? 0) * 100)} % · power ${mock.riderPower === undefined ? 'from the resistance' : `${mock.riderPower} W`} ±${Math.round((saw?.amplitude ?? 0) * 100)} %`,
+      );
+    }
+    try {
+      await navigator.clipboard.writeText(parts.join('\n\n'));
+      setCopied('Copied');
+    } catch {
+      setCopied('Could not copy');
+    }
+    setTimeout(() => setCopied(undefined), 2000);
+  };
   return (
     <aside class="debug">
-      <h3>Debug (D to hide)</h3>
-      <pre>
-        {`real speed ${num(c.state.realSpeed() === undefined ? undefined : c.state.realSpeed()! * 3.6, 1)} km/h · k ${c.state.k.toFixed(3)} · ${c.settings.gearing} gears · headwind ${num(c.headwind, 1)} m/s\n`}
-        {`raw: power ${num(live.power)} W · cadence ${num(live.cadence)} rpm\n`}
-        {`last command: ${c.lastSim ? JSON.stringify(c.lastSim) : dash}`}
-      </pre>
-      {mock && (
-        <div class="row">
-          <label>
-            Mock cadence
-            <input
-              type="range"
-              min="0"
-              max="130"
-              value={mock.cadence}
-              onInput={(e) => (mock.cadence = e.currentTarget.valueAsNumber)}
-            />
-            {mock.cadence} rpm
-          </label>
-          <button onClick={() => mock.dropConnection()}>Drop trainer</button>
+      <div class="debug-head">
+        <h3>Debug (D to hide)</h3>
+        <button onClick={() => void copy()}>{copied ?? 'Copy'}</button>
+      </div>
+      <div class="debug-body">
+        <div class="debug-log">
+          <pre>{readings}</pre>
+          {c.settings.gearing !== 'physical' && (
+            <div class="row start">
+              <button onClick={props.onCalibrate}>Calibration ride…</button>
+            </div>
+          )}
+          {sections.map((x) => (
+            <section key={x.title}>
+              <h4>{x.title}</h4>
+              <pre class={x.cls}>{x.text}</pre>
+            </section>
+          ))}
         </div>
-      )}
-      {c.settings.gearing !== 'physical' && (
-        <div class="row">
-          <button onClick={props.onCalibrate}>Calibration ride…</button>
-        </div>
-      )}
-      <h4>Commands</h4>
-      <pre>{c.commandLog.slice(-8).join('\n') || dash}</pre>
-      <h4>Session log (also saved to the coach folder)</h4>
-      <pre class="session-log">{c.sessionLog.slice(-30).join('\n') || dash}</pre>
-      <h4>Reconnects</h4>
-      <pre>{c.reconnectLog.slice(-8).join('\n') || dash}</pre>
+        {mock && <MockControls mock={mock} />}
+      </div>
     </aside>
   );
 }

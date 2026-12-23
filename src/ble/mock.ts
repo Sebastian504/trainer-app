@@ -31,7 +31,7 @@ export interface MockTrainerOptions {
   /** Peak noise on cadence, rpm (0 = deterministic) */
   cadenceNoise?: number;
   random?: () => number;
-  /** Modulate simulated power with a rising sawtooth, for off-trainer testing (off by default) */
+  /** Modulate power and cadence with a rising sawtooth, for off-trainer testing (off by default) */
   sawtooth?: Sawtooth;
 }
 
@@ -39,6 +39,8 @@ export interface Sawtooth {
   periodS: number;
   /** Peak deviation as a fraction of the base power: 0.3 swings between 70 % and 130 % */
   amplitude: number;
+  /** The same for the cadence, in step with the power */
+  cadenceAmplitude?: number;
 }
 
 export class MockTrainer {
@@ -53,8 +55,12 @@ export class MockTrainer {
   readonly commandLog: EncodedSim[] = [];
   /** If false, behaves like a trainer that ignores the crr and cw fields (as some trainers do) */
   honourCrrAndCw = true;
-  /** Sawtooth on the power in simulation mode; ERG holds its target exactly */
+  /** Sawtooth on power and cadence; ERG holds its target power exactly */
   sawtooth?: Sawtooth;
+  /** The rider's power in simulation mode, W; undefined: it follows from the resistance */
+  riderPower?: number;
+  /** Leaves out the sawtooth and the set power, without losing them */
+  steady = false;
   /** If true, refuses Request Control */
   refuseControl = false;
   controlGranted = false;
@@ -155,23 +161,32 @@ export class MockTrainer {
   /** Power (W) the trainer would measure at the current cadence and resistance. */
   get power(): number {
     if (this.targetPower !== undefined) return this.targetPower;
+    const factor = this.swing(this.sawtooth?.amplitude);
+    if (this.riderPower !== undefined && !this.steady) {
+      return this.cadence > 0 ? Math.max(0, this.riderPower * factor) : 0;
+    }
     const v = this.realSpeed;
     // 0.01 % units -> fraction
     const s = Math.min(this.lastSim.gradient * 0.01, this.opts.maxDeliveredPct) * 0.01;
     const crr = this.honourCrrAndCw ? this.lastSim.crr * 0.0001 : 0.004;
     const cw = this.honourCrrAndCw ? this.lastSim.cw * 0.01 : 0;
     const force = this.opts.trainerMass * G * (s + crr) + cw * v * v;
-    const saw = this.sawtooth;
-    const phase = saw ? ((Date.now() / 1000) % saw.periodS) / saw.periodS : 0.5;
-    const factor = saw ? 1 + saw.amplitude * (2 * phase - 1) : 1;
     return Math.max(0, force * v * factor);
+  }
+
+  /** The sawtooth's factor on a value right now */
+  private swing(amplitude = 0): number {
+    const saw = this.sawtooth;
+    if (!saw || this.steady) return 1;
+    const phase = ((Date.now() / 1000) % saw.periodS) / saw.periodS;
+    return 1 + amplitude * (2 * phase - 1);
   }
 
   /** Produce one notification (call directly in tests with a fake clock). */
   tick(): BikeData | undefined {
     if (this.status !== 'connected') return undefined;
     const noise = (this.opts.random() * 2 - 1) * this.opts.cadenceNoise;
-    const rpm = Math.max(0, this.cadence + noise);
+    const rpm = Math.max(0, (this.cadence + noise) * this.swing(this.sawtooth?.cadenceAmplitude));
     const saved = this.cadence;
     this.cadence = rpm;
     const off = () => (this.opts.noise ? 1 + (this.opts.random() * 2 - 1) * this.opts.noise : 1);

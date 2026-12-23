@@ -36,11 +36,12 @@ export function boot(
     if (!mock) return new FtmsTrainer();
     const { MockTrainer } = await import('./ble/mock');
     if (!mockTrainer) {
-      const sawtooth = { periodS: 20, amplitude: 0.3 };
-      const made = new MockTrainer({ cadenceNoise: 2, sawtooth });
-      // the trainer test needs steady power
+      const made = new MockTrainer({
+        sawtooth: { periodS: 20, amplitude: 0.3, cadenceAmplitude: 0.02 },
+      });
+      // the trainer test needs steady readings
       controller.subscribe(() => {
-        made.sawtooth = controller.trainerTest?.running ? undefined : sawtooth;
+        made.steady = !!controller.trainerTest?.running;
       });
       mockTrainer = made;
     }

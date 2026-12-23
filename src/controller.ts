@@ -17,7 +17,7 @@ import {
 import { TrainerTest, type TestKind } from './trainerTest';
 import { ControlError } from './ble/ftms';
 import { explainConnectError, isChooserCancelled } from './ble/errors';
-import { Calibration } from './calibration';
+import { Calibration, summarise, toCsv } from './calibration';
 import { buildDiagnostics, type DiagnosticsSnapshot } from './diagnostics';
 import { HistoryBuffer } from './history';
 import { MassCheck, massWayOff, WINDOW_S } from './massCheck';
@@ -243,6 +243,8 @@ export class Controller {
   notice?: string;
   readonly commandLog: string[] = [];
   readonly reconnectLog: string[] = [];
+  /** The result of every test run in this app session, for the debug drawer */
+  readonly testLog: string[] = [];
   /** Everything notable in this app session, for the coach folder's logs/ */
   readonly sessionLog: string[] = [];
   readonly sessionStart = new Date();
@@ -394,6 +396,7 @@ export class Controller {
       return out;
     };
     const gradient = this.calibrationGradient;
+    let logged = false;
     const cal = new Calibration({
       gradient,
       settings: () => this.settings,
@@ -412,6 +415,9 @@ export class Controller {
       limited: () => this.limited,
       onChange: () => {
         if (!cal.running && this.calibration === cal) {
+          // the last step reports twice
+          if (!logged) this.logCalibration(cal);
+          logged = true;
           state.gear = saved.gear;
           state.gradient = saved.gradient;
           this.requestSend();
@@ -421,6 +427,23 @@ export class Controller {
     });
     this.calibration = cal;
     cal.start();
+  }
+
+  /** `detail` is shown in the drawer only, not in the session log */
+  private logTest(line: string, detail?: string): void {
+    this.testLog.push(`${time()} ${line}${detail ? `\n${detail.trimEnd()}` : ''}`);
+    if (this.testLog.length > 20) this.testLog.shift();
+    this.record(line);
+  }
+
+  private logCalibration(cal: Calibration): void {
+    const sum = summarise(cal.results);
+    const median = sum.medianVsPredicted;
+    this.logTest(
+      `Calibration ride ${cal.status}: ${sum.steps} steps, ${sum.inRange} of ${sum.withDelta} in range` +
+        (median === undefined ? '' : `, median measured/model ${median.toFixed(2)}`),
+      cal.results.length ? toCsv(cal.results, this.settings, cal.gradient) : undefined,
+    );
   }
 
   // ---- trainer profiles (FR-26) ----
@@ -510,9 +533,12 @@ export class Controller {
         if (was !== test.running) {
           was = test.running;
           keepScreenOn(was);
-          this.record(`trainer test ${test.phase}`);
-          // the app's own gradient again
-          if (!was) this.requestSend();
+          if (was) this.record(`trainer test ${kind} started`);
+          else {
+            this.logTest(describeTest(test));
+            // the app's own gradient again
+            this.requestSend();
+          }
         }
         this.emit();
       },
@@ -533,6 +559,7 @@ export class Controller {
       ...(test.maxGradient ? { maxGradient: test.maxGradient } : {}),
     });
     if (test.name === this.trainerName) this.useMass(profile.trainerMass);
+    this.logTest(`Trainer test saved to the profile of ${test.name}`);
     this.trainerTest = undefined;
     this.requestSend();
     this.emit();
@@ -1015,6 +1042,7 @@ export class Controller {
       const step = w.steps[i] as Step;
       if (step.ftpEstimate || step.cpEffort) {
         this.ftpResult = this.measureStep(step, pos.starts[i]!, pos.starts[i + 1]!);
+        this.logTest(describeEffort(this.ftpResult));
         const ride = this.recorder.ride;
         if (ride) {
           const { cp, ...stored } = this.ftpResult;
@@ -1553,6 +1581,31 @@ export class Controller {
 const MASS_WARN_EVERY_MS = 5 * 60_000;
 
 const time = () => new Date().toLocaleTimeString();
+
+function describeTest(test: TrainerTest): string {
+  const name = test.kind === 'mass' ? 'Trainer mass test' : 'Highest gradient test';
+  const head = `${name} (${test.name}):`;
+  if (test.phase === 'cancelled') return `${head} stopped, no result`;
+  const mass = test.mass;
+  if (mass) {
+    return mass.ok
+      ? `${head} ${mass.mass} kg, R² ${mass.r2.toFixed(3)}`
+      : `${head} refused. ${mass.reason}`;
+  }
+  const max = test.maxGradient;
+  return max ? `${head} ${max.atLeast ? 'at least ' : ''}${max.pct} %` : `${head} no result`;
+}
+
+function describeEffort(r: FtpResult): string {
+  const name = { ftp: 'FTP effort', ramp: 'Ramp test', cp: 'CP effort' }[r.kind];
+  const watts = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v)} W`);
+  return (
+    `${name} “${r.name}”: ${r.seconds} of ${r.plannedSeconds} s, average ${watts(r.avg)}, maximum ${watts(r.max)}` +
+    (r.best60 === undefined ? '' : `, best minute ${watts(r.best60)}`) +
+    (r.estimate === undefined ? '' : `, estimated FTP ${watts(r.estimate)}`) +
+    (r.cp?.problem ? `. Not stored: ${r.cp.problem}` : '')
+  );
+}
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Stands in for localStorage when the caller brings no profile (tests) */

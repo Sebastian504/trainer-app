@@ -234,6 +234,13 @@ describe('the trainer test ride', () => {
       trainerMass: 82,
       maxGradient: { pct: 4, atLeast: true },
     });
+    expect(c.testLog.join('\n')).toContain('Highest gradient test (Mock trainer): at least 4 %');
+    c.startTrainerTest('mass');
+    c.trainerTest?.stop();
+    expect(c.testLog.at(-1)).toContain('Trainer mass test (Mock trainer): stopped, no result');
+    c.startCalibration();
+    c.calibration?.cancel();
+    expect(c.testLog.at(-1)).toContain('Calibration ride cancelled: 0 steps');
     c.dispose();
   });
 
