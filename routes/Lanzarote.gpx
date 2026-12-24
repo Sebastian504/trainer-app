@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
-  <name>Lancarote</name>
+  <name>Lanzarote</name>
   <author>
    <name>Sebastian Bossung</name>
    <link href="https://www.strava.com/athletes/10094063"/>
@@ -13,7 +13,7 @@
   <link href="https://www.strava.com/routes/3570916778182601240"/>
  </metadata>
  <trk>
-  <name>Lancarote</name>
+  <name>Lanzarote</name>
   <link href="https://www.strava.com/routes/3570916778182601240"/>
   <type>cycling</type>
   <trkseg>

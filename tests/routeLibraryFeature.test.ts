@@ -242,7 +242,10 @@ describe('effort and display', () => {
   it('makes one estimator per set of numbers', () => {
     const r = sample('Gotthard (Tremola).gpx');
     const f = routeFacts(r);
-    expect(makeEstimator(base)(f).seconds).toBeCloseTo(
+    const full = estimateFromRoute(r, base).seconds;
+    expect(Math.abs(makeEstimator(base)(f).seconds - full) / full).toBeLessThan(0.001);
+    // an index from before the means were kept takes the middle of each band
+    expect(makeEstimator(base)({ bands: f.bands }).seconds).toBeCloseTo(
       estimateFromBands(f.bands, speedTable(base)).seconds,
       6,
     );

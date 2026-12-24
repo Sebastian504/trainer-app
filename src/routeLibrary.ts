@@ -74,6 +74,7 @@ export function saveEffort(v: EffortId, storage: Store = localStorage): void {
 /** Built-in routes whose file, and so id, was renamed: old id to new */
 const RENAMED_ROUTES: Record<string, string> = {
   'builtin:camino-de-st-jaques-from-st-jean': 'builtin:camino-de-st-jacques-from-st-jean',
+  'builtin:lancarote': 'builtin:lanzarote',
 };
 export const routeId = (id: string): string => RENAMED_ROUTES[id] ?? id;
 

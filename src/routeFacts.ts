@@ -30,6 +30,11 @@ export interface RouteFacts {
   thumb: number[];
   /** Metres of the route in each 0.5 % gradient band from -20 % to +30 % */
   bands: number[];
+  /**
+   * Mean gradient in percent of each band that has any metres, in the order of `bands`. Missing
+   * only in an old index, where the middle of the band stands in.
+   */
+  bandMeans?: number[];
   wind?: Wind;
   /**
    * With a wind: the route in groups of 0.5 % gradient and 0.5 m/s headwind, as
@@ -59,6 +64,17 @@ export function gradientSummary(route: Pick<Route, 'gradient' | 'step'>): number
   const bands = new Array<number>(BAND_COUNT).fill(0);
   for (const g of route.gradient) bands[bandIndex(g)]! += route.step;
   return bands;
+}
+
+/** The mean gradient of each band that the route has any metres in, in band order */
+function bandMeans(route: Pick<Route, 'gradient'>): number[] {
+  const sums = new Array<number>(BAND_COUNT).fill(0);
+  const counts = new Array<number>(BAND_COUNT).fill(0);
+  for (const g of route.gradient) {
+    sums[bandIndex(g)]! += g;
+    counts[bandIndex(g)]! += 1;
+  }
+  return sums.flatMap((s, i) => (counts[i] ? [round(s / counts[i]!, 2)] : []));
 }
 
 /** Elevation sampled at `n` evenly spaced points, in whole metres above the lowest one */
@@ -113,6 +129,7 @@ export function routeFacts(r: Route): RouteFacts {
     gradient: r.length > 0 ? round((r.ascent / r.length) * 100, 1) : 0,
     thumb: thumbnailPoints(r.elevation),
     bands: gradientSummary(r),
+    bandMeans: bandMeans(r),
     ...(r.wind ? { wind: r.wind, windBands: windSummary(r) } : {}),
     // 5 decimals are about a metre
     start: [round(r.lat[0] as number, 5), round(r.lon[0] as number, 5)],
@@ -227,10 +244,15 @@ export function estimateFromRoute(route: Route, p: TimeParams): TimeEstimate {
 /** An estimator for one set of numbers, computing the calm speed table once */
 export function makeEstimator(
   p: TimeParams,
-): (facts: Pick<RouteFacts, 'bands' | 'windBands'>) => TimeEstimate {
+): (facts: Pick<RouteFacts, 'bands' | 'bandMeans' | 'windBands'>) => TimeEstimate {
   const table = speedTable(p);
-  return ({ bands, windBands }) => {
-    if (!windBands) return estimateFromBands(bands, table);
+  return ({ bands, bandMeans, windBands }) => {
+    if (!windBands) {
+      if (!bandMeans) return estimateFromBands(bands, table);
+      let next = 0;
+      const speeds = bands.map((m, i) => (m > 0 ? speedAt(bandMeans[next++]!, p) : table[i]!));
+      return estimateFromBands(bands, speeds);
+    }
     let seconds = 0;
     let length = 0;
     for (const [headwind, gradient, metres] of windBands) {

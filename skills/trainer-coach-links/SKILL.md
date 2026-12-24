@@ -71,7 +71,8 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | `builtin:etna` | Etna |
 | `builtin:gotthard-tremola` | Gotthard (Tremola) |
 | `builtin:kotor` | Kotor |
-| `builtin:lancarote` | Lancarote |
+| `builtin:lanzarote` | Lanzarote |
+| `builtin:mt-blue-sky` | Mt Blue Sky |
 | `builtin:mt-ventoux` | Mt Ventoux |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |
 | `builtin:petersberg` | Petersberg |
