@@ -40,3 +40,6 @@ tmp/
 
 # SolidCraft lock files
 .~*.lock
+
+# CAD backup files
+*.bak
