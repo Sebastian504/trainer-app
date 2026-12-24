@@ -1,7 +1,6 @@
 import type { ConnectionStatus } from '../types';
 import { Emitter } from './emitter';
 import type { ShifterLink } from './link';
-import { serialPortId } from './restore';
 
 /** Baud rate the shifter sketch uses (hardware/shifter/shifter.ino) */
 export const SHIFTER_BAUD = 115200;
@@ -20,8 +19,6 @@ export function parseShifts(bytes: Uint8Array): (1 | -1)[] {
 
 export interface SerialShifterOptions {
   requestPort?: () => Promise<SerialPort>;
-  /** Override for tests; defaults to the ports the browser already permits */
-  getPorts?: () => Promise<SerialPort[]>;
 }
 
 /**
@@ -48,16 +45,6 @@ export class SerialShifter implements ShifterLink {
         : undefined;
   }
 
-  get deviceId(): string | undefined {
-    return this.port && serialPortId(this.port);
-  }
-
-  async restore(id: string): Promise<boolean> {
-    const port = await this.permittedPort(id);
-    if (port) this.port = port;
-    return !!port;
-  }
-
   onShift(cb: (delta: 1 | -1) => void) {
     return this.shifts.on(cb);
   }
@@ -68,9 +55,6 @@ export class SerialShifter implements ShifterLink {
   async connect(): Promise<void> {
     this.setStatus('connecting');
     try {
-      // after a replug the browser hands out a new port object, and the old one stays dead
-      const id = this.deviceId;
-      if (id) this.port = (await this.permittedPort(id)) ?? this.port;
       this.port ??= await this.pickPort();
       this.closing = false;
       await this.port.open({ baudRate: SHIFTER_BAUD });
@@ -86,15 +70,6 @@ export class SerialShifter implements ShifterLink {
     this.closing = true;
     void this.reader?.cancel().catch(() => undefined);
     this.setStatus('disconnected');
-  }
-
-  private async permittedPort(id: string): Promise<SerialPort | undefined> {
-    const getPorts =
-      this.opts.getPorts ??
-      (typeof navigator !== 'undefined' && navigator.serial?.getPorts
-        ? () => navigator.serial.getPorts()
-        : undefined);
-    return (await getPorts?.())?.find((p) => serialPortId(p) === id);
   }
 
   private async pickPort(): Promise<SerialPort> {

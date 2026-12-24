@@ -115,7 +115,7 @@ export interface ControllerOptions {
   onDiagnostics?: (text: string, startedAt: Date) => void | Promise<void>;
 }
 
-type Device = DeviceKind;
+type Device = DeviceKind | 'shifter';
 type Link = TrainerLink | StrapLink | ShifterLink;
 export type ErrorSlot = Device | 'command' | 'other';
 
@@ -1365,29 +1365,26 @@ export class Controller {
   /** Connects the devices of last time, without a chooser. Anything that fails stays quiet. */
   async restoreDevices(): Promise<void> {
     await Promise.all(
-      (['trainer', 'strap', 'shifter'] as const).map((d) =>
+      (['trainer', 'strap'] as const).map((d) =>
         this.restore(d).catch((e) => this.log(`${d} restore failed: ${message(e)}`)),
       ),
     );
   }
 
-  private async restore(device: Device): Promise<void> {
+  private async restore(device: DeviceKind): Promise<void> {
     const id = this.opts.remembered?.get(device);
     if (!id) return;
-    if (device === 'shifter' && this.settings.gearing === 'physical') return;
     const create = {
       trainer: this.opts.createTrainer,
       strap: this.opts.createStrap,
-      shifter: this.opts.createShifter,
     }[device];
-    if (!create) return;
     const before = this.touched[device];
     const link = await create();
     if (!(await link.restore?.(id)) || this.touched[device] !== before) return;
     await this.open(device, link);
   }
 
-  private async open(device: Device, restored?: Link): Promise<void> {
+  private async open(device: Device, restored?: TrainerLink | StrapLink): Promise<void> {
     this.errors[device] = undefined;
     if (device === 'trainer') this.errors.command = undefined;
     this.userDisconnected[device] = false;
@@ -1403,7 +1400,7 @@ export class Controller {
         await this.trainer.connect();
       } else if (device === 'shifter') {
         if (!this.opts.createShifter) throw new Error('No shifter support');
-        this.shifter = (restored as ShifterLink) ?? (await this.opts.createShifter());
+        this.shifter = await this.opts.createShifter();
         this.watch(device, this.shifter);
         this.unsubs.shifter?.push(this.shifter.onShift((d) => this.shift(d)));
         await this.shifter.connect();
@@ -1415,8 +1412,10 @@ export class Controller {
         this.unsubs.strap?.push(this.strap.onData((b) => this.state.updateHeartRate(b)));
         await this.strap.connect();
       }
-      const id = this.link(device)?.deviceId;
-      if (id) this.opts.remembered?.set(device, id);
+      if (device !== 'shifter') {
+        const id = (device === 'trainer' ? this.trainer : this.strap)?.deviceId;
+        if (id) this.opts.remembered?.set(device, id);
+      }
     } catch (e) {
       this.userDisconnected[device] = true;
       clearTimeout(this.retry[device]);
@@ -1440,7 +1439,7 @@ export class Controller {
   disconnect(device: Device): void {
     this.touched[device]++;
     // a device the rider disconnects is not connected again at the next start
-    this.opts.remembered?.set(device, undefined);
+    if (device !== 'shifter') this.opts.remembered?.set(device, undefined);
     this.userDisconnected[device] = true;
     this.errors[device] = undefined;
     clearTimeout(this.retry[device]);
@@ -1466,7 +1465,9 @@ export class Controller {
         // the test cannot go on without the trainer
         if (device === 'trainer' && this.trainerTest?.running) this.trainerTest.cancel();
         if (s === 'disconnected' && !this.userDisconnected[device] && !this.attempting[device]) {
-          this.scheduleReconnect(device, 0);
+          // the shifter waits for the rider's click: a port reopened by itself could stay silent
+          if (device === 'shifter') this.setStatus(device, 'disconnected');
+          else this.scheduleReconnect(device, 0);
         }
       }),
     ];

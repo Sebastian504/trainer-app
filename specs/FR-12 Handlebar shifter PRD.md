@@ -104,7 +104,7 @@ This needs no framing, no handshake, and no timing: a lost or doubled character 
 3. **FR-12.3** A `+` byte shifts one gear harder and a `-` byte one gear easier, with the same rules as the keyboard (FR-3): clamped to 1 to 24, ignored during calibration, nudging the target power during an ERG step (FR-10), merged sends. The button is hidden with physical gears (FR-17.5).
 4. **FR-12.4** Other bytes are ignored.
 5. **FR-12.5** Shifts arrive whether or not the app window has focus.
-6. **FR-12.6** If the device is unplugged mid-ride, the ride continues unaffected, the status shows reconnecting, and the link retries with the same backoff as the other devices (1, 2, 4, 8, then every 10 s). When the board is plugged in again, it reconnects without a new picker, provided the browser still permits the port. Chromium on Linux drops the permission of a board without a USB serial number (such as a CH340 clone) on unplug, unless a policy permits it.
+6. **FR-12.6** If the device is unplugged mid-ride, the ride continues unaffected and the status shows disconnected. The rider connects it again with the button. The app does not reconnect the shifter by itself, or remember it for the next start: on Linux a port reopened that way could show connected and deliver nothing.
 7. **FR-12.7** A refused or failed connection shows a readable error ("Shifter: …") and leaves the app usable.
 8. **FR-12.8** The shifter is never required to start or finish a ride, and recording does not depend on it.
 9. **FR-12.9** The keyboard and on-screen buttons keep working in parallel.
@@ -122,7 +122,7 @@ Automated (`tests/serialShifter.test.ts`):
 
 1. `parseShifts` maps `+` and `-` and ignores other bytes.
 2. `SerialShifter` against a fake port emits one shift per character, in order, and reports `disconnected` when the stream ends.
-3. The controller shifts on mock presses, clamps, and goes to `reconnecting` on `unplug()`.
+3. The controller shifts on mock presses, clamps, and goes to `disconnected` on `unplug()`.
 
 On hardware (partly done, see the status line):
 
@@ -130,7 +130,7 @@ On hardware (partly done, see the status line):
 2. In the app, press **Connect Shifter** and pick the board. The status turns connected and the button shows the device name.
 3. Press harder and easier: the gear tile changes by one per press, and the trainer's resistance follows within a second.
 4. Put a video window in front of the app. Shifts still arrive.
-5. Pull the cable out mid-ride. The ride keeps recording, the status shows reconnecting, and plugging it back in reconnects without a picker.
+5. Pull the cable out mid-ride. The ride keeps recording and the status shows disconnected. Plug it back in and press the button: shifting works again.
 6. Mash both buttons at once and hold them. No crash, no runaway shifts.
 7. Ride with sweaty hands, wire strain, and the cable routed under the bar tape. Check for ghost presses.
 8. In an ERG step, the buttons nudge the target power, as the keyboard does.

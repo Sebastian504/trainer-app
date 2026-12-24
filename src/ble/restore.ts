@@ -32,11 +32,3 @@ export async function findBluetoothDevice(
   abort.abort();
   return device;
 }
-
-/** What tells one kind of USB serial board from another; a port has no id of its own */
-export function serialPortId(port: SerialPort): string | undefined {
-  const info = port.getInfo?.();
-  return info?.usbVendorId !== undefined
-    ? `${info.usbVendorId}:${info.usbProductId ?? ''}`
-    : undefined;
-}

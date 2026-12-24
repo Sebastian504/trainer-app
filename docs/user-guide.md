@@ -92,30 +92,15 @@ With virtual gears, you can shift with two buttons on the handlebars instead of 
 2. **Put the program on the board.** Upload `hardware/shifter/shifter.ino` from the app's source code with the Arduino IDE or `arduino-cli`. For a Nano clone, you may have to choose the old bootloader if the upload fails with `not in sync`.
 3. **Connect it.** Close any serial monitor, press **Connect Shifter** in the app, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
 
+If you unplug the board, press **Connect Shifter** again after plugging it back in. The app does not reconnect it by itself.
+
 In an ERG step, the buttons raise and lower the target power, as the arrow keys do. The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working. With physical gears, there is no **Shifter** button.
 
 ### Connecting by itself at the next start
 
-The app remembers the devices you connect, and connects them again when you open it, as far as the browser lets it. Where it cannot, or a device is switched off, nothing happens, and you connect with the button as usual. Press a connected device's button to disconnect it, and the app no longer connects it by itself.
+The app remembers the trainer and heart-rate strap you connect, and connects them again when you open it, as far as the browser lets it. Where it cannot, or a device is switched off, nothing happens, and you connect with the button as usual. Press a connected device's button to disconnect it, and the app no longer connects it by itself. The shifter is always connected with its button.
 
-Chrome does not do this out of the box. Each setting below is per browser and computer.
-
-**Trainer and heart-rate strap.** Open `chrome://flags/#enable-web-bluetooth-new-permissions-backend` (in Chromium, the same address), set it to **Enabled**, restart the browser, and connect each device once. The setting is experimental, so it may change with a browser update.
-
-**Shifter.** Many boards, such as Nano clones with a CH340 chip, have no serial number, so the browser forgets them when they are unplugged or the browser closes. On Linux, a browser policy can permit them for good. For a CH340 board in Chromium, save this as `/etc/chromium/policies/managed/trainer-shifter.json` (Chrome uses `/etc/opt/chrome/policies/managed/`), and restart the browser:
-
-```json
-{
-  "SerialAllowUsbDevicesForUrls": [
-    {
-      "devices": [{ "vendor_id": 6790, "product_id": 29987 }],
-      "urls": ["https://sebastian504.github.io"]
-    }
-  ]
-}
-```
-
-It permits every CH340 board (USB ID `1a86:7523`) for that address. Then connect the shifter once.
+Chrome does not do this out of the box. Open `chrome://flags/#enable-web-bluetooth-new-permissions-backend` (in Chromium, the same address), set it to **Enabled**, restart the browser, and connect each device once. The setting is per browser and computer, and it is experimental, so it may change with a browser update.
 
 ### Your trainer
 

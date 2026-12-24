@@ -1,6 +1,7 @@
 /** Which devices the rider connected, so the app can connect them again at the next start */
 
-export type DeviceKind = 'trainer' | 'strap' | 'shifter';
+/** The shifter is left out: reconnecting it by itself could leave it connected but silent */
+export type DeviceKind = 'trainer' | 'strap';
 
 export interface RememberedDevices {
   get(kind: DeviceKind): string | undefined;

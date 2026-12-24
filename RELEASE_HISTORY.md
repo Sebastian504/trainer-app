@@ -5,8 +5,9 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 ## 0.20: Handlebar shifter
 
 - **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring; a case to 3D-print comes with the source code. Needs Chrome or Chromium on a computer.
-- **The app connects your devices again at the next start**, where the browser allows it. In Chrome this takes a setting once; see the user guide.
+- **The app connects your trainer and heart-rate strap again at the next start**, where the browser allows it. In Chrome this takes a setting once; see the user guide.
 - **New built-in routes:** Etna, Kotor, Lanzarote, Mt Blue Sky, Petersberg, and Puerto de la Ragua (from La Calahorra).
+- **The shifter is connected with its button only.** Reconnecting it by itself could leave it connected but not shifting.
 - **Ride time estimates** in the route list are a little closer to the full calculation.
 
 ## 0.19: Ride history

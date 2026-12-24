@@ -54,7 +54,7 @@ describe('SerialShifter', () => {
 });
 
 describe('Controller with a shifter', () => {
-  it('shifts on button presses and reconnects after an unplug', async () => {
+  it('shifts on button presses and stays disconnected after an unplug', async () => {
     const shifter = new MockShifter();
     const c = new Controller({
       settings: { ...DEFAULT_SETTINGS },
@@ -73,7 +73,7 @@ describe('Controller with a shifter', () => {
     expect(c.state.gear).toBe(13);
     expect(c.status.shifter).toBe('connected');
     shifter.unplug();
-    expect(c.status.shifter).toBe('reconnecting');
+    expect(c.status.shifter).toBe('disconnected');
     c.dispose();
   });
 });
