@@ -68,9 +68,14 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | `builtin:col-des-borderes` | Col des Borderes |
 | `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
 | `builtin:dutch-headwind-championships` | Dutch Headwind Championships |
+| `builtin:etna` | Etna |
 | `builtin:gotthard-tremola` | Gotthard (Tremola) |
+| `builtin:kotor` | Kotor |
+| `builtin:lancarote` | Lancarote |
 | `builtin:mt-ventoux` | Mt Ventoux |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |
+| `builtin:petersberg` | Petersberg |
+| `builtin:puerto-de-la-ragua-from-la-calahorra` | Puerto de la Ragua (from La Calahorra) |
 | `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
 
 <!-- built-ins:end -->
