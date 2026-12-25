@@ -19,6 +19,7 @@ export function loadSettings(): Settings {
     // no longer settings; drop them from older saved copies
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
     delete (s as unknown as Record<string, unknown>).gearingMode;
+    delete (s as unknown as Record<string, unknown>).fitSubSport;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;

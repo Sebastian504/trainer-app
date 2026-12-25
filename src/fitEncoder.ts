@@ -33,7 +33,7 @@ interface Field {
 const EVENT = { timer: 0, session: 8, lap: 9, activity: 26 };
 const EVENT_TYPE = { start: 0, stop: 1, stopAll: 4 };
 const SPORT = { cycling: 2 };
-const SUB_SPORT = { indoorCycling: 6, virtualActivity: 58 };
+const SUB_SPORT = { virtualActivity: 58 };
 const MANUFACTURER = { development: 255 };
 
 const timestamp: Field = { num: 253, type: 'uint32', isDate: true };

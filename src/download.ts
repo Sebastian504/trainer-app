@@ -1,9 +1,9 @@
 import { buildFit, fitFilename } from './fit';
-import type { Ride, Settings } from './types';
+import type { Ride } from './types';
 
 /** Build the .fit file for a ride and hand it to the browser as a download. */
-export function downloadFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): void {
-  const bytes = buildFit(ride, settings);
+export function downloadFit(ride: Ride): void {
+  const bytes = buildFit(ride);
   const url = URL.createObjectURL(
     new Blob([bytes as BlobPart], { type: 'application/octet-stream' }),
   );

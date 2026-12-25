@@ -161,7 +161,9 @@ Every route has a table of your 10 fastest times, and the fastest one rides with
 
 ### Putting a ride on Strava
 
-A route ridden with the **difficulty below 100 %**, even for part of the ride, or with a **Skip**, is saved as indoor cycling. Strava then shows no map and no elevation for it, and it cannot take a segment record with a gentler climb or a shortcut.
+A route ridden with the **difficulty below 100 %**, even for part of the ride, or with a **Skip**, is saved without positions. Strava then shows no map for it, and it cannot take a segment record with a gentler climb or a shortcut.
+
+Every file is marked as a **virtual ride**. Strava keeps virtual rides off the public segment leaderboards of real roads, but they count towards your power records.
 
 The app is compatible with Strava, with no account link and no setup. It sends nothing to Strava; your browser only opens Strava's page. The ride dialog has a **Strava** block:
 
@@ -175,7 +177,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the `.fit` sport type, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
 - **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.

@@ -55,7 +55,6 @@ export interface Settings {
   ghost: boolean;
   /** Map tiles behind a route (FR-20.6) */
   mapBackground: boolean;
-  fitSubSport: 'indoor_cycling' | 'virtual_activity';
   /** Window of the tile history graphs in minutes (FR-9.3) */
   historyWindowMin: HistoryWindowMin;
   /** The ride fields, in the rider's order (FR-21.7) */
@@ -81,7 +80,6 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPause: true,
   ghost: true,
   mapBackground: true,
-  fitSubSport: 'virtual_activity',
   historyWindowMin: 5,
   fields: defaultFields(),
   fieldSize: 'medium',

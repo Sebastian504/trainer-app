@@ -247,9 +247,7 @@ describe('a route against the mock trainer', () => {
     await ride(c, route.length + 1);
     await run(3);
     const r = (await c.stop())!;
-    const { messages, errors } = new Decoder(
-      Stream.fromByteArray(Array.from(buildFit(r, { fitSubSport: 'indoor_cycling' }))),
-    ).read();
+    const { messages, errors } = new Decoder(Stream.fromByteArray(Array.from(buildFit(r)))).read();
     expect(errors).toEqual([]);
     const recs = messages.recordMesgs!;
     const last = recs.at(-1)!;
@@ -380,30 +378,39 @@ describe('checks on the resistance during a ride', () => {
 });
 
 describe('a route ridden easier than it is', () => {
-  const subSports = (bytes: Uint8Array) => {
+  const marks = (bytes: Uint8Array) => {
     const { messages } = new Decoder(Stream.fromByteArray(bytes)).read();
-    return [...messages.sessionMesgs!, ...messages.lapMesgs!].map((m) => m.subSport);
+    const records = messages.recordMesgs!;
+    return {
+      subSports: [...messages.sessionMesgs!, ...messages.lapMesgs!].map((m) => m.subSport),
+      positions: records.filter((r) => r.positionLat != null || r.positionLong != null).length,
+      altitudes: records.filter((r) => r.enhancedAltitude != null).length,
+      records: records.length,
+    };
   };
+  const virtual = ['virtualActivity', 'virtualActivity'];
 
-  it('is saved as indoor cycling, also when the difficulty was set back', async () => {
+  it('has no positions, also when the difficulty was set back', async () => {
     const { c } = await rig();
     c.selectRoute(makeRoute());
     c.toggleRecording();
     await run(3);
-    expect(subSports(buildFit(c.recorder.ride!, c.settings))).toEqual([
-      'virtualActivity',
-      'virtualActivity',
-    ]);
+    const full = marks(buildFit(c.recorder.ride!));
+    expect(full.subSports).toEqual(virtual);
+    expect(full.positions).toBe(full.records);
     c.changeDifficulty(-2);
     await run(3);
     c.changeDifficulty(2);
     await run(3);
     const done = (await c.stop())!;
     expect(done.route!.difficulty).toBe(100);
-    expect(subSports(buildFit(done, c.settings))).toEqual(['indoorCycling', 'indoorCycling']);
+    const file = marks(buildFit(done));
+    expect(file.subSports).toEqual(virtual);
+    expect(file.positions).toBe(0);
+    expect(file.altitudes).toBe(file.records);
   });
 
-  it('is saved as indoor cycling after a skip', async () => {
+  it('has no positions after a skip', async () => {
     const { c } = await rig();
     c.selectRoute(makeRoute());
     c.toggleRecording();
@@ -412,6 +419,9 @@ describe('a route ridden easier than it is', () => {
     await run(3);
     const done = (await c.stop())!;
     expect(done.route!.skipped).toBeGreaterThan(0);
-    expect(subSports(buildFit(done, c.settings))).toEqual(['indoorCycling', 'indoorCycling']);
+    const file = marks(buildFit(done));
+    expect(file.subSports).toEqual(virtual);
+    expect(file.positions).toBe(0);
+    expect(file.altitudes).toBe(file.records);
   });
 });

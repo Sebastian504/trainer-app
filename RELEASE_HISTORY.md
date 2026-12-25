@@ -9,6 +9,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **New built-in routes:** Etna, Kotor, Lanzarote, Mt Blue Sky, Petersberg, and Puerto de la Ragua (from La Calahorra).
 - **The shifter is connected with its button only.** Reconnecting it by itself could leave it connected but not shifting.
 - **Ride time estimates** in the route list are a little closer to the full calculation.
+- **Every `.fit` file is now a virtual ride**, and the FIT sport type setting is gone. A route ridden below 100 % difficulty, or with a skip, is saved without positions, so Strava shows no map and matches no segments. Before, it was marked as indoor cycling, and removing the Indoor tag on Strava put it on the leaderboards; check the rides you have already uploaded that way.
 
 ## 0.19: Ride history
 

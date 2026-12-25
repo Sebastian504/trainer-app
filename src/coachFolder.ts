@@ -176,7 +176,7 @@ export class CoachFolder {
       csvFile: `${base}.csv`,
       ftp,
     });
-    await write(rides, `${base}.fit`, buildFit(ride, settings));
+    await write(rides, `${base}.fit`, buildFit(ride));
     await write(rides, `${base}.csv`, samplesCsv(ride));
     // the summary goes last: a summary file means the other two are complete
     await write(rides, `${base}.json`, `${JSON.stringify(summary, null, 2)}\n`);

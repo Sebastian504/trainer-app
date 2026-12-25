@@ -172,7 +172,6 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 | Chainring, cog             | The real bike, with virtual gears. Defaults 34 × 14.             |
 | Rider, bike mass, CdA, Crr | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.         |
 | Trainer mass               | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
-| FIT sport type             | Indoor cycling (default) or Virtual ride.                        |
 | Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                       |
 | Auto-pause                 | On by default.                                                   |
 | Ghost                      | Race the fastest time of a route. On by default.                 |

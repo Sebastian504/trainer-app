@@ -147,7 +147,7 @@ describe('a ramp against the mock trainer', () => {
     await run(10 + 300 + 15);
     const ride = (await c.stop())!;
     const { messages, errors } = new Decoder(
-      Stream.fromByteArray(Array.from(buildFit(ride, { fitSubSport: 'indoor_cycling' }))),
+      Stream.fromByteArray(Array.from(buildFit(ride))),
     ).read();
     expect(errors).toEqual([]);
     expect(messages.lapMesgs!.map((l) => l.totalTimerTime).slice(0, 3)).toEqual([10, 300, 10]);

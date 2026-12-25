@@ -1,7 +1,7 @@
 import { FitEncoder } from './fitEncoder';
 import { CadenceStat, Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
-import type { Ride, RouteGap, Sample, Settings } from './types';
+import type { Ride, RouteGap, Sample } from './types';
 
 /** Written into device_info. FIT stores it as a number with two decimals. */
 export const SOFTWARE_VERSION = 0.1;
@@ -17,9 +17,6 @@ export interface Totals {
   heartRate: Stat;
   maxSpeed?: number;
 }
-
-/** FIT profile names for the setting values */
-const SUB_SPORT = { indoor_cycling: 'indoorCycling', virtual_activity: 'virtualActivity' } as const;
 
 /** Closed timer intervals [start, stop] in unix ms. An unclosed last interval ends at the last sample. */
 export function timerIntervals(ride: Ride): [number, number][] {
@@ -135,7 +132,7 @@ export function climbOf(
   return any ? { ascent, descent } : undefined;
 }
 
-function recordMesg(s: Sample) {
+function recordMesg(s: Sample, withPosition: boolean) {
   return defined({
     timestamp: date(s.t),
     power: s.power === undefined ? undefined : Math.max(0, Math.round(s.power)),
@@ -144,8 +141,8 @@ function recordMesg(s: Sample) {
     enhancedSpeed: s.speed,
     distance: s.distance,
     enhancedAltitude: s.altitude,
-    positionLat: semicircles(s.lat),
-    positionLong: semicircles(s.lon),
+    positionLat: withPosition ? semicircles(s.lat) : undefined,
+    positionLong: withPosition ? semicircles(s.lon) : undefined,
   });
 }
 
@@ -167,15 +164,16 @@ function summaryFields(t: Totals) {
 }
 
 /**
- * A route ridden below 100 % difficulty at any time, or with a stretch skipped. Its file is marked
- * as indoor cycling, whatever the setting, so that Strava keeps no position and matches no segment
- * with a time the road did not ask for.
+ * A route ridden below 100 % difficulty at any time, or with a stretch skipped. Its file has no
+ * positions, so that Strava draws no map and matches no segment with a time the road did not ask
+ * for. Marking such a file as indoor cycling is not enough: Strava keeps its positions, and matches
+ * segments once the rider removes the Indoor tag.
  */
-export const savedAsIndoor = (ride: Ride): boolean =>
+export const savedWithoutPosition = (ride: Ride): boolean =>
   !!ride.route && (!!ride.route.eased || ride.route.difficulty < 100 || !!ride.route.skipped);
 
 /** Build the activity file in the order given by the PRD (events interleaved by time). */
-export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): Uint8Array {
+export function buildFit(ride: Ride): Uint8Array {
   const t = totals(ride);
   const encoder = new FitEncoder();
 
@@ -198,7 +196,9 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
   const climbFields = climb
     ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
     : {};
-  const subSport = SUB_SPORT[savedAsIndoor(ride) ? 'indoor_cycling' : settings.fitSubSport];
+  // Always a Virtual Ride on Strava, which keeps it off the public leaderboards of real roads
+  const subSport = 'virtualActivity';
+  const withPosition = !savedWithoutPosition(ride);
   const lapMesg = (lt: Totals, index: number) => ({
     ...summaryFields(lt),
     timestamp: date(lt.end),
@@ -245,7 +245,10 @@ export function buildFit(ride: Ride, settings: Pick<Settings, 'fitSubSport'>): U
     });
   }
   for (const s of ride.samples) {
-    items.push({ key: s.t * 10 + 5, write: () => encoder.write('record', recordMesg(s)) });
+    items.push({
+      key: s.t * 10 + 5,
+      write: () => encoder.write('record', recordMesg(s, withPosition)),
+    });
   }
   laps.forEach((lt, i) => {
     items.push({ key: lt.end * 10 + 7, write: () => encoder.write('lap', lapMesg(lt, i)) });

@@ -56,7 +56,7 @@ function decode(bytes: Uint8Array) {
 describe('FIT export', () => {
   it('encodes a 60 min ride with two pauses that decodes without errors', () => {
     const ride = makeRide({ hr: true });
-    const { messages, errors } = decode(buildFit(ride, { fitSubSport: 'indoor_cycling' }));
+    const { messages, errors } = decode(buildFit(ride));
     expect(errors).toEqual([]);
 
     expect(messages.fileIdMesgs).toHaveLength(1);
@@ -82,7 +82,7 @@ describe('FIT export', () => {
     ]);
 
     const s = one(messages.sessionMesgs, 0);
-    expect(s).toMatchObject({ sport: 'cycling', subSport: 'indoorCycling', numLaps: 1 });
+    expect(s).toMatchObject({ sport: 'cycling', subSport: 'virtualActivity', numLaps: 1 });
     expect(s.totalElapsedTime).toBe(3600);
     expect(s.totalTimerTime).toBe(3600 - 180);
     expect(s.totalDistance).toBeCloseTo(ride.samples.at(-1)!.distance, 1);
@@ -98,7 +98,7 @@ describe('FIT export', () => {
   });
 
   it('writes records with virtual speed and distance', () => {
-    const { messages } = decode(buildFit(makeRide(), { fitSubSport: 'indoor_cycling' }));
+    const { messages } = decode(buildFit(makeRide()));
     const r = one(messages.recordMesgs, 10);
     expect(r.enhancedSpeed).toBeCloseTo(8, 2);
     expect(r.distance).toBeCloseTo(88, 1);
@@ -107,7 +107,7 @@ describe('FIT export', () => {
   });
 
   it('has no heart-rate data anywhere for a ride with no strap', () => {
-    const bytes = buildFit(makeRide(), { fitSubSport: 'indoor_cycling' });
+    const bytes = buildFit(makeRide());
     const { messages, errors } = decode(bytes);
     expect(errors).toEqual([]);
     expect(messages.recordMesgs!.some((r) => 'heartRate' in r)).toBe(false);
@@ -121,19 +121,14 @@ describe('FIT export', () => {
     const ride = makeRide({ hr: true });
     delete ride.samples[5]!.heartRate;
     delete ride.samples[5]!.power;
-    const { messages } = decode(buildFit(ride, { fitSubSport: 'indoor_cycling' }));
+    const { messages } = decode(buildFit(ride));
     expect('heartRate' in one(messages.recordMesgs, 5)!).toBe(false);
     expect('power' in one(messages.recordMesgs, 5)!).toBe(false);
     expect(one(messages.recordMesgs, 6)!.heartRate).toBe(140);
   });
 
-  it('uses the sub-sport from settings', () => {
-    const { messages } = decode(buildFit(makeRide(), { fitSubSport: 'virtual_activity' }));
-    expect(one(messages.sessionMesgs, 0).subSport).toBe('virtualActivity');
-  });
-
   it('writes records in time order, with timer events interleaved', () => {
-    const { messages } = decode(buildFit(makeRide(), { fitSubSport: 'indoor_cycling' }));
+    const { messages } = decode(buildFit(makeRide()));
     const ts = messages.recordMesgs!.map((r) => (r.timestamp as Date).getTime());
     expect(ts).toEqual([...ts].sort((a, b) => a - b));
   });
@@ -142,7 +137,7 @@ describe('FIT export', () => {
     const ride = makeRide();
     ride.events.pop(); // no final stop
     expect(totals(ride).end).toBe(ride.samples.at(-1)!.t);
-    const { errors } = decode(buildFit(ride, { fitSubSport: 'indoor_cycling' }));
+    const { errors } = decode(buildFit(ride));
     expect(errors).toEqual([]);
   });
 
@@ -154,7 +149,7 @@ describe('FIT export', () => {
       events: [{ t: T0, type: 'start' }],
       status: 'stopped',
     };
-    expect(decode(buildFit(ride, { fitSubSport: 'indoor_cycling' })).errors).toEqual([]);
+    expect(decode(buildFit(ride)).errors).toEqual([]);
   });
 
   it('names the file YYYY-MM-DD-HHmm-ride.fit in local time for a free ride', () => {

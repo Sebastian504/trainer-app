@@ -43,7 +43,7 @@ const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED, TRAINER_MASS];
 const SECTIONS = {
   physical: ['chainring', 'cog'],
   virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr'],
-  app: ['autoPause', 'ghost', 'mapBackground', 'historyWindowMin', 'fitSubSport'],
+  app: ['autoPause', 'ghost', 'mapBackground', 'historyWindowMin'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
 /** e.g. `50/34 · 11-34 (1.00 – 4.55)` */
@@ -259,22 +259,6 @@ export function SettingsPanel(props: {
                       </option>
                     ))}
                   </select>
-                </label>
-                <label>
-                  FIT sport type
-                  <select
-                    value={s.fitSubSport}
-                    onChange={(e) =>
-                      setS({ ...s, fitSubSport: e.currentTarget.value as Settings['fitSubSport'] })
-                    }
-                  >
-                    <option value="indoor_cycling">Indoor cycling</option>
-                    <option value="virtual_activity">Virtual ride</option>
-                  </select>
-                  <span class="hint">
-                    Strava keeps elevation and position only for a virtual ride. A route ridden
-                    below 100 % difficulty, or with a skip, is always saved as indoor cycling.
-                  </span>
                 </label>
               </Section>
             </div>

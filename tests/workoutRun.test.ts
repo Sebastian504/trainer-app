@@ -300,7 +300,7 @@ describe('workout run against the mock trainer', () => {
     await run(30); // B 10 s, C 5 s, C 5 s, then 10 s after completion
     const ride = (await c.stop())!;
     const { messages, errors } = new Decoder(
-      Stream.fromByteArray(Array.from(buildFit(ride, { fitSubSport: 'indoor_cycling' }))),
+      Stream.fromByteArray(Array.from(buildFit(ride))),
     ).read();
     expect(errors).toEqual([]);
     const laps = messages.lapMesgs!;
