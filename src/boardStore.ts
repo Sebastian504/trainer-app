@@ -1,5 +1,8 @@
-/** The boards of your own races (FR-29.5), in IndexedDB, apart from the route times */
-import { beyondBoard, type BoardEntry } from './score';
+/**
+ * The boards of your own races (FR-29.5), in IndexedDB, apart from the route times. Beside them,
+ * the recordings of the calibration races.
+ */
+import { beyondBoard, type BoardEntry, type CalibrationRecord } from './score';
 
 export const BOARD_DB = 'trainer-app-board';
 /** Mock mode has boards of its own */
@@ -10,10 +13,24 @@ export interface BoardStore {
   /** Adds an entry, or replaces that of the same ride, and trims the boards */
   add(entry: BoardEntry): Promise<void>;
   delete(id: string): Promise<void>;
+  calibrations(): Promise<CalibrationRecord[]>;
+  keepCalibration(record: CalibrationRecord): Promise<void>;
+  deleteCalibration(id: string): Promise<void>;
 }
 
 export class MemoryBoardStore implements BoardStore {
   entries: BoardEntry[] = [];
+  records: CalibrationRecord[] = [];
+  async calibrations() {
+    return structuredClone(this.records);
+  }
+  async keepCalibration(record: CalibrationRecord) {
+    await this.deleteCalibration(record.id);
+    this.records.push(structuredClone(record));
+  }
+  async deleteCalibration(id: string) {
+    this.records = this.records.filter((r) => r.id !== id);
+  }
   async all() {
     return structuredClone(this.entries);
   }
@@ -28,6 +45,7 @@ export class MemoryBoardStore implements BoardStore {
 }
 
 const STORE = 'entries';
+const CALIBRATIONS = 'calibrations';
 
 function done(t: IDBTransaction): Promise<void> {
   return new Promise((res, rej) => {
@@ -47,11 +65,19 @@ export class IdbBoardStore implements BoardStore {
   /** Opened on first use, and again after a failure */
   private open(): Promise<IDBDatabase> {
     this.db ??= new Promise<IDBDatabase>((res, rej) => {
-      const open = this.factory!.open(this.name, 1);
+      const open = this.factory!.open(this.name, 2);
       open.onupgradeneeded = () => {
-        open.result.createObjectStore(STORE, { keyPath: 'id' });
+        for (const store of [STORE, CALIBRATIONS]) {
+          if (!open.result.objectStoreNames.contains(store)) {
+            open.result.createObjectStore(store, { keyPath: 'id' });
+          }
+        }
       };
-      open.onsuccess = () => res(open.result);
+      open.onsuccess = () => {
+        // make way for a newer version of the app in another tab
+        open.result.onversionchange = () => open.result.close();
+        res(open.result);
+      };
       open.onerror = () => rej(open.error);
     }).catch((e: unknown) => {
       this.db = undefined;
@@ -81,6 +107,25 @@ export class IdbBoardStore implements BoardStore {
   async delete(id: string) {
     const t = (await this.open()).transaction(STORE, 'readwrite');
     t.objectStore(STORE).delete(id);
+    await done(t);
+  }
+
+  async calibrations() {
+    const t = (await this.open()).transaction(CALIBRATIONS, 'readonly');
+    const all = t.objectStore(CALIBRATIONS).getAll();
+    await done(t);
+    return all.result as CalibrationRecord[];
+  }
+
+  async keepCalibration(record: CalibrationRecord) {
+    const t = (await this.open()).transaction(CALIBRATIONS, 'readwrite');
+    t.objectStore(CALIBRATIONS).put(record);
+    await done(t);
+  }
+
+  async deleteCalibration(id: string) {
+    const t = (await this.open()).transaction(CALIBRATIONS, 'readwrite');
+    t.objectStore(CALIBRATIONS).delete(id);
     await done(t);
   }
 }

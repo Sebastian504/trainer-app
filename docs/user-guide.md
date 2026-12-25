@@ -180,7 +180,7 @@ Once your value is measured, **Race** lists the race courses instead.
 - **It ranks** when your threshold power is measured. With an entered or provisional one, the score is **unofficial**. Without one there is no par, only your time.
 - **Far under par** (more than 5 % above the power your threshold power predicts) does not rank either: you are stronger than we thought, and the ride raises your threshold power.
 - A race in one piece, without a pause, also counts toward your threshold power at its own length.
-- **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power.
+- **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power. Each race on the board, and each calibration race that counted, also keeps your power and heart rate for every second, on this device only.
 - **Race form** in **☰ → Power profile** is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
 
 The values behind par are a first guess and may still change.
@@ -190,7 +190,7 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 ### Recording, `.fit` file, and ride picture
 
 - One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
-- **Stop** saves the ride to the history (the last 30 are kept on this device) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times.
+- **Stop** saves the ride to the history (the last 30 are kept on this device) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times and board entries. What was kept of a calibration race is deleted with its ride.
 - **Download .fit only** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
 - **Download PNG** gives a 1080 × 698 px picture, the shape Strava’s website shows. A **route card** shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. A **workout card** shows the planned steps (steps you did not reach are dimmed), with duration and TSS on the milestones; after a test, one milestone shows the result. A **free ride card** shows your power over time in the colours of your zones, with time and distance on the milestones. Figures with no value are left out, and the card shows no threshold power or personal detail.
 - Nothing downloads without a click.

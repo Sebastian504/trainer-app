@@ -49,9 +49,10 @@ async function rig(state: 'measured' | 'entered' | 'none' = 'measured') {
   const trainer = new SteadyTrainer();
   const profile = new ProfileStore();
   const boards = new MemoryBoardStore();
+  const store = new MemoryStore();
   const c = new Controller({
     settings: { ...DEFAULT_SETTINGS },
-    store: new MemoryStore(),
+    store,
     boards,
     profile,
     createTrainer: async () => trainer,
@@ -61,7 +62,7 @@ async function rig(state: 'measured' | 'entered' | 'none' = 'measured') {
   });
   await c.connect('trainer');
   await vi.advanceTimersByTimeAsync(1100);
-  return { c, trainer, profile, boards };
+  return { c, trainer, profile, boards, store };
 }
 const run = (s: number) => vi.advanceTimersByTimeAsync(s * 1000);
 
@@ -134,6 +135,38 @@ describe('scored races against the mock trainer', () => {
     // par was set by the ability at Start
     expect(ride.scored!.result!.par).toBeCloseTo(par.seconds, 5);
     c.dispose();
+  });
+
+  it('keeps power and heart rate of every second with the board entry', async () => {
+    const { c, boards } = await rig();
+    const ride = await race(c);
+    const { power, heartRate } = boards.entries[0]!.recording!;
+    // one per second of race time, and none from after the finish
+    expect(Math.abs(power.length - ride.scored!.result!.seconds!)).toBeLessThanOrEqual(1.5);
+    expect(heartRate).toHaveLength(power.length);
+    expect(power.at(-1)).toBe(PAR_W);
+    expect(heartRate.every((h) => h === null)).toBe(true); // no strap connected
+    c.dispose();
+  });
+
+  it('adds the recording to a race from before it was kept, while its ride is there', async () => {
+    const { c, boards, store } = await rig();
+    await race(c);
+    const { recording, ...old } = boards.entries[0]!;
+    boards.entries = [old];
+    c.dispose();
+    const next = new Controller({
+      settings: { ...DEFAULT_SETTINGS },
+      store,
+      boards,
+      createTrainer: async () => new MockTrainer(),
+      createStrap: async () => {
+        throw new Error('no strap');
+      },
+    });
+    await run(1);
+    expect(boards.entries[0]!.recording).toEqual(recording);
+    next.dispose();
   });
 
   it('gives an entered ability an unofficial score', async () => {

@@ -21,6 +21,34 @@ export const UNOFFICIAL_TEXT: Record<Unofficial, string> = {
   far: 'You’re stronger than we thought: far under par does not rank.',
 };
 
+/**
+ * What was measured in every second of race time, kept for a later upload to a server. `null` is a
+ * missing reading.
+ */
+export interface Recording {
+  power: (number | null)[];
+  heartRate: (number | null)[];
+}
+
+/** A calibration race that counted: it has no board, but the server will need it too */
+export interface CalibrationRecord {
+  /** The id of the ride it was ridden in */
+  id: string;
+  /** Fingerprint of the road and wind (FR-25.1) */
+  course: string;
+  /** Library id of the course */
+  route: string;
+  /** Unix ms of the Start */
+  date: number;
+  seconds: number;
+  model: number;
+  riderMass: number;
+  bikeMass: number;
+  cda: number;
+  crr: number;
+  recording: Recording;
+}
+
 /** One race on the board of its course */
 export interface BoardEntry {
   /** The id of the ride it was ridden in */
@@ -53,6 +81,8 @@ export interface BoardEntry {
   crr: number;
   /** Route position in whole metres for every second of race time */
   trace: number[];
+  /** Absent for a race whose ride had left the history before recordings were kept */
+  recording?: Recording;
   /** Par at every `step` of the course, and at its end, s */
   step: number;
   length: number;

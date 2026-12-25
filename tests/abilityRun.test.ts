@@ -104,12 +104,21 @@ describe('the calibration races against the mock trainer', () => {
     trainer.watts = 210;
     const long = await raceToFinish(c, LONG);
     expect(long.calibration?.result).toMatchObject({ watts: 210, measured: true });
+    const records = await c.boards.calibrations();
+    expect(records.map((r) => r.route)).toEqual([
+      short.calibration!.course,
+      long.calibration!.course,
+    ]);
+    expect(records[1]!.recording.power.at(-1)).toBe(210);
+    expect(records[1]!.riderMass).toBeGreaterThan(0);
     expect(profile.state).toBe('measured');
     expect(profile.threshold).toBeGreaterThan(195);
     expect(profile.threshold).toBeLessThan(210);
     expect(store.history[0]?.calibration?.result?.now).toBe(profile.threshold);
     c.toggleRecording();
     expect(c.recorder.ride?.ability).toMatchObject({ state: 'measured', cp: profile.threshold });
+    await c.deleteRide(long.id);
+    expect(await c.boards.calibrations()).toHaveLength(1);
     c.dispose();
   });
 

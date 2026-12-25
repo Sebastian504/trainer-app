@@ -6,6 +6,8 @@ import {
   WARMUP_S,
   whyNotCalibrated,
   type RaceKind,
+  calibrationRecordOf,
+  recordingOf,
 } from './abilityRace';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
 import {
@@ -19,7 +21,15 @@ import {
   type Timeline,
 } from './par';
 import { bodyOf, SPEED_MODEL_VERSION } from './physics';
-import { bestOf, placeOf, scoreOf, shareOf, unofficialOf, type BoardEntry } from './score';
+import {
+  bestOf,
+  placeOf,
+  scoreOf,
+  shareOf,
+  unofficialOf,
+  type BoardEntry,
+  type CalibrationRecord,
+} from './score';
 import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { DeviceKind, RememberedDevices } from './rememberedDevices';
 import {
@@ -396,6 +406,7 @@ export class Controller {
       this.sampleHistory();
       this.checkMass();
     }, 1000);
+    this.raceSaving = this.keepRecordings();
     void opts.store
       .loadInProgress()
       .then((r) => {
@@ -930,6 +941,7 @@ export class Controller {
       ...(unofficial ? { unofficial } : {}),
       ...setup,
       trace: [...trace],
+      recording: recordingOf(ride)!,
       step: par.step,
       length: par.length,
       parTimes: par.times,
@@ -1056,9 +1068,23 @@ export class Controller {
       this.profile.useZurich();
     }
     cal.result = result;
+    const record = calibrationRecordOf(ride);
+    if (record) this.keepCalibration(record);
     this.record(`calibration race (${cal.kind}): ${JSON.stringify(result)}`);
     if (this.recorder.ride === ride && this.recorder.status !== 'stopped') this.recorder.save();
     this.emit();
+  }
+
+  private keepCalibration(record: CalibrationRecord): void {
+    const earlier = this.raceSaving;
+    this.raceSaving = (async () => {
+      await earlier;
+      try {
+        await this.boards.keepCalibration(record);
+      } catch (e) {
+        this.log(`the race recording could not be kept: ${message(e)}`);
+      }
+    })();
   }
 
   /** The ability as the ride starts with it (FR-28.10) */
@@ -1655,9 +1681,33 @@ export class Controller {
     return this.opts.store.listHistory();
   }
 
-  /** From the history only: the coach folder, race times, and the profile stay (FR-27.5) */
-  deleteRide(id: string): Promise<void> {
-    return this.opts.store.deleteFromHistory(id);
+  /**
+   * From the history only: the coach folder, race times, and the profile stay (FR-27.5). The
+   * recording of a calibration race goes with its ride, as nothing else shows it.
+   */
+  async deleteRide(id: string): Promise<void> {
+    await this.opts.store.deleteFromHistory(id);
+    await this.boards.deleteCalibration(id).catch((e: unknown) => this.log(message(e)));
+  }
+
+  /** Adds the recordings of races from before they were kept, while their rides are still there */
+  private async keepRecordings(): Promise<void> {
+    try {
+      const rides = await this.opts.store.listHistory();
+      for (const entry of await this.boards.all()) {
+        if (entry.recording) continue;
+        const ride = rides.find((r) => r.id === entry.id);
+        const recording = ride && recordingOf(ride);
+        if (recording) await this.boards.add({ ...entry, recording });
+      }
+      const kept = new Set((await this.boards.calibrations()).map((r) => r.id));
+      for (const ride of rides) {
+        const record = !kept.has(ride.id) && calibrationRecordOf(ride);
+        if (record) await this.boards.keepCalibration(record);
+      }
+    } catch (e) {
+      this.log(`earlier race recordings could not be kept: ${message(e)}`);
+    }
   }
 
   resumeRecovered(): void {

@@ -2,6 +2,8 @@
  * The calibration races (FR-28.5 to FR-28.8, FR-28.13): the courses, the warm-up, whether an
  * effort counts, and the pacing coaching. Pure.
  */
+import { SPEED_MODEL_VERSION } from './physics';
+import type { CalibrationRecord, Recording } from './score';
 import { powerAt } from './ability';
 import type { RaceKind } from './powerProfile';
 import { ruledOut } from './race';
@@ -137,6 +139,36 @@ export function raceEffort(ride: Ride): { seconds: number; watts: number } | und
 }
 
 const samplesOfRace = (ride: Ride, end: number) => ride.samples.filter((s) => s.t <= end + 500);
+
+/** Power and heart rate of every second from Start to the finish; none without a finish */
+export function recordingOf(ride: Ride): Recording | undefined {
+  const race = ride.route?.race;
+  if (race?.seconds === undefined) return undefined;
+  const samples = samplesOfRace(ride, race.startedAt + race.seconds * 1000);
+  if (!samples.length) return undefined;
+  return {
+    power: samples.map((s) => s.power ?? null),
+    heartRate: samples.map((s) => s.heartRate ?? null),
+  };
+}
+
+/** What to keep of a calibration race; none unless it counted */
+export function calibrationRecordOf(ride: Ride): CalibrationRecord | undefined {
+  const { race } = ride.route ?? {};
+  const cal = ride.calibration;
+  const recording = recordingOf(ride);
+  if (!cal?.result || cal.result.why || !race?.setup || !recording) return undefined;
+  return {
+    id: ride.id,
+    course: race.course,
+    route: cal.course,
+    date: ride.startedAt,
+    seconds: race.seconds!,
+    model: SPEED_MODEL_VERSION,
+    ...race.setup,
+    recording,
+  };
+}
 
 /** Why a calibration race does not count; undefined when it does (FR-28.7) */
 export function whyNotCalibrated(ride: Ride): string | undefined {
