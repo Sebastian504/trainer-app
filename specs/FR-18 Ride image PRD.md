@@ -40,11 +40,11 @@ Out of scope:
 
 ## Format
 
-One format: **4:5 portrait, 1080 × 1350 px, PNG**.
+One format: **landscape, 1080 × 698 px, PNG**.
 
-Strava does not publish a crop rule for photos. Its [help article](https://support.strava.com/hc/en-us/articles/15401859-How-to-add-videos-and-photos-to-your-activity) says portrait, panoramic, landscape, and square images are all supported, and community posts hint that some views crop. 4:5 is the tallest ratio common feeds keep whole, and it is the third-party advice for Strava. It is unverified for Strava's own feed, so the layout keeps all text and the profile inside a safe area, so a crop to square or to 3:4 loses only margin.
+This is the shape of the photo box in the feed on Strava's website, measured on Dec 25, 2026: 676 × 437 px. The first version was 4:5 portrait (1080 × 1350), of which the feed showed only the middle. The phone app is not yet measured.
 
-Before the design is final, post a test image (ratio grid and corner markers) as a private activity, and check the feed and the activity page. See the test plan.
+Strava does not publish a crop rule for photos, so this rests on the measurement and may change with their site.
 
 ## Design
 
@@ -89,7 +89,7 @@ The card is built as SVG, then drawn to a canvas and saved as PNG, using only br
 ## Functional requirements
 
 1. **FR-18.1** A ride with a route gets a **route card**, and a ride with a workout gets a **workout card**. A ride with both cannot happen (a ride is one or the other). A free ride has no card.
-2. **FR-18.2** The image is a PNG of 1080 × 1350 px (4:5), drawn in the browser with no network request.
+2. **FR-18.2** The image is a PNG of 1080 × 698 px, drawn in the browser with no network request.
 3. **FR-18.3** The route card shows the route name, the date, and the elevation profile of the ridden part, filled by gradient band with the app's gradient colours. The profile comes from the recorded samples.
 4. **FR-18.4** The workout card shows the workout name, the date, and the workout's segments in the colours of the app's workout graph, including red full-height max-effort bars. Steps not reached when the ride stopped are dimmed.
 5. **FR-18.5** Each card shows the figures in the table above, and leaves out every figure that has no value. The remaining figures share the row evenly.
@@ -119,14 +119,14 @@ Automated:
 3. A card leaves out every figure whose value is missing (no heart-rate strap, no FTP, under 30 s of power), and the row has no gap.
 4. A free ride and a ride under 60 s have no card.
 5. The workout card dims the steps that were not reached, and draws a max effort as a full-height red bar.
-6. The SVG has the right size (1080 × 1350) and no text outside the safe area.
+6. The SVG has the right size (1080 × 698) and no text outside the safe area.
 7. The test result line appears for an FTP, a ramp, and a CP ride, and not for other workouts.
 8. The file name has the ride's file base and `-route` or `-workout`.
 
 Manual:
 
 0. **Stop:** the `.fit` file does not download by itself, the dialog opens, and **Download .fit** gives the same file the automatic download gave. With an FTP result, the result card comes first.
-1. **Crop test, first:** post a test image with a ratio grid as a private activity, and look at the feed in the app and on the web, and at the activity page. Decide from it whether 4:5 stays and whether the safe area is enough.
+1. **Crop test:** post a card as a private activity, and look at the feed in the app and on the web, and at the activity page. Nothing of the card may be cut off.
 2. Ride a short route in mock mode, stop, open the image, and check it at 360 px wide on a phone.
 3. Ride a workout with a max effort and check the red bar and the dimmed steps after stopping early.
 4. Post a real card to Strava and see it in the feed.
@@ -134,8 +134,7 @@ Manual:
 
 ## Open questions and future work
 
-- Does Strava crop 4:5 in the feed? This is the first thing to find out (see the manual test).
+- Does the Strava phone app, or the activity page, crop the landscape card? Only the feed on the website is measured.
 - Should the workout card draw the ridden power over the planned segments? The first version shows the plan only. The power line would show how well the rider held it, but it makes the card busier.
 - A free-ride card, with the power graph and figures, was left out on purpose. It could come later.
-- A square variant, if the feed crop makes one needed.
 - Skipped stretches of a route show as the recorded jump in altitude. If that looks wrong, the card could mark them.

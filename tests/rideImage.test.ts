@@ -169,7 +169,7 @@ describe('ride card', () => {
     expect(whole).not.toContain('opacity="0.25"');
   });
 
-  it('is 1080 × 1350 with all text inside the safe area', () => {
+  it('is 1080 × 698 with all text inside the safe area', () => {
     const cases = [
       routeRide({
         route: {

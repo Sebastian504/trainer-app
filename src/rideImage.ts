@@ -4,20 +4,24 @@ import { bandColor } from './route';
 import type { Ride, RideFtpResult, Sample } from './types';
 import { expandWorkout, lapsFor, peakWatts, totalSeconds, type Step } from './workout';
 
-/** Ride image (FR-18): one 4:5 card per route or workout ride, as an SVG string. */
+/** Ride image (FR-18): one card per route or workout ride, as an SVG string. */
 
 export const CARD_W = 1080;
-export const CARD_H = 1350;
+/** The shape of the photo box in Strava's feed, 676 × 437: any other shape is cut off there */
+export const CARD_H = 698;
 /** Safe area: at least 6 % of the width at the sides and 8 % of the height at top and bottom (FR-18.12) */
 export const MARGIN_X = 72;
-export const MARGIN_Y = 112;
+export const MARGIN_Y = 56;
 /** A ride shorter than this has no card (FR-18.14), timer seconds */
 export const MIN_CARD_S = 60;
 
 const FIGURE_PX = 66;
 const LABEL_PX = 30;
-const ROW_PITCH = 130;
-const MAX_PER_ROW = 3;
+const ROW_PITCH = 112;
+const MAX_PER_ROW = 4;
+const NOTE_PX = 32;
+/** From the top of a row of figures to the baseline of its labels */
+const ROW_H = 96;
 const MAX_SEGMENTS = 150;
 
 const BG = '#0c1512';
@@ -165,8 +169,8 @@ export interface Box {
 
 interface Layout extends Box {
   parts: string[];
-  /** Baseline of the line under the graph's axis row */
-  noteY: number;
+  /** Baseline of the date, which the note shares */
+  dateY: number;
 }
 
 const text = (
@@ -183,33 +187,32 @@ const text = (
 function frame(ride: Ride, name: string, figs: Figure[]): Layout {
   const parts: string[] = [];
   const innerW = CARD_W - 2 * MARGIN_X;
-  parts.push(text(MARGIN_X, MARGIN_Y + 56, 60, FG, fit(name, 60, innerW), 'start', 700));
+  parts.push(text(MARGIN_X, MARGIN_Y + 52, 60, FG, fit(name, 60, innerW), 'start', 700));
   const date = new Date(ride.startedAt).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
-  parts.push(text(MARGIN_X, MARGIN_Y + 110, 34, DIM, date));
+  const dateY = MARGIN_Y + 100;
+  parts.push(text(MARGIN_X, dateY, NOTE_PX, DIM, date));
 
   // Figures sit at the bottom of the safe area, rows centred, figures sharing a row evenly
   const rows = rowsOf(figs.length);
   const lastLabelY = CARD_H - MARGIN_Y;
-  const firstRowTop = lastLabelY - ((rows.length - 1) * ROW_PITCH + 102);
+  const firstRowTop = lastLabelY - ((rows.length - 1) * ROW_PITCH + ROW_H);
   let k = 0;
   rows.forEach((count, r) => {
     const top = firstRowTop + r * ROW_PITCH;
     for (let i = 0; i < count; i++) {
       const f = figs[k++] as Figure;
       const cx = MARGIN_X + ((i + 0.5) * innerW) / count;
-      parts.push(text(cx, top + 64, FIGURE_PX, FG, f.value, 'middle', 700));
-      parts.push(text(cx, top + 102, LABEL_PX, DIM, f.label, 'middle'));
+      parts.push(text(cx, top + 60, FIGURE_PX, FG, f.value, 'middle', 700));
+      parts.push(text(cx, top + ROW_H, LABEL_PX, DIM, f.label, 'middle'));
     }
   });
 
-  const gy = MARGIN_Y + 170;
-  const noteY = firstRowTop - 36;
-  const axisY = noteY - 56;
-  return { parts, gx: MARGIN_X, gy, gw: innerW, gh: axisY - 44 - gy, noteY };
+  const gy = dateY + 24;
+  return { parts, gx: MARGIN_X, gy, gw: innerW, gh: firstRowTop - 24 - gy, dateY };
 }
 
 export type RoutePoint = Sample & { altitude: number };
@@ -246,12 +249,14 @@ export function routeBands(pts: readonly RoutePoint[], box: Box): string[] {
 
 function routeProfile(ride: Ride, L: Layout): void {
   const pts = routePoints(ride);
-  L.parts.push(...routeBands(pts, L));
+  // the axis takes the foot of the graph's space
+  const box = { ...L, gh: L.gh - 40 };
+  L.parts.push(...routeBands(pts, box));
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const d0 = (pts[0] as Sample).distance;
   const dSpan = Math.max((pts.at(-1) as Sample).distance - d0, 1);
-  const axisY = L.gy + L.gh + 44;
+  const axisY = box.gy + box.gh + 36;
   const km = (m: number) => `${(m / 1000).toFixed(1)} km`;
   L.parts.push(text(L.gx, axisY, 30, DIM, km(d0), 'start'));
   L.parts.push(
@@ -323,7 +328,7 @@ function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
 }
 
 /**
- * The card of a ride as an SVG string of 1080 × 1350, or undefined when the ride gets none.
+ * The card of a ride as an SVG string of 1080 × 698, or undefined when the ride gets none.
  * Drawn from the recorded ride alone, so it needs no network (FR-18.2).
  */
 export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | undefined {
@@ -344,7 +349,9 @@ export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | unde
     note = testResultLine(ride);
   }
   if (note)
-    L.parts.push(text(L.gx, L.noteY, 36, kind === 'workout' ? ACCENT : DIM, note, 'start', 600));
+    L.parts.push(
+      text(L.gx + L.gw, L.dateY, NOTE_PX, kind === 'workout' ? ACCENT : DIM, note, 'end', 600),
+    );
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}" font-family="${FONT}">` +

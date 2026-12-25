@@ -8,6 +8,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **Race (beta):** press **Start**, then **Race**, for two all-out races that measure your threshold power, a short one and a long one, each with a warm-up and pacing prompts. A test series effort you have already ridden counts as a race: with the 3 minute one you only ride the long race, and with the 12 minute one too you are measured at once.
 - **Every ride can raise your threshold power.** A measured value cannot be edited, and it declines slowly when no hard effort confirms it for 90 days.
 - A ride no longer asks you to set a higher FTP from your best 20 minutes: it raises your threshold power by itself. With none set, it still suggests one.
+- The ride picture is now landscape, so that Strava’s website shows all of it instead of cutting off the top and bottom.
 - The built-in "FTP test 20 min", "Critical power test", and "CP intervals" are now "Threshold test 20 min", "Threshold test series", and "Intervals above threshold".
 
 ## 0.20: Handlebar shifter
