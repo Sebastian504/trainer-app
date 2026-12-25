@@ -108,6 +108,8 @@ The CP model is unreliable for efforts under 2 minutes. A Tokyo ride finished in
 
 The start dialog gets a fourth choice, **Race**. In this version it shows the two calibration races, their state, and the ability they lead to. The short one is ridden first. Before the first one, a short introduction says what the two races are for, that they are all-out efforts, and that a rider who has been advised against hard exercise should not ride them. The long race is best ridden on another day; the app says so and allows it after 20 minutes.
 
+Once the ability is measured, the dialog says that nothing is left to ride, and the two races are folded away under **Ride a calibration race anyway**.
+
 The rest of the app never requires them.
 
 ### Warm-up

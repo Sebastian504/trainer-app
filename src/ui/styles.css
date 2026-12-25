@@ -3522,6 +3522,11 @@ h2 .badge.beta {
 .race-panel section p {
   margin: 0.5rem 0;
 }
+.race-panel summary {
+  cursor: pointer;
+  color: var(--dim);
+  margin: 0.75rem 0;
+}
 .race-outcome {
   margin: 0.25rem 0;
 }

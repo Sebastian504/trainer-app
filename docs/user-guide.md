@@ -167,6 +167,8 @@ Your **threshold power** is the one number for training and racing: roughly the 
 
 **Already tested?** An effort of the **Threshold test series** ridden in the last 180 days counts: one of about 3 minutes replaces the short race, and with a 12 minute one as well you are measured without racing. Efforts you typed in do not count.
 
+Once your value is measured, **Race** only says so. The two races are still there under **Ride a calibration race anyway**.
+
 You do not have to race. Enter a value in **☰ → Power profile**, or ride with none at all.
 
 ### Recording, `.fit` file, and ride picture

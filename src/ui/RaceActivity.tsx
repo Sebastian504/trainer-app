@@ -122,6 +122,40 @@ export function RacePanel(props: {
       ? `Ride the short race again: its ${done.short.watts} W was not higher than the ${done.long.watts} W of the long race, so it was probably not all out.`
       : undefined;
 
+  const races = (
+    <>
+      {courses &&
+        (
+          [
+            ['short', short, shortId, done.short, undefined],
+            ['long', long, COURSES.montreal, done.long, longWhy],
+          ] as const
+        ).map(
+          ([kind, route, id, effort, why]) =>
+            route && (
+              <section key={kind}>
+                <h3>{RACE_NAME[kind]}</h3>
+                <p class="hint">
+                  {route.name} · {km(route.length)} km
+                  {values &&
+                    ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
+                </p>
+                {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
+                {why && <p class="hint">{why}</p>}
+                <button
+                  class={measured ? undefined : 'primary'}
+                  disabled={!!why}
+                  onClick={() => select(kind, route, id)}
+                >
+                  Ride the {kind} race
+                </button>
+              </section>
+            ),
+        )}
+      <p class="hint">Each race starts with a 3 minute warm-up.</p>
+    </>
+  );
+
   return (
     <div class="overlay" role="dialog" aria-label="Race" {...backdrop(props.onClose)}>
       <div class="panel wide race-panel">
@@ -157,39 +191,23 @@ export function RacePanel(props: {
                 replaces the old one.
               </p>
             )}
-            {!measured && <p class="hint">Ride both races to get a measured threshold power.</p>}
+            {measured ? (
+              <p>There is nothing you need to race. Scored races are not here yet.</p>
+            ) : (
+              <p class="hint">Ride both races to get a measured threshold power.</p>
+            )}
             {pair && <p class="warn">{pair}</p>}
             {error && <p class="error">{error}</p>}
             {!courses && !error && <p class="hint">Loading the courses…</p>}
-            {courses &&
-              (
-                [
-                  ['short', short, shortId, done.short, undefined],
-                  ['long', long, COURSES.montreal, done.long, longWhy],
-                ] as const
-              ).map(
-                ([kind, route, id, effort, why]) =>
-                  route && (
-                    <section key={kind}>
-                      <h3>{RACE_NAME[kind]}</h3>
-                      <p class="hint">
-                        {route.name} · {km(route.length)} km
-                        {values &&
-                          ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
-                      </p>
-                      {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
-                      {why && <p class="hint">{why}</p>}
-                      <button
-                        class="primary"
-                        disabled={!!why}
-                        onClick={() => select(kind, route, id)}
-                      >
-                        Ride the {kind} race
-                      </button>
-                    </section>
-                  ),
-              )}
-            <p class="hint">Each race starts with a 3 minute warm-up.</p>
+            {measured ? (
+              // done: the races are there for who wants them, and can only raise the value
+              <details>
+                <summary>Ride a calibration race anyway</summary>
+                {races}
+              </details>
+            ) : (
+              races
+            )}
             <div class="row">
               <button onClick={props.onClose}>Back</button>
             </div>
