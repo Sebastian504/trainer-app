@@ -665,11 +665,15 @@ export class ProfileStore {
   }
 
   /** After a recorded ride: raise, confirm, and remember when it was (FR-28.3, FR-28.4) */
-  recordRide(power: readonly (number | undefined)[], at: number): void {
+  recordRide(
+    power: readonly (number | undefined)[],
+    at: number,
+    extra: readonly Effort[] = [],
+  ): void {
     this.settleProvisional(at);
     const a = this.data.ability;
     if (!a || !power.length) return;
-    this.setAbility(withRide(a, power, at));
+    this.setAbility(withRide(a, power, at, extra));
     this.commit();
   }
 

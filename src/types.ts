@@ -51,8 +51,10 @@ export interface Settings {
   trainerMass: number;
   gearPreset: GearPreset;
   autoPause: boolean;
-  /** Race the fastest time of a route as a ghost (FR-25.6) */
+  /** Race the fastest time of a route as a ghost (FR-25.6), or par in a scored race (FR-29.6) */
   ghost: boolean;
+  /** In a scored race, your best score rides beside the par ghost (FR-29.6) */
+  bestGhost: boolean;
   /** Map tiles behind a route (FR-20.6) */
   mapBackground: boolean;
   /** Window of the tile history graphs in minutes (FR-9.3) */
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gearPreset: 'default',
   autoPause: true,
   ghost: true,
+  bestGhost: false,
   mapBackground: true,
   historyWindowMin: 5,
   fields: defaultFields(),
@@ -195,6 +198,8 @@ export interface Ride {
   ability?: RideAbility;
   /** Set for a calibration race (FR-28.6) */
   calibration?: RideCalibration;
+  /** Set for a scored race (FR-29) */
+  scored?: RideScored;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
 }
@@ -204,6 +209,27 @@ export interface RideAbility {
   cp: number;
   wprimeKj: number;
   state: 'entered' | 'measured' | 'provisional';
+}
+
+export interface RideScored {
+  /** Library id of the course */
+  course: string;
+  /** The board entry raced as your best ghost */
+  bestGhost?: string;
+  /** Set at the finish, or at Stop for a race that did not get there */
+  result?: {
+    /** Why the ride does not count at all; absent when it does */
+    why?: string;
+    seconds?: number;
+    /** Par time, s; absent without a threshold power */
+    par?: number;
+    /** Why the score does not rank */
+    unofficial?: 'entered' | 'provisional' | 'far';
+    /** The place on the board it has, or would have had */
+    place?: number;
+    /** An effort of the race's own length, which raises the ability at Stop (FR-29.4) */
+    effort?: { seconds: number; watts: number };
+  };
 }
 
 export interface RideCalibration {

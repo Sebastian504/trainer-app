@@ -2,22 +2,26 @@
  * The Race activity (FR-28.6): the two calibration races, the warm-up before a race, the
  * coaching during one, and what it gave.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { powerAt, stateOf, valuesAt } from '../ability';
 import {
   coaching,
   COURSES,
-  GET_READY_S,
   LONG_TARGET_SHARE,
   LONG_WAIT_MS,
   MIN_SHORT_S,
   predictSeconds,
   RACE_NAME,
+  WARMUP_S,
+  warmupPhase,
+  warmupPrompt,
+  warmupSteps,
   type RaceKind,
 } from '../abilityRace';
+import { RACE_COURSES } from '../courses';
 import type { Controller } from '../controller';
 import { bodyOf } from '../physics';
-import { formatRaceTime } from '../race';
+import { courseOf, formatRaceTime } from '../race';
 import {
   abilityLabel,
   currentCalibration,
@@ -25,37 +29,84 @@ import {
   type CalibrationEffort,
 } from '../powerProfile';
 import type { Route } from '../route';
+import { bestOf, formatScore } from '../score';
 import type { RouteLibrary } from '../routeLibrary';
 import type { Ride } from '../types';
 import { backdrop } from './backdrop';
+import { BoardTable, UNREADABLE_BOARD, useBoards } from './Board';
 import { clock, km } from './format';
+import { WorkoutGraph } from './WorkoutGraph';
 
-type Courses = Partial<Record<keyof typeof COURSES, Route>>;
+/** The race courses by library id, in the order of the list */
+type Courses = Map<string, Route>;
 
-/** The built-in courses, or why they cannot be had */
+/** The built-in race courses, and whether any of them cannot be had */
 function useCourses(library: RouteLibrary): { courses?: Courses; error?: string } {
   const [state, setState] = useState<{ courses?: Courses; error?: string }>({});
   useEffect(() => {
     let live = true;
     void (async () => {
       const index = await library.builtIns();
-      const courses: Courses = {};
-      for (const [key, id] of Object.entries(COURSES)) {
-        const entry = index.find((b) => b.id === id);
-        const loaded = entry && (await library.loadBuiltIn(entry));
-        if (!loaded || !loaded.ok) {
-          if (live) setState({ error: 'The courses could not be loaded.' });
-          return;
-        }
-        courses[key as keyof typeof COURSES] = loaded.value;
-      }
-      if (live) setState({ courses });
+      const loaded = await Promise.all(
+        RACE_COURSES.map(async (id) => {
+          const entry = index.find((b) => b.id === id);
+          const route = entry && (await library.loadBuiltIn(entry));
+          return route && route.ok ? ([id, route.value] as const) : undefined;
+        }),
+      );
+      const courses: Courses = new Map(loaded.flatMap((c) => (c ? [c] : [])));
+      if (!live) return;
+      setState({
+        courses,
+        ...(courses.size < RACE_COURSES.length
+          ? { error: 'Some courses could not be loaded.' }
+          : {}),
+      });
     })();
     return () => {
       live = false;
     };
   }, [library]);
   return state;
+}
+
+/** One course of the list: its facts, your par, your best score, and your board (FR-29.2) */
+function CourseRow(props: { c: Controller; route: Route; onRace: () => void }) {
+  const { c, route } = props;
+  const entries = useBoards(c);
+  const par = useMemo(
+    () => c.parNow(route)?.par.seconds,
+    [route, c.settings, c.profile.profile.ability],
+  );
+  const same = entries?.filter((e) => e.course === courseOf(route)) ?? [];
+  const best = bestOf(same);
+  return (
+    <section class="course">
+      <div class="course-head">
+        <div>
+          <h3>{route.name}</h3>
+          <p class="hint">
+            {km(route.length)} km · +{Math.round(route.ascent)} m
+            {par !== undefined && ` · par ${formatRaceTime(par).replace(/\.\d$/, '')}`}
+          </p>
+          <p class="hint">
+            {best
+              ? `Best ${formatScore(best.seconds, best.par)}${best.unofficial ? ', unofficial' : ''}`
+              : 'Not raced yet'}
+          </p>
+        </div>
+        <button onClick={props.onRace} aria-label={`Race ${route.name}`}>
+          Race
+        </button>
+      </div>
+      {same.length > 0 && (
+        <details>
+          <summary>Your board</summary>
+          <BoardTable c={c} entries={same} />
+        </details>
+      )}
+    </section>
+  );
 }
 
 const day = (iso: string) =>
@@ -79,6 +130,7 @@ export function RacePanel(props: {
 }) {
   const { controller: c } = props;
   const { courses, error } = useCourses(props.library);
+  const boards = useBoards(c);
   const profile = c.profile.profile;
   const now = Date.now();
   const state = stateOf(profile.ability, now);
@@ -88,12 +140,12 @@ export function RacePanel(props: {
   const [intro, setIntro] = useState(state !== 'measured' && !done.short && !done.long);
 
   const body = bodyOf(c.settings);
-  const tokyoSeconds =
-    courses?.tokyo && values ? predictSeconds(courses.tokyo, values, body) : undefined;
+  const tokyo = courses?.get(COURSES.tokyo);
+  const tokyoSeconds = tokyo && values ? predictSeconds(tokyo, values, body) : undefined;
   const zurich = !!done.useZurich || (tokyoSeconds !== undefined && tokyoSeconds < MIN_SHORT_S);
-  const short = zurich ? courses?.zurich : courses?.tokyo;
   const shortId = zurich ? COURSES.zurich : COURSES.tokyo;
-  const long = courses?.montreal;
+  const short = courses?.get(shortId);
+  const long = courses?.get(COURSES.montreal);
 
   const select = (kind: RaceKind, route: Route, course: string) => {
     let targetW: number | undefined;
@@ -109,7 +161,14 @@ export function RacePanel(props: {
     props.onSelected();
   };
 
+  const race = (course: string, route: Route) => {
+    c.selectRace({ kind: 'scored', route, course });
+    props.onSelected();
+  };
+
   const measured = state === 'measured';
+  // until the ability is measured, the two calibration races lead the list
+  const calibrating: string[] = measured ? [] : [shortId, COURSES.montreal];
   const longFrom = done.short ? Date.parse(done.short.at) + LONG_WAIT_MS : 0;
   const longWhy =
     !done.short && !measured
@@ -122,37 +181,31 @@ export function RacePanel(props: {
       ? `Ride the short race again: its ${done.short.watts} W was not higher than the ${done.long.watts} W of the long race, so it was probably not all out.`
       : undefined;
 
-  const races = (
+  const calibration = (
     <>
-      {courses &&
-        (
-          [
-            ['short', short, shortId, done.short, undefined],
-            ['long', long, COURSES.montreal, done.long, longWhy],
-          ] as const
-        ).map(
-          ([kind, route, id, effort, why]) =>
-            route && (
-              <section key={kind}>
-                <h3>{RACE_NAME[kind]}</h3>
-                <p class="hint">
-                  {route.name} · {km(route.length)} km
-                  {values &&
-                    ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
-                </p>
-                {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
-                {why && <p class="hint">{why}</p>}
-                <button
-                  class={measured ? undefined : 'primary'}
-                  disabled={!!why}
-                  onClick={() => select(kind, route, id)}
-                >
-                  Ride the {kind} race
-                </button>
-              </section>
-            ),
-        )}
-      <p class="hint">Each race starts with a 3 minute warm-up.</p>
+      {(
+        [
+          ['short', short, shortId, done.short, undefined],
+          ['long', long, COURSES.montreal, done.long, longWhy],
+        ] as const
+      ).map(
+        ([kind, route, id, effort, why]) =>
+          route && (
+            <section key={kind}>
+              <h3>{RACE_NAME[kind]}</h3>
+              <p class="hint">
+                {route.name} · {km(route.length)} km
+                {values &&
+                  ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
+              </p>
+              {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
+              {why && <p class="hint">{why}</p>}
+              <button class="primary" disabled={!!why} onClick={() => select(kind, route, id)}>
+                Ride the {kind} race
+              </button>
+            </section>
+          ),
+      )}
     </>
   );
 
@@ -191,23 +244,28 @@ export function RacePanel(props: {
                 replaces the old one.
               </p>
             )}
-            {measured ? (
-              <p>There is nothing you need to race. Scored races are not here yet.</p>
-            ) : (
-              <p class="hint">Ride both races to get a measured threshold power.</p>
-            )}
+            <p class="hint">
+              {measured
+                ? 'A race is scored against par, the time you should need. Under par is better.'
+                : 'Ride both calibration races to get a measured threshold power. Until then, scores on the other courses are unofficial.'}
+            </p>
             {pair && <p class="warn">{pair}</p>}
             {error && <p class="error">{error}</p>}
-            {!courses && !error && <p class="hint">Loading the courses…</p>}
-            {measured ? (
-              // done: the races are there for who wants them, and can only raise the value
-              <details>
-                <summary>Ride a calibration race anyway</summary>
-                {races}
-              </details>
-            ) : (
-              races
+            {boards === null && <p class="error">{UNREADABLE_BOARD}</p>}
+            {!courses && <p class="hint">Loading the courses…</p>}
+            {courses && !measured && (
+              <>
+                {calibration}
+                <h3 class="course-group">Other courses</h3>
+              </>
             )}
+            {courses &&
+              [...courses]
+                .filter(([id]) => !calibrating.includes(id))
+                .map(([id, route]) => (
+                  <CourseRow key={id} c={c} route={route} onRace={() => race(id, route)} />
+                ))}
+            <p class="hint">Each race starts with a 3 minute warm-up.</p>
             <div class="row">
               <button onClick={props.onClose}>Back</button>
             </div>
@@ -224,7 +282,8 @@ export function Warmup({ c }: { c: Controller }) {
   return (
     <div class="coach" role="region" aria-label="Warm-up">
       <strong class="coach-prompt" aria-live="polite">
-        {left <= GET_READY_S ? 'Get ready' : 'Build up gently'}
+        Pre-race warm-up:{' '}
+        {warmupPrompt(warmupPhase(warmupSteps(c.profile.threshold), WARMUP_S - left))}
       </strong>
       <span class="coach-side">
         <span>
@@ -232,6 +291,38 @@ export function Warmup({ c }: { c: Controller }) {
         </span>
         <button onClick={() => c.selectRoute(undefined)}>Cancel</button>
       </span>
+    </div>
+  );
+}
+
+/** The warm-up as a workout graph, where the workout card stands (FR-28.13) */
+export function WarmupCard({ c }: { c: Controller }) {
+  const threshold = c.profile.threshold;
+  const steps = warmupSteps(threshold);
+  const elapsed = WARMUP_S - c.warmupLeft;
+  const phase = warmupPhase(steps, elapsed);
+  const next = steps[phase.index + 1];
+  const about = (watts: number | undefined) => (threshold ? ` · about ${watts} W` : '');
+  return (
+    <div class="wcard">
+      <div class="wname">
+        Pre-race warm-up
+        <span class="hint"> · {clock(WARMUP_S)}</span>
+      </div>
+      <WorkoutGraph steps={steps} now={elapsed} />
+      <div class="wnow free">
+        <div class="wstep">
+          <span class="wtitle">{phase.name}</span>
+          <span class="hint">{threshold ? `about ${phase.watts} W` : 'by feel'}</span>
+        </div>
+        <div class="wcount" aria-label="Time left in phase">
+          {clock(phase.start + phase.seconds - elapsed)}
+        </div>
+      </div>
+      <div class="wnext">
+        {next ? `Next: ${next.name}${about(next.watts)}` : 'Next: ready to race'}
+      </div>
+      <div class="wnext">A suggestion only: shift as you like.</div>
     </div>
   );
 }
@@ -297,5 +388,47 @@ export function CalibrationResult({ ride }: { ride: Ride }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** What the ready screen says before a race against par (FR-29 "Par known before the start") */
+export function ScoredReady({ c }: { c: Controller }) {
+  const route = c.route!;
+  const entries = useBoards(c);
+  const now = useMemo(
+    () => c.parNow(route),
+    [route, c.settings.riderMass, c.settings.bikeMass, c.profile.profile.ability],
+  );
+  const best = bestOf(entries?.filter((e) => e.course === courseOf(route)) ?? []);
+  return (
+    <>
+      <span>
+        Have a drink and switch on the fan. Start pedalling as soon as you press Start: the clock
+        runs on through pauses.
+      </span>
+      {now ? (
+        <span class="par-line">
+          Par <strong>{formatRaceTime(now.par.seconds).replace(/\.\d$/, '')}</strong> at{' '}
+          {Math.round(now.par.power)} W
+          {now.state !== 'measured' && ' · your score will be unofficial'}
+        </span>
+      ) : (
+        <span class="hint">Without a threshold power there is no par: only your time counts.</span>
+      )}
+      {best && <span class="best-time">Your best {formatScore(best.seconds, best.par)}</span>}
+      {best && c.settings.ghost && (
+        <label class="check">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={c.settings.bestGhost}
+            onChange={(e) =>
+              c.updateSettings({ ...c.settings, bestGhost: e.currentTarget.checked })
+            }
+          />
+          Ride your best score too
+        </label>
+      )}
+    </>
   );
 }

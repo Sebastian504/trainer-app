@@ -1,3 +1,4 @@
+import { WARMUP_S, warmupPhase, warmupPrompt, warmupSteps } from '../src/abilityRace';
 import { describe, expect, it } from 'vitest';
 import {
   fitAbility,
@@ -253,5 +254,27 @@ describe('coaching (FR-28.8)', () => {
   it('shows the target in the first half, and says to ease off above it', () => {
     expect(coaching('long', 0.2, 230, 240)).toEqual({ prompt: 'Settle in. Breathe.', target: 230 });
     expect(coaching('long', 0.2, 230, 250).prompt).toBe('Ease off: 230 W is enough for now.');
+  });
+});
+
+describe('the warm-up (FR-28.13)', () => {
+  it('builds up, pushes shortly, and eases off before the start', () => {
+    const steps = warmupSteps(200);
+    expect(steps.map((s) => [s.start, s.watts])).toEqual([
+      [0, 90],
+      [40, 120],
+      [80, 150],
+      [120, 200],
+      [150, 90],
+    ]);
+    expect(steps.reduce((a, s) => a + s.seconds, 0)).toBe(WARMUP_S);
+    const prompts = [0, 119, 120, 150, 180].map((t) => warmupPrompt(warmupPhase(steps, t)));
+    expect(prompts).toEqual([
+      'Build up gently',
+      'Build up gently',
+      'Short push',
+      'Get ready',
+      'Get ready',
+    ]);
   });
 });

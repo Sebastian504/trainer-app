@@ -12,6 +12,7 @@ import { Controller } from './controller';
 import { downloadFit } from './download';
 import { loadSettings } from './settings';
 import { RouteLibrary } from './routeLibrary';
+import { BOARD_DB, IdbBoardStore, MOCK_BOARD_DB } from './boardStore';
 import { IdbRaceStore, MOCK_RACE_DB, RACE_DB } from './raceStore';
 import { IdbStore } from './storage';
 import { WorkoutLibrary } from './workoutLibrary';
@@ -81,6 +82,7 @@ export function boot(
     routes: routeLibrary,
     store: new IdbStore(),
     races: new IdbRaceStore(mock ? MOCK_RACE_DB : RACE_DB),
+    boards: new IdbBoardStore(mock ? MOCK_BOARD_DB : BOARD_DB),
     createTrainer,
     createStrap,
     createShifter: mock || hasWebSerial() ? createShifter : undefined,

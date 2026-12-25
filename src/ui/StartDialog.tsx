@@ -102,6 +102,8 @@ export function StartDialog(props: {
   onWorkout: () => void;
   onRoute: () => void;
   onRace: () => void;
+  /** The ability is measured: races are scored */
+  measured?: boolean;
   onCancel: () => void;
 }) {
   return (
@@ -143,7 +145,11 @@ export function StartDialog(props: {
             <strong>
               Race <span class="badge beta">beta</span>
             </strong>
-            <span>Two all-out races measure your threshold power</span>
+            <span>
+              {props.measured
+                ? 'Against par, the time you should need'
+                : 'Two all-out races measure your threshold power'}
+            </span>
           </button>
         </div>
       </div>

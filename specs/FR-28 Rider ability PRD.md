@@ -108,13 +108,13 @@ The CP model is unreliable for efforts under 2 minutes. A Tokyo ride finished in
 
 The start dialog gets a fourth choice, **Race**. In this version it shows the two calibration races, their state, and the ability they lead to. The short one is ridden first. Before the first one, a short introduction says what the two races are for, that they are all-out efforts, and that a rider who has been advised against hard exercise should not ride them. The long race is best ridden on another day; the app says so and allows it after 20 minutes.
 
-Once the ability is measured, the dialog says that nothing is left to ride, and the two races are folded away under **Ride a calibration race anyway**.
+Once the ability is measured, the calibration races leave the dialog, which lists the race courses of the [par and scores PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) (FR-29).
 
 The rest of the app never requires them.
 
 ### Warm-up
 
-No race starts cold. This holds for the calibration races and for every race added later. Choosing a race opens a 3-minute warm-up, not the course: a flat road on which the rider shifts, with the prompt "Build up gently", and "Get ready" in the last 30 seconds. It is ridden in full screen, shows the time left, and the title bar’s **Skip** button ends it.
+No race starts cold. This holds for the calibration races and for every race added later. Choosing a race opens a 3-minute warm-up, not the course: a flat road on which the rider shifts. A graph like a workout’s suggests the effort: 40 s each at 45, 60, and 75 % of threshold power, a 30 s push at 100 %, and 30 s at 45 % to get ready. The road is not controlled and nothing is judged; without a threshold power the graph shows the shape only. The bar reads "Pre-race warm-up: Build up gently", then "Short push", then "Get ready". It is ridden in full screen, shows the time left, and the title bar’s **Skip** button ends it.
 
 The end of the warm-up, or skipping it, leads to a ready screen and never straight into the race. The race starts when the rider presses **Start**, so there is time to drink and to switch on the fan.
 

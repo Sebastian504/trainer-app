@@ -3537,3 +3537,35 @@ h2 .badge.beta {
   margin-right: 0.5rem;
   font-size: 1.4rem;
 }
+
+/* ---- scored races (FR-29) ---- */
+.ghost-shape.best .gh-body {
+  fill: #fbbf2499;
+}
+.course {
+  border-top: 1px solid var(--line);
+  padding: 0.25rem 0;
+}
+.course-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.course h3 {
+  margin: 0.5rem 0 0;
+}
+.course p {
+  margin: 0.15rem 0;
+}
+.course-group {
+  margin-top: 1.5rem;
+}
+/* seven columns do not fit a phone: the table scrolls, not the dialog */
+.board-scroll {
+  overflow-x: auto;
+}
+.board td,
+.board th {
+  white-space: nowrap;
+}

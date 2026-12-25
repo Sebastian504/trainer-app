@@ -157,7 +157,7 @@ Your **threshold power** is the one number for training and racing: roughly the 
 
 **Press Start, then Race.** Two races measure it, both all-out: a short one of about 2.5 minutes, then a long one of about 16 minutes, best ridden on another day (it opens 20 minutes after the short one). If you have been advised against hard exercise, do not ride them. Very strong riders get a longer course for the short race.
 
-- Every race starts with a 3 minute **warm-up** on a flat road, which is not recorded. **Skip** in the title bar (or Enter twice) ends it early. The race starts only when you press **Start**.
+- Every race starts with a 3 minute **warm-up** on a flat road, which is not recorded. A graph suggests the effort: build up gently, one short push, then ease off. The road stays flat, and you shift as you like. **Skip** in the title bar (or Enter twice) ends it early. The race starts only when you press **Start**.
 - A prompt in large type paces you, and in the first half a target power says how hard to start.
 - A race counts only in one piece: from start to finish at 100 % difficulty, without a skip, a pause, a reload, or a gap of more than 5 seconds in the power readings. One that does not count says why, and you can ride it again at once.
 
@@ -167,7 +167,23 @@ Your **threshold power** is the one number for training and racing: roughly the 
 
 **Already tested?** An effort of the **Threshold test series** ridden in the last 180 days counts: one of about 3 minutes replaces the short race, and with a 12 minute one as well you are measured without racing. Efforts you typed in do not count.
 
-Once your value is measured, **Race** only says so. The two races are still there under **Ride a calibration race anyway**.
+Once your value is measured, **Race** lists the race courses instead.
+
+### Racing against par (beta)
+
+**Par** is the time you should need on a course: the time the app’s speed model gives at the one steady power your threshold power predicts for that long. Your **score** is how far from par you finish, such as **−0:48 · −2.1 %**. Under par is better. So a strong rider and a weak one can compare scores, although their times are far apart.
+
+- **Press Start, then Race.** Seven courses, from a few minutes to more than an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times.
+- Every race starts with the warm-up. The ready screen shows par.
+- **The par ghost** rides the par ride: **8 s under par** in green, **12 s over par** in red. With **Your best** switched on (on the ready screen, or in **☰ → Settings**), your best score on the course rides too, converted to today’s par.
+- A race counts from start to finish at 100 % difficulty without a skip. The clock runs through pauses.
+- **It ranks** when your threshold power is measured. With an entered or provisional one, the score is **unofficial**. Without one there is no par, only your time.
+- **Far under par** (more than 5 % above the power your threshold power predicts) does not rank either: you are stronger than we thought, and the ride raises your threshold power.
+- A race in one piece, without a pause, also counts toward your threshold power at its own length.
+- **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power.
+- **Race form** in **☰ → Power profile** is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
+
+The values behind par are a first guess and may still change.
 
 You do not have to race. Enter a value in **☰ → Power profile**, or ride with none at all.
 

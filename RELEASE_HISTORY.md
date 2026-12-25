@@ -2,6 +2,15 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.22: Par and scores
+
+- **Race against par (beta).** Once your threshold power is measured, **Race** lists seven courses, each with your **par**: the time you should need on it. Your score is how far under or over par you finish, so that it means the same for a strong and a weak rider.
+- **Par rides with you** as a ghost, with the gap in seconds. You can have your best score ride beside it.
+- **A board of your own races** on every race course, and your **race form** in the Power profile after three ranked races.
+- A race ridden in one piece counts toward your threshold power at its own length, so every hard race makes the next par harder.
+- With a threshold power you entered yourself, scores are marked unofficial.
+- The warm-up before a race now shows a graph of the suggested effort, with a short push before you ease off.
+
 ## 0.21: Rider ability
 
 - **Threshold power** is now the one number for training and racing. It takes the place of FTP and critical power: your critical power (else your FTP) is taken over, and it sets workout targets, zones, route time estimates, and ride fields. Critical power is usually a few percent above FTP, so workouts may feel a little harder; lower the value in **☰ → Power profile** if they do.

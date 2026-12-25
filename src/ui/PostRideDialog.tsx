@@ -15,6 +15,7 @@ import type { Ride } from '../types';
 import { highestHeld, isMaxHr } from '../zones';
 import { CalibrationResult } from './RaceActivity';
 import { RaceResult } from './RaceTimes';
+import { ScoreResult } from './Board';
 import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
@@ -26,6 +27,8 @@ export function PostRideDialog(props: {
   onClose: () => void;
   /** Only from the history: asks to delete this ride (FR-27.5) */
   onDelete?: () => void;
+  /** Opens the calibration races, from a race without a threshold power */
+  onCalibrate?: () => void;
 }) {
   const { c, ride } = props;
   const [png, setPng] = useState<{ blob: Blob; url: string } | undefined>();
@@ -91,7 +94,11 @@ export function PostRideDialog(props: {
           </p>
         )}
         <CalibrationResult ride={ride} />
-        <RaceResult c={c} ride={ride} />
+        {ride.scored ? (
+          <ScoreResult c={c} ride={ride} onCalibrate={props.onCalibrate} />
+        ) : (
+          <RaceResult c={c} ride={ride} />
+        )}
         <div class="ride-cols">
           <div class="ride-left">
             {filename && !failed && (

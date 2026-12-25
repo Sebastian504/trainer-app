@@ -160,6 +160,8 @@ As the road turns, the wind is a headwind, a tailwind, or a side wind. The map s
 
 Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
 
+**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 40 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, optionally with your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
+
 ## Recording, export and history
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
@@ -293,6 +295,10 @@ src/
   raceStore.ts      the times of each course, in IndexedDB
   ability.ts        threshold power and W′: measuring, raising, and decline
   abilityRace.ts    the calibration races: courses, counting, and coaching
+  par.ts            par, equivalent power, and the ghosts’ timelines; no browser APIs
+  score.ts          scores, the board of your races, and race form; no browser APIs
+  boardStore.ts     the boards, in IndexedDB
+  courses.ts        the race courses
   powerProfile.ts   the stored ability, the test series, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine

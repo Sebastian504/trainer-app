@@ -18,6 +18,7 @@ import {
 } from '../powerProfile';
 import { ConfirmDialog } from './ConfirmDialog';
 import { backdrop, noFieldsOpen } from './backdrop';
+import { RaceForm } from './Board';
 
 const shortDate = (iso: string) => {
   const d = new Date(iso);
@@ -67,6 +68,7 @@ function Ability(props: { c: Controller; readOnly: boolean; onRaces?: () => void
             `Provisional: no ride for a long time. Ride both races to measure it again.`}
         </p>
       )}
+      <RaceForm c={c} />
       <p class="hint">
         It sets the power of your workouts, your power zones, and route time estimates. A strong
         ride raises it.
@@ -114,7 +116,7 @@ function Ability(props: { c: Controller; readOnly: boolean; onRaces?: () => void
         <div class="row start">
           {props.onRaces && (
             <button class="primary" disabled={readOnly} onClick={props.onRaces}>
-              Measure in two races…
+              {state === 'measured' ? 'Race…' : 'Measure in two races…'}
             </button>
           )}
           {!a?.measured && (

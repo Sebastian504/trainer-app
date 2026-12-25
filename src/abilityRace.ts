@@ -9,6 +9,7 @@ import type { Route } from './route';
 import { estimateFromRoute, type TimeParams } from './routeFacts';
 import { STALE_MS } from './state';
 import type { Ride } from './types';
+import type { Step } from './workout';
 
 export type { RaceKind };
 
@@ -21,13 +22,57 @@ export const COURSES = {
 
 export const WARMUP_S = 180;
 export const GET_READY_S = 30;
+/** The phases of the warm-up, with their suggested power as a share of the threshold power */
+const WARMUP_PHASES = [
+  { name: 'Easy', seconds: 40, share: 0.45 },
+  { name: 'Steady', seconds: 40, share: 0.6 },
+  { name: 'Brisk', seconds: 40, share: 0.75 },
+  { name: 'Short push', seconds: 30, share: 1 },
+  { name: 'Get ready', seconds: GET_READY_S, share: 0.45 },
+] as const;
+
+/**
+ * The warm-up drawn as the steps of a workout. Its powers are suggestions: the road is flat and
+ * nothing is controlled. Without a threshold power only the shape is meant, in percent.
+ */
+export function warmupSteps(threshold: number | undefined): Step[] {
+  let start = 0;
+  return WARMUP_PHASES.map((p, index) => {
+    const step: Step = {
+      index,
+      start,
+      seconds: p.seconds,
+      kind: 'steady',
+      control: 'sim',
+      name: p.name,
+      // to the nearest 5 W: it is a rough aim
+      watts: threshold ? Math.round((threshold * p.share) / 5) * 5 : p.share * 100,
+    };
+    start += p.seconds;
+    return step;
+  });
+}
+
+/** The phase `elapsed` seconds into the warm-up; the last one stays at its end */
+export function warmupPhase(steps: readonly Step[], elapsed: number): Step {
+  return steps.find((s) => elapsed < s.start + s.seconds) ?? steps[steps.length - 1]!;
+}
+
+/** What the bar says during a phase */
+export const warmupPrompt = (phase: Step): string =>
+  phase.name === 'Short push' || phase.name === 'Get ready' ? phase.name : 'Build up gently';
+
 /** The model is unreliable under this: a shorter Tokyo ride does not count */
 export const MIN_SHORT_S = 120;
 export const LONG_WAIT_MS = 20 * 60_000;
 /** A gap in the power readings longer than this ends the effort */
 export const MAX_GAP_S = 5;
 
-export const RACE_NAME: Record<RaceKind, string> = { short: 'Short race', long: 'Long race' };
+export const RACE_NAME: Record<RaceKind | 'scored', string> = {
+  short: 'Short race',
+  long: 'Long race',
+  scored: 'Race',
+};
 
 /** The time the model gives a rider of this ability on a course, pacing it evenly, seconds */
 export function predictSeconds(
@@ -101,6 +146,20 @@ export function whyNotCalibrated(ride: Ride): string | undefined {
   if (out) return out;
   const race = rr.race!;
   if (race.seconds === undefined) return 'The end of the course was not reached.';
+  const broken = brokenEffort(ride);
+  if (broken) return broken;
+  if (ride.calibration.kind === 'short' && race.seconds < MIN_SHORT_S) {
+    return ride.calibration.course === COURSES.tokyo
+      ? 'Finished in under 2:00, which is too short to measure from. Ride the short race on Zurich instead.'
+      : 'Finished in under 2:00, which is too short to measure from.';
+  }
+  return undefined;
+}
+
+/** Why a finished race was not ridden in one piece (FR-28.7, FR-29.4); undefined when it was */
+export function brokenEffort(ride: Ride): string | undefined {
+  const race = ride.route?.race;
+  if (race?.seconds === undefined) return 'The end of the course was not reached.';
   const end = race.startedAt + race.seconds * 1000;
   if (ride.events.some((e) => e.type === 'stop' && e.t < end - 500)) {
     return 'The ride was paused or reloaded. The effort has to be in one piece.';
@@ -115,11 +174,6 @@ export function whyNotCalibrated(ride: Ride): string | undefined {
       return `The power readings stopped for more than ${MAX_GAP_S} s.`;
     }
     last = s.t;
-  }
-  if (ride.calibration.kind === 'short' && race.seconds < MIN_SHORT_S) {
-    return ride.calibration.course === COURSES.tokyo
-      ? 'Finished in under 2:00, which is too short to measure from. Ride the short race on Zurich instead.'
-      : 'Finished in under 2:00, which is too short to measure from.';
   }
   return undefined;
 }

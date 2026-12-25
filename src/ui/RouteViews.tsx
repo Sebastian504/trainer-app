@@ -15,12 +15,15 @@ export function RouteProfile({
   at,
   gaps,
   ghost,
+  best,
   class: cls,
 }: {
   route: Route;
   at?: number;
   /** Where the ghost is, m; its marker lies over the parent box, which the profile must fill */
   ghost?: number;
+  /** Where your best score is, beside the par ghost (FR-29.6) */
+  best?: number;
   /** Stretches skipped in this ride, greyed out */
   gaps?: readonly RouteGap[] | undefined;
   class?: string;
@@ -82,18 +85,24 @@ export function RouteProfile({
     </svg>
   );
   if (ghost === undefined) return svg;
-  const m = Math.min(Math.max(ghost, 0), route.length);
-  return (
-    <>
-      {svg}
+  const mark = (at: number, isBest?: boolean) => {
+    const m = Math.min(Math.max(at, 0), route.length);
+    return (
       <svg
         class="ghost-mark"
         viewBox="-12 -12 24 24"
         style={{ left: `${(m / route.length) * 100}%`, top: `${top(m)}%` }}
         aria-hidden="true"
       >
-        <GhostShape />
+        <GhostShape best={isBest} />
       </svg>
+    );
+  };
+  return (
+    <>
+      {svg}
+      {best !== undefined && mark(best, true)}
+      {mark(ghost)}
       {/* the rider's line lies above the ghost */}
       {px !== undefined && <div class="rider-line" style={{ left: `${(px / W) * 100}%` }} />}
     </>
@@ -132,11 +141,13 @@ function LineMap({
   route,
   at,
   ghost,
+  best,
   class: cls,
 }: {
   route: Route;
   at?: number;
   ghost?: number;
+  best?: number;
   class?: string;
 }) {
   const geo = useMemo(() => mapGeometry(route), [route]);
@@ -187,6 +198,16 @@ function LineMap({
           vector-effect="non-scaling-stroke"
         />
       )}
+      {best !== undefined &&
+        (() => {
+          const there = coordsAt(route, best);
+          const p = geo.project(there.lat, there.lon);
+          return (
+            <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(0.4)`}>
+              <GhostShape best />
+            </g>
+          );
+        })()}
       {haunt && (
         <g transform={`translate(${haunt.x.toFixed(1)} ${haunt.y.toFixed(1)}) scale(0.4)`}>
           <GhostShape />
@@ -204,6 +225,7 @@ export function RouteMap(props: {
   route: Route;
   at?: number;
   ghost?: number;
+  best?: number;
   class?: string;
   tiles: boolean;
   /** Centred on the rider instead of showing the whole route; needs tiles */

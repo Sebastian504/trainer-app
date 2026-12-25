@@ -64,6 +64,7 @@ export function TiledMap({
   route,
   at,
   ghost,
+  best,
   follow = false,
   class: cls,
   aspect,
@@ -72,6 +73,7 @@ export function TiledMap({
   at?: number;
   /** Where the ghost is, m; it glides like the rider */
   ghost?: number;
+  best?: number;
   follow?: boolean;
   class?: string;
   aspect: number;
@@ -82,6 +84,7 @@ export function TiledMap({
   const d = at === undefined ? undefined : glided;
   const here = coordsAt(route, d ?? 0);
   const haunting = useGlide(Math.min(Math.max(ghost ?? 0, 0), route.length), follow);
+  const chasing = useGlide(Math.min(Math.max(best ?? 0, 0), route.length), follow);
   const pad = Math.max(8, Math.min(w, h) * 0.05);
   // the attribution stays clear of the route; on a narrow map it takes two lines
   const inset = { top: pad, left: pad, right: pad, bottom: pad + (w < 360 ? 24 : 12) };
@@ -117,6 +120,7 @@ export function TiledMap({
   const dy = h / 2 + (origin.y - view.cy) * view.scale;
   const [dotX, dotY] = dot?.split(',') ?? [];
   const there = ghost === undefined ? undefined : coordsAt(route, haunting);
+  const other = best === undefined ? undefined : coordsAt(route, chasing);
 
   return (
     <div ref={ref} class={`route-map tiled ${cls ?? ''}`} style={{ '--aspect': String(aspect) }}>
@@ -137,6 +141,11 @@ export function TiledMap({
                 <polyline class="ml-ridden" points={done} />
                 <polyline class="ml-ridden" points={tip} />
               </>
+            )}
+            {other && (
+              <g transform={`translate(${px(other.lat, other.lon)})`}>
+                <GhostShape best />
+              </g>
             )}
             {there && (
               <g transform={`translate(${px(there.lat, there.lon)})`}>

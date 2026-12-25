@@ -233,7 +233,11 @@ export function ghostPosition(e: RaceEntry, t: number, length: number): number {
 }
 
 /** The race time at which the ghost first reached a position */
-export function ghostTimeAt(e: RaceEntry, position: number, length: number): number {
+export function ghostTimeAt(
+  e: Pick<RaceEntry, 'seconds' | 'trace'>,
+  position: number,
+  length: number,
+): number {
   if (position <= 0 || e.trace.length === 0) return 0;
   if (position >= length) return e.seconds;
   let lo = 0;
@@ -257,6 +261,18 @@ export function ghostGap(e: RaceEntry, time: number, position: number, length: n
 }
 
 const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** "8 s under par" or "12 s over par" (FR-29.6) */
+export function parGapLabel(gap: number): { text: string; note: string; side: -1 | 0 | 1 } {
+  const s = Math.round(Math.abs(gap));
+  if (s === 0) return { text: '0 s', note: 'on par', side: 0 };
+  const side = gap < 0 ? -1 : 1;
+  return {
+    text: s < 100 ? `${s} s` : clockOf(s),
+    note: `${side < 0 ? 'under' : 'over'} par`,
+    side,
+  };
+}
 
 /** "−8 s" (ahead) or "+12 s" (behind), and how it is read out */
 export function gapLabel(gap: number): { text: string; spoken: string; side: -1 | 0 | 1 } {

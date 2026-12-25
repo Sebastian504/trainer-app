@@ -1,5 +1,25 @@
 import { stateOf, valuesAt } from './ability';
-import { raceEffort, WARMUP_S, whyNotCalibrated, type RaceKind } from './abilityRace';
+import {
+  brokenEffort,
+  MIN_SHORT_S,
+  raceEffort,
+  WARMUP_S,
+  whyNotCalibrated,
+  type RaceKind,
+} from './abilityRace';
+import { MemoryBoardStore, type BoardStore } from './boardStore';
+import {
+  convert,
+  equivalentPower,
+  PAR_VERSION,
+  parOf,
+  positionAt as parPositionAt,
+  timeAt,
+  type Par,
+  type Timeline,
+} from './par';
+import { bodyOf, SPEED_MODEL_VERSION } from './physics';
+import { bestOf, placeOf, scoreOf, shareOf, unofficialOf, type BoardEntry } from './score';
 import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { DeviceKind, RememberedDevices } from './rememberedDevices';
 import {
@@ -30,11 +50,13 @@ import {
   entryOf,
   ghostGap,
   ghostPosition,
+  ghostTimeAt,
   newRace,
   sinceStart,
   rankEntries,
   rankOf,
   ruledOut,
+  whyNotCounted,
   type RaceEntry,
 } from './race';
 import { MemoryRaceStore, type RaceStore } from './raceStore';
@@ -47,6 +69,7 @@ import type {
   Ride,
   RideAbility,
   RideCalibration,
+  RideScored,
   RideRoute,
   RideWorkout,
   Sample,
@@ -118,6 +141,7 @@ export interface ControllerOptions {
   routes?: Pick<RouteLibrary, 'markRidden'>;
   /** The times of the courses (FR-25.4) */
   races?: RaceStore;
+  boards?: BoardStore;
   /** Mock mode: Skip records the data the skipped step or stretch would have produced */
   fillSkips?: boolean;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
@@ -143,7 +167,8 @@ export interface ActiveWorkout {
 
 /** A calibration race chosen: warming up, then waiting for Start (FR-28.13) */
 export interface PendingRace {
-  kind: RaceKind;
+  /** A calibration race (FR-28), or a race against par (FR-29) */
+  kind: RaceKind | 'scored';
   /** Library id of the course */
   course: string;
   targetW?: number;
@@ -184,6 +209,17 @@ export const SOFT_RAMP_W_PER_S = 10;
 /** Harder and Easier change the target of an ERG step by this much, for that step only */
 export const NUDGE_W = 5;
 export const MIN_TARGET_W = 20;
+
+/** A calibration race or a scored one: ridden at 100 %, without changing the preference */
+const isRace = (ride: Ride | undefined): boolean => !!(ride?.calibration || ride?.scored);
+
+/** A board entry converted to today's par (FR-29.6) */
+function bestLine(e: BoardEntry, par: Timeline): Timeline {
+  // their ride as times at the same positions, read from the trace
+  const at = { step: e.step, length: e.length };
+  const times = e.parTimes.map((_, i) => ghostTimeAt(e, Math.min(e.length, i * e.step), e.length));
+  return convert({ ...at, times }, { ...at, times: e.parTimes }, par);
+}
 
 export class Controller {
   readonly state: RideState;
@@ -265,6 +301,13 @@ export class Controller {
    */
   private raceSeconds = 0;
   private raceSaving: Promise<void> = Promise.resolve();
+  readonly boards: BoardStore;
+  /** Raised when a board changes, so the views read it again */
+  boardRev = 0;
+  /** The par ride of the scored race that is on (FR-29.1) */
+  private par?: Par;
+  /** Your best score on the course, converted to today's par (FR-29.6) */
+  private best?: Timeline;
   ftpResult?: FtpResult;
   /** A threshold power the last ride suggests, waiting for the rider's answer (FR-13.11) */
   thresholdOffer?: number;
@@ -330,6 +373,7 @@ export class Controller {
     this.trainers =
       opts.trainers ?? new TrainerProfiles(memoryStorage(), opts.settings.trainerMass);
     this.races = opts.races ?? new MemoryRaceStore();
+    this.boards = opts.boards ?? new MemoryBoardStore();
     this.recorder = new Recorder(this.state, opts.store, () => this.settings);
     this.recorder.getTarget = () => this.currentTarget;
     this.recorder.getZones = () => this.currentZones;
@@ -677,7 +721,7 @@ export class Controller {
     if (v === this.difficulty) return;
     this.difficulty = v;
     // a calibration race starts at 100 % and leaves the rider's preference alone
-    if (!this.routeRunning || !this.recorder.ride?.calibration) saveDifficulty(v);
+    if (!this.routeRunning || !isRace(this.recorder.ride)) saveDifficulty(v);
     const ride = this.recorder.ride;
     if (ride?.route && this.routeRunning) {
       ride.route.difficulty = v;
@@ -814,6 +858,136 @@ export class Controller {
     if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
     // after this tick, so that the sample of the finish is in
     if (ride.calibration) queueMicrotask(() => this.judgeRace(ride));
+    if (ride.scored) queueMicrotask(() => this.judgeScore(ride));
+  }
+
+  // ---- scored races (FR-29) ----
+
+  /** The par ride for the ability the ride started with, and its setup */
+  private parFor(ride: Ride, route: Route): Par | undefined {
+    const a = ride.ability;
+    if (!a) return undefined;
+    const body = bodyOf(ride.route?.race?.setup ?? this.settings);
+    return parOf(route, { cp: a.cp, wprime: a.wprimeKj }, body);
+  }
+
+  /** Par on a course as a Start now would set it, and the ability it is for */
+  parNow(route: Route): { par: Par; state: RideAbility['state'] } | undefined {
+    const a = this.rideAbility(Date.now());
+    if (!a) return undefined;
+    const par = parOf(route, { cp: a.cp, wprime: a.wprimeKj }, bodyOf(this.settings));
+    return { par, state: a.state };
+  }
+
+  /** The score of a finished race, its place on the board, and the effort it was (FR-29.3) */
+  private judgeScore(ride: Ride): void {
+    const scored = ride.scored;
+    const rr = ride.route;
+    const route = this.route;
+    if (!scored || scored.result || !rr?.race) return;
+    const why = whyNotCounted(rr);
+    if (why || !route) {
+      scored.result = { why: why ?? 'The route of the ride is not known.' };
+      return this.scoreSettled(ride);
+    }
+    const { setup, trace, course } = rr.race;
+    const seconds = rr.race.seconds!;
+    const effort = raceEffort(ride);
+    const result: NonNullable<RideScored['result']> = { seconds };
+    scored.result = result;
+    if (effort && !brokenEffort(ride) && seconds >= MIN_SHORT_S) result.effort = effort;
+    const par = this.parFor(ride, route);
+    const a = ride.ability;
+    if (!par || !a || !setup) return this.scoreSettled(ride);
+    result.par = par.seconds;
+    const equivalent = equivalentPower(route, seconds, bodyOf(setup));
+    const share = shareOf(equivalent, { cp: a.cp, wprime: a.wprimeKj }, seconds);
+    const unofficial = unofficialOf(a.state, share);
+    if (unofficial) result.unofficial = unofficial;
+    // stronger than thought: the power the model gives for this time raises, not only the average
+    if (unofficial === 'far' && result.effort) {
+      result.effort = {
+        ...result.effort,
+        watts: Math.max(result.effort.watts, Math.round(equivalent)),
+      };
+    }
+    const entry: BoardEntry = {
+      id: ride.id,
+      course,
+      route: scored.course,
+      name: route.name,
+      date: ride.startedAt,
+      seconds,
+      par: par.seconds,
+      score: scoreOf(seconds, par.seconds),
+      equivalent: Math.round(equivalent),
+      share,
+      ...(effort ? { power: effort.watts } : {}),
+      model: SPEED_MODEL_VERSION,
+      parVersion: PAR_VERSION,
+      cp: a.cp,
+      wprimeKj: a.wprimeKj,
+      ...(unofficial ? { unofficial } : {}),
+      ...setup,
+      trace: [...trace],
+      step: par.step,
+      length: par.length,
+      parTimes: par.times,
+    };
+    const earlier = this.raceSaving;
+    this.raceSaving = (async () => {
+      await earlier;
+      try {
+        const same = (await this.boards.all()).filter((e) => e.course === course);
+        result.place = placeOf(same, entry);
+        await this.boards.add(entry);
+      } catch (e) {
+        this.setError('other', `The race could not be saved on your board: ${message(e)}`);
+      }
+      this.boardRev++;
+      this.scoreSettled(ride);
+    })();
+  }
+
+  private scoreSettled(ride: Ride): void {
+    this.record(`race: ${JSON.stringify(ride.scored?.result)}`);
+    if (this.recorder.ride === ride && this.recorder.status !== 'stopped') this.recorder.save();
+    this.emit();
+  }
+
+  /** Par and, from the board, your best score on the course: read at Start and after a reload */
+  private async loadGhosts(ride: Ride): Promise<void> {
+    const scored = ride.scored;
+    const race = ride.route?.race;
+    const route = this.route;
+    if (!scored || !race || !route) return this.loadGhost(ride);
+    const par = this.parFor(ride, route);
+    this.par = par;
+    this.emit();
+    if (!par) return;
+    try {
+      const same = (await this.boards.all()).filter((e) => e.course === race.course);
+      if (this.recorder.ride !== ride) return;
+      const entry = scored.bestGhost
+        ? same.find((e) => e.id === scored.bestGhost)
+        : bestOf(same.filter((e) => e.date < ride.startedAt));
+      if (!entry) return;
+      scored.bestGhost = entry.id;
+      this.best = bestLine(entry, par);
+      this.emit();
+    } catch (e) {
+      this.log(`your best ghost could not be loaded: ${message(e)}`);
+    }
+  }
+
+  async deleteRace(id: string): Promise<void> {
+    try {
+      await this.boards.delete(id);
+    } catch (e) {
+      this.setError('other', `The race could not be deleted: ${message(e)}`);
+    }
+    this.boardRev++;
+    this.emit();
   }
 
   // ---- calibration races (FR-28) ----
@@ -936,19 +1110,39 @@ export class Controller {
   /** Why the ghost of this ride left, when it did */
   get ghostLeft(): string | undefined {
     const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
-    return this.settings.ghost && this.ghost && rr ? ruledOut(rr) : undefined;
+    return this.settings.ghost && (this.ghost || this.par) && rr ? ruledOut(rr) : undefined;
   }
 
-  /** The ghost of the ride that is on: where it is, and the gap to it */
-  get ghostNow(): { position: number; gap: number } | undefined {
+  /**
+   * The ghost of the ride that is on: where it is, and the gap to it. In a scored race it is the par
+   * ghost, and your best score may ride beside it.
+   */
+  get ghostNow():
+    | { position: number; gap: number; par?: true; best?: { position: number; gap: number } }
+    | undefined {
     const r = this.route;
     const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
-    const ghost = this.ghost;
-    if (!r || !rr?.race || !ghost || !this.settings.ghost || ruledOut(rr)) return undefined;
+    if (!r || !rr?.race || !this.settings.ghost || ruledOut(rr)) return undefined;
     const t = this.raceSeconds;
+    const time = rr.race.seconds ?? t;
+    const here = Math.min(this.routePosition, r.length);
+    if (this.recorder.ride?.scored) {
+      if (!this.par) return undefined;
+      const against = (line: Timeline) => ({
+        position: parPositionAt(line, t),
+        gap: time - timeAt(line, here),
+      });
+      return {
+        ...against(this.par),
+        par: true,
+        ...(this.settings.bestGhost && this.best ? { best: against(this.best) } : {}),
+      };
+    }
+    const ghost = this.ghost;
+    if (!ghost) return undefined;
     return {
       position: ghostPosition(ghost, t, r.length),
-      gap: ghostGap(ghost, rr.race.seconds ?? t, Math.min(this.routePosition, r.length), r.length),
+      gap: ghostGap(ghost, time, here, r.length),
     };
   }
 
@@ -1364,21 +1558,25 @@ export class Controller {
         ...(this.difficulty < 100 ? { eased: true } : {}),
         race: newRace(courseOf(this.route), now),
       };
-      const extra: Pick<Ride, 'ability' | 'calibration'> = {
+      const extra: Pick<Ride, 'ability' | 'calibration' | 'scored'> = {
         ability: this.rideAbility(now),
-        ...(race && {
-          calibration: {
-            kind: race.kind,
-            course: race.course,
-            ...(race.targetW !== undefined ? { targetW: race.targetW } : {}),
-          },
-        }),
+        ...(race?.kind === 'scored' && { scored: { course: race.course } }),
+        ...(race &&
+          race.kind !== 'scored' && {
+            calibration: {
+              kind: race.kind,
+              course: race.course,
+              ...(race.targetW !== undefined ? { targetW: race.targetW } : {}),
+            },
+          }),
       };
       this.ghost = undefined;
+      this.par = undefined;
+      this.best = undefined;
       this.raceSeconds = 0;
       if (rideRoute) this.state.startModel(() => this.headwind);
       r.start(now, rideWorkout, rideRoute, extra);
-      if (r.ride) void this.loadGhost(r.ride);
+      if (r.ride) void this.loadGhosts(r.ride);
       keepScreenOn(true);
       this.requestSend();
     }
@@ -1391,6 +1589,10 @@ export class Controller {
     // a race that did not get to the end says so; the result is saved with the ride
     const on = this.recorder.status === 'running' || this.recorder.status === 'paused';
     if (on && this.recorder.ride?.calibration) this.judgeRace(this.recorder.ride);
+    if (on && this.recorder.ride?.scored) {
+      this.judgeScore(this.recorder.ride);
+      await this.raceSaving;
+    }
     const ride = await this.recorder.stop();
     this.state.endModel();
     keepScreenOn(false);
@@ -1401,7 +1603,7 @@ export class Controller {
     this.route = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
-    if (ride?.calibration) this.difficulty = loadDifficulty();
+    if (isRace(ride)) this.difficulty = loadDifficulty();
     if (ride) {
       this.raiseAbility(ride);
       this.postRide = ride;
@@ -1418,7 +1620,13 @@ export class Controller {
   private raiseAbility(ride: Ride): void {
     const power = ride.samples.map((s) => s.power);
     const was = this.profile.threshold;
-    this.profile.recordRide(power, ride.startedAt);
+    // a race in one piece is an effort of its own length (FR-29.4)
+    const effort = ride.scored?.result?.effort;
+    this.profile.recordRide(
+      power,
+      ride.startedAt,
+      effort ? [{ ...effort, raises: effort.seconds < 300 ? 'wprime' : 'cp' }] : [],
+    );
     const now = this.profile.threshold;
     if (was !== undefined && now !== undefined && now > was) {
       this.rise = { rideId: ride.id, was, now };
@@ -1473,12 +1681,14 @@ export class Controller {
         this.route = parsed.value.route;
         this.routeId = undefined;
         this.difficulty = clampDifficulty(rr.difficulty);
-        if (!this.recovered.calibration) saveDifficulty(this.difficulty);
+        if (!isRace(this.recovered)) saveDifficulty(this.difficulty);
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
         this.state.startModel(() => this.headwind);
         this.ghost = undefined;
+        this.par = undefined;
+        this.best = undefined;
         const race = rr.race;
         this.raceSeconds = race ? sinceStart(race, Date.now()) : 0;
       } else {
@@ -1486,7 +1696,7 @@ export class Controller {
       }
     }
     this.recorder.resumeRecovered(this.recovered);
-    void this.loadGhost(this.recovered);
+    void this.loadGhosts(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());
     this.recovered = undefined;
     keepScreenOn(true);

@@ -9,7 +9,7 @@ import {
   headwindLabel,
   type Route,
 } from '../route';
-import { Gap } from './Ghost';
+import { Gap, ParGap } from './Ghost';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
@@ -153,6 +153,7 @@ export function RouteCard({
           at={at}
           gaps={started ? c.recorder.ride?.route?.gaps : undefined}
           ghost={ghost?.position}
+          best={ghost?.best?.position}
         />
         <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
@@ -162,7 +163,8 @@ export function RouteCard({
             </div>
           </div>
           {climb && <DifficultyControl c={c} />}
-          {ghost && <Gap gap={ghost.gap} />}
+          {ghost && (ghost.par ? <ParGap gap={ghost.gap} /> : <Gap gap={ghost.gap} />)}
+          {ghost?.best && <Gap gap={ghost.best.gap} label="Your best" />}
           {left && (
             <div class="ghost-left" role="status">
               Ghost left: {left.charAt(0).toLowerCase() + left.slice(1)}
@@ -172,7 +174,14 @@ export function RouteCard({
       </div>
       {climb ? (
         <div class="mapbox" ref={boxRef}>
-          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} follow={follow} />
+          <RouteMap
+            route={r}
+            at={at}
+            ghost={ghost?.position}
+            best={ghost?.best?.position}
+            tiles={tiles}
+            follow={follow}
+          />
           {wind && <WindMark wind={wind} />}
           {tiles && (
             <button type="button" class="map-view" onClick={toggleMapView}>
@@ -197,7 +206,13 @@ export function RouteCard({
         </div>
       ) : (
         <div class="rrow">
-          <RouteMap route={r} at={at} ghost={ghost?.position} tiles={tiles} />
+          <RouteMap
+            route={r}
+            at={at}
+            ghost={ghost?.position}
+            best={ghost?.best?.position}
+            tiles={tiles}
+          />
           {wind && <WindMark wind={wind} />}
           <div class="rside">
             <DifficultyControl c={c} />

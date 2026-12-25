@@ -47,6 +47,8 @@ export interface Effort {
   seconds: number;
   /** Average power, W, zeros included */
   watts: number;
+  /** Which number it raises, when its length is not to decide that (a race, FR-29.4) */
+  raises?: 'cp' | 'wprime';
 }
 
 /** The power that can be held for `seconds`, W */
@@ -133,7 +135,7 @@ export function raiseBy(
 ): { cp: number; wprime: number } {
   if (e.watts <= powerAt(v, e.seconds)) return v;
   let { cp, wprime } = v;
-  if (e.seconds < RAISE_DURATIONS[1]) {
+  if (e.raises ? e.raises === 'wprime' : e.seconds < RAISE_DURATIONS[1]) {
     wprime = ((e.watts - cp) * e.seconds) / 1000;
     if (wprime > WPRIME_LIMITS.max) {
       wprime = WPRIME_LIMITS.max;
@@ -171,9 +173,14 @@ export function withEfforts(a: Ability, efforts: readonly Effort[], at: number):
 }
 
 /** After every recorded ride of any kind (FR-28.3, FR-28.4) */
-export function withRide(a: Ability, power: readonly (number | undefined)[], at: number): Ability {
+export function withRide(
+  a: Ability,
+  power: readonly (number | undefined)[],
+  at: number,
+  extra: readonly Effort[] = [],
+): Ability {
   return {
-    ...withEfforts(a, rideEfforts(power), at),
+    ...withEfforts(a, [...rideEfforts(power), ...extra], at),
     ...(stateOf(a, at) === 'provisional' ? { provisional: true } : {}),
     lastRideAt: new Date(at).toISOString(),
   };

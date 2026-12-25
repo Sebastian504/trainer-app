@@ -17,7 +17,15 @@ import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
-import { CalibrationResult, Coaching, RacePanel, Warmup } from './RaceActivity';
+import {
+  CalibrationResult,
+  Coaching,
+  RacePanel,
+  ScoredReady,
+  Warmup,
+  WarmupCard,
+} from './RaceActivity';
+import { ScoreResult } from './Board';
 import { RACE_NAME } from '../abilityRace';
 import { NoTrainer, StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
@@ -496,7 +504,7 @@ export function App({
           {c.race
             ? RACE_NAME[c.race.kind]
             : c.route
-              ? `Route: ${c.route.name}`
+              ? `${active && (rec.ride?.scored || rec.ride?.calibration) ? 'Race' : 'Route'}: ${c.route.name}`
               : c.workout
                 ? `Workout: ${c.workout.resolved.name}`
                 : 'Free ride'}
@@ -568,7 +576,11 @@ export function App({
             <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
           </span>
           {c.recorder.ride && <CalibrationResult ride={c.recorder.ride} />}
-          {c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />}
+          {c.recorder.ride?.scored ? (
+            <ScoreResult c={c} ride={c.recorder.ride} onCalibrate={() => setStartStep('race')} />
+          ) : (
+            c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />
+          )}
         </div>
       )}
 
@@ -593,6 +605,8 @@ export function App({
           <Relief gradientPct={c.state.gradient * 100} />
           {course ? (
             <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
+          ) : c.warmingUp ? (
+            <WarmupCard c={c} />
           ) : (
             <>
               <WorkoutCard c={c} />
@@ -600,7 +614,7 @@ export function App({
             </>
           )}
           {/* on a route they stand beside the map, inside the route card */}
-          {!course && <Milestones c={c} />}
+          {!course && !c.warmingUp && <Milestones c={c} />}
         </div>
         <RideTiles c={c} climb={!!course && climbFocus} onFit={setFit} />
       </section>
@@ -617,18 +631,19 @@ export function App({
                     ? c.workout.resolved.name
                     : 'Free ride'}
             </strong>
-            {c.race && (
+            {c.race && c.race.kind !== 'scored' && (
               <span>
                 Have a drink and switch on the fan. It is an all-out effort: start pedalling as soon
                 as you press Start, and do not pause.
               </span>
             )}
+            {c.race?.kind === 'scored' && <ScoredReady c={c} />}
             <span class="hint">
               {c.route
                 ? 'You are not riding yet. The clock starts when you press Start.'
                 : 'You are not riding yet.'}
             </span>
-            {c.route && <BestTime c={c} route={c.route} />}
+            {c.route && c.race?.kind !== 'scored' && <BestTime c={c} route={c.route} />}
             {c.status.trainer === 'disconnected' && (
               <NoTrainer onConnect={() => void c.connect('trainer')} />
             )}
@@ -753,7 +768,15 @@ export function App({
       )}
 
       {c.postRide && !c.ftpResult && c.thresholdOffer === undefined && (
-        <PostRideDialog c={c} ride={c.postRide} onClose={() => c.closePostRide()} />
+        <PostRideDialog
+          c={c}
+          ride={c.postRide}
+          onClose={() => c.closePostRide()}
+          onCalibrate={() => {
+            c.closePostRide();
+            setStartStep('race');
+          }}
+        />
       )}
 
       {showProfile && (
@@ -808,6 +831,7 @@ export function App({
           onWorkout={() => setStartStep('workout')}
           onRoute={() => setStartStep('route')}
           onRace={() => setStartStep('race')}
+          measured={c.profile.state === 'measured'}
           onCancel={() => setStartStep(undefined)}
         />
       )}

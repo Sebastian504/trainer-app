@@ -12,6 +12,7 @@ Extends the [route library PRD](FR-15%20Route%20library%20PRD.md). It needs the 
 - The preview is the expanded route row. The card on the overview map shows the best time only.
 - The route-complete message has the table in a box of its own that scrolls, so that it does not push the ride off the screen.
 - A gap of 100 seconds or more reads as minutes and seconds ("+2:10").
+- A ride started from **Race** shows the score, the board, and the par ghost of the [par and scores PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) instead of this table and ghost.
 
 ## Overview
 

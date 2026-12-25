@@ -3,6 +3,7 @@ import { climbOf, fileBase, totals } from './fit';
 
 export { fileBase };
 import { whyNotCounted } from './race';
+import { scoreOf } from './score';
 import { CadenceStat, Stat } from './state';
 import type { Ride, RideFtpResult, RideRoute, Sample, Settings } from './types';
 import { expandWorkout, lapsFor } from './workout';
@@ -66,6 +67,27 @@ function raceSummary(rr: RideRoute) {
   const why = whyNotCounted(rr);
   if (why) return { race: { counted: false, reason: why } };
   return { race: { counted: true, timeSeconds: rr.race.seconds, rank: rr.race.rank } };
+}
+
+/** Par, score, and rank of a race, or why there is none (FR-29.8) */
+function scoreSummary(ride: Ride) {
+  if (ride.calibration) {
+    return { score: { none: 'A calibration race has no score.' } };
+  }
+  const res = ride.scored?.result;
+  if (!res) return {};
+  if (res.why) return { score: { none: res.why } };
+  if (res.par === undefined) return { score: { none: 'No threshold power, so no par.' } };
+  return {
+    score: {
+      parSeconds: Math.round(res.par * 10) / 10,
+      percent: Math.round(scoreOf(res.seconds!, res.par) * 1000) / 10,
+      ranked: !res.unofficial,
+      ...(res.unofficial ? { unofficial: res.unofficial } : {}),
+      // the place on the board, or the one an unofficial score would have had
+      ...(res.place !== undefined ? { place: res.place } : {}),
+    },
+  };
 }
 
 /** The time in each zone and what it was computed with (FR-22.10) */
@@ -158,6 +180,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
       ascentRiddenM: Math.round(gain),
       endAltitudeM: r1(ride.samples.at(-1)?.altitude),
       ...raceSummary(ride.route),
+      ...scoreSummary(ride),
     };
   }
 
