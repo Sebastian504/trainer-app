@@ -77,7 +77,7 @@ When the route's difficulty was below 100 %, the card says so in one short line 
 
 ### Drawing
 
-The card is built as SVG, then drawn to a canvas and saved as PNG, using only browser APIs. It reuses the app's gradient colours and the workout graph's colours, so the card and the app match. The text uses the system font, so it looks right on any device without a font file.
+The card is built as SVG, then drawn to a canvas and saved as PNG, using only browser APIs. It reuses the app's gradient colours and the workout graph's colours, so the card and the app match. The text is set in the app’s font, Barlow Semi Condensed, which is put into the SVG when the PNG is drawn, since an image cannot see the fonts of the page. On a route card, distance and ascent are not in the row of figures: they stand on two milestones like the app’s, with orange heads, at the top right of the profile, which stays below them.
 
 ### Where it appears
 

@@ -31,7 +31,21 @@ const ACCENT = '#4ade80';
 const SIM = '#60a5fa';
 const ERR = '#f87171';
 const ERG = '#b58cff';
-const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+/** The app's font, put into the image when it is drawn (cardFont.ts) */
+const FONT = "'Barlow Semi Condensed', system-ui, sans-serif";
+/** The heads of the milestones */
+const ORANGE = '#fb923c';
+/** A route card keeps these out of its row of figures: they stand on milestones over the profile */
+const STONE_LABELS: Record<string, { head: string; unit: string }> = {
+  'Distance km': { head: 'Distance', unit: 'km' },
+  'Ascent m': { head: 'Ascent', unit: 'm' },
+};
+const STONE_W = 134;
+const STONE_HEAD_H = 62;
+const STONE_H = 164;
+const STONE_GAP = 16;
+/** The stones rise from the graph into the space beside the date */
+const STONE_TOP = MARGIN_Y + 68;
 
 export type CardKind = 'route' | 'workout';
 
@@ -109,7 +123,7 @@ export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}
       fig(np, 'Norm. power W', w, 'NP', 'W'),
       fig(
         hasSpeed && t.timerSec > 0 ? (t.distance / t.timerSec) * 3.6 : undefined,
-        'Avg speed km/h',
+        'Speed km/h',
         n1,
         'Avg speed',
         'km/h',
@@ -147,15 +161,15 @@ export function testResultLine(ride: Ride): string | undefined {
   return lines.at(-1);
 }
 
-/** Rows of figures, as even as possible, at most MAX_PER_ROW in a row */
-function rowsOf(n: number): number[] {
-  const rows = Math.ceil(n / MAX_PER_ROW);
+/** Rows of figures, as even as possible, at most `most` in a row */
+function rowsOf(n: number, most: number): number[] {
+  const rows = Math.ceil(n / most);
   return Array.from({ length: rows }, (_, i) => Math.floor(n / rows) + (i < n % rows ? 1 : 0));
 }
 
-/** Text size 0.6 em wide per character is a safe upper bound for the system font */
+/** 0.52 em a character is a safe upper bound for the narrow font of the card */
 const fit = (text: string, px: number, width: number) => {
-  const max = Math.floor(width / (px * 0.6));
+  const max = Math.floor(width / (px * 0.52));
   return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 };
 
@@ -180,11 +194,11 @@ const text = (
   fill: string,
   body: string,
   anchor: 'start' | 'middle' | 'end' = 'start',
-  weight = 400,
+  weight = 500,
 ) =>
   `<text x="${n1(x)}" y="${n1(y)}" font-size="${px}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(body)}</text>`;
 
-function frame(ride: Ride, name: string, figs: Figure[]): Layout {
+function frame(ride: Ride, name: string, figs: Figure[], most = MAX_PER_ROW): Layout {
   const parts: string[] = [];
   const innerW = CARD_W - 2 * MARGIN_X;
   parts.push(text(MARGIN_X, MARGIN_Y + 52, 60, FG, fit(name, 60, innerW), 'start', 700));
@@ -197,7 +211,7 @@ function frame(ride: Ride, name: string, figs: Figure[]): Layout {
   parts.push(text(MARGIN_X, dateY, NOTE_PX, DIM, date));
 
   // Figures sit at the bottom of the safe area, rows centred, figures sharing a row evenly
-  const rows = rowsOf(figs.length);
+  const rows = rowsOf(figs.length, most);
   const lastLabelY = CARD_H - MARGIN_Y;
   const firstRowTop = lastLabelY - ((rows.length - 1) * ROW_PITCH + ROW_H);
   let k = 0;
@@ -206,7 +220,9 @@ function frame(ride: Ride, name: string, figs: Figure[]): Layout {
     for (let i = 0; i < count; i++) {
       const f = figs[k++] as Figure;
       const cx = MARGIN_X + ((i + 0.5) * innerW) / count;
-      parts.push(text(cx, top + 60, FIGURE_PX, FG, f.value, 'middle', 700));
+      // five in a row are a little smaller, so that a time of over an hour keeps its distance
+      const px = count > MAX_PER_ROW ? FIGURE_PX - 2 : FIGURE_PX;
+      parts.push(text(cx, top + 60, px, FG, f.value, 'middle', 700));
       parts.push(text(cx, top + ROW_H, LABEL_PX, DIM, f.label, 'middle'));
     }
   });
@@ -220,8 +236,15 @@ export type RoutePoint = Sample & { altitude: number };
 export const routePoints = (ride: Ride): RoutePoint[] =>
   ride.samples.filter((s): s is RoutePoint => s.altitude !== undefined);
 
-/** The elevation profile over distance, filled by gradient band. Needs two points. */
-export function routeBands(pts: readonly RoutePoint[], box: Box): string[] {
+/**
+ * The elevation profile over distance, filled by gradient band. Needs two points. With `clear`, the
+ * profile stays below `y` from `x` on, where something stands on the graph.
+ */
+export function routeBands(
+  pts: readonly RoutePoint[],
+  box: Box,
+  clear?: { x: number; y: number },
+): string[] {
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const span = Math.max(hi - lo, 20); // a flat route stays flat
@@ -229,8 +252,14 @@ export function routeBands(pts: readonly RoutePoint[], box: Box): string[] {
   const dSpan = Math.max((pts.at(-1) as Sample).distance - d0, 1);
   const x = (i: number) => box.gx + (((pts[i] as Sample).distance - d0) / dSpan) * box.gw;
   const base = box.gy + box.gh;
-  const y = (i: number) =>
-    base - 8 - (((pts[i] as RoutePoint).altitude - lo) / span) * (box.gh - 24);
+  const rise = (i: number) => ((pts[i] as RoutePoint).altitude - lo) / span;
+  let scale = box.gh - 24;
+  if (clear) {
+    pts.forEach((_, i) => {
+      if (x(i) >= clear.x && rise(i) > 0) scale = Math.min(scale, (base - 8 - clear.y) / rise(i));
+    });
+  }
+  const y = (i: number) => base - 8 - rise(i) * scale;
   const steps = pts.length - 1;
   const size = Math.max(1, Math.ceil(steps / MAX_SEGMENTS));
   const parts: string[] = [];
@@ -247,11 +276,38 @@ export function routeBands(pts: readonly RoutePoint[], box: Box): string[] {
   return parts;
 }
 
-function routeProfile(ride: Ride, L: Layout): void {
+/** A milestone as in the app: a domed orange head over the figure */
+function stone(x: number, y: number, f: Figure): string {
+  const { head, unit } = STONE_LABELS[f.label]!;
+  const mid = x + STONE_W / 2;
+  const r = STONE_W / 2;
+  const dome = `M${n1(x)},${n1(y + 46)}A${r},46 0 0 1 ${n1(x + STONE_W)},${n1(y + 46)}`;
+  // three digits and a decimal are too wide
+  const value = f.value.length > 4 ? String(Math.round(Number(f.value))) : f.value;
+  return [
+    `<path d="${dome}V${n1(y + STONE_H - 8)}q0,8 -8,8H${n1(x + 8)}q-8,0 -8,-8Z" fill="${FG}"/>`,
+    `<path d="${dome}V${n1(y + STONE_HEAD_H)}H${n1(x)}Z" fill="${ORANGE}"/>`,
+    `<path d="M${n1(x)},${n1(y + STONE_HEAD_H)}h${STONE_W}" stroke="${BG}" stroke-width="4"/>`,
+    text(mid, y + 48, 30, BG, head, 'middle', 700),
+    text(mid, y + STONE_HEAD_H + 62, 64, BG, value, 'middle', 700),
+    text(mid, y + STONE_HEAD_H + 92, 30, BG, unit, 'middle', 600),
+  ].join('');
+}
+
+function routeProfile(ride: Ride, L: Layout, stones: Figure[]): void {
   const pts = routePoints(ride);
   // the axis takes the foot of the graph's space
   const box = { ...L, gh: L.gh - 40 };
-  L.parts.push(...routeBands(pts, box));
+  const width = stones.length * STONE_W + (stones.length - 1) * STONE_GAP;
+  const left = L.gx + L.gw - width;
+  L.parts.push(
+    ...routeBands(
+      pts,
+      box,
+      stones.length ? { x: left - STONE_GAP, y: STONE_TOP + STONE_H + STONE_GAP } : undefined,
+    ),
+    ...stones.map((f, i) => stone(left + i * (STONE_W + STONE_GAP), STONE_TOP, f)),
+  );
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const d0 = (pts[0] as Sample).distance;
@@ -334,13 +390,15 @@ function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
 export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | undefined {
   const kind = cardKind(ride);
   if (!kind) return undefined;
-  const figs = cardFigures(ride, kind, opts);
+  const all = cardFigures(ride, kind, opts);
+  const stones = kind === 'route' ? all.filter((f) => f.label in STONE_LABELS) : [];
+  const figs = all.filter((f) => !stones.includes(f));
   const name = ride.route?.file.name ?? ride.workout?.resolved.name ?? 'Ride';
-  const L = frame(ride, name, figs);
+  const L = frame(ride, name, figs, kind === 'route' ? MAX_PER_ROW + 1 : MAX_PER_ROW);
 
   let note: string | undefined;
   if (kind === 'route') {
-    routeProfile(ride, L);
+    routeProfile(ride, L, stones);
     const difficulty = ride.route?.difficulty;
     if (difficulty !== undefined && difficulty < 100)
       note = `Difficulty ${Math.round(difficulty)} %`;
@@ -348,10 +406,12 @@ export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | unde
     workoutGraph(ride, L, ride.samples.length);
     note = testResultLine(ride);
   }
-  if (note)
-    L.parts.push(
-      text(L.gx + L.gw, L.dateY, NOTE_PX, kind === 'workout' ? ACCENT : DIM, note, 'end', 600),
-    );
+  if (note && kind === 'workout') {
+    L.parts.push(text(L.gx + L.gw, L.dateY, NOTE_PX, ACCENT, note, 'end', 600));
+  } else if (note) {
+    // the milestones have the right side: the note goes to the middle of the date's line
+    L.parts.push(text(L.gx + L.gw / 2, L.dateY, NOTE_PX, DIM, note, 'middle', 600));
+  }
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}" font-family="${FONT}">` +

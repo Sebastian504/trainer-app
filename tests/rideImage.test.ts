@@ -105,6 +105,24 @@ describe('ride card', () => {
     expect(gap).toContain('5 – 104 m');
   });
 
+  it('stands distance and ascent on milestones over the profile, which stays below them', () => {
+    // a climb that ends at its highest point, right under the milestones
+    const svg = buildRideCard(routeRide({ make: (i) => ({ altitude: i }) }))!;
+    const drawn = texts(svg);
+    for (const body of ['Distance', 'Ascent', 'km', 'm']) {
+      expect(drawn.map((t) => t.body)).toContain(body);
+    }
+    expect(svg.match(/fill="#fb923c"/g)!.length).toBeGreaterThanOrEqual(2);
+    const bottom = drawn.find((t) => t.body === 'km')!.y;
+    for (const [, d] of svg.matchAll(/<path d="(M[\d.,L]+Z)"/g)) {
+      for (const [, x, y] of d!.matchAll(/([\d.]+),([\d.]+)/g)) {
+        if (+x! > 750) expect(+y!).toBeGreaterThan(bottom);
+      }
+    }
+    // a workout card has none
+    expect(buildRideCard(workoutRide())).not.toContain('Ascent');
+  });
+
   it('picks gradient colours like the app', () => {
     for (const g of [-0.02, 0.02, 0.06, 0.1, 0.14]) {
       const svg = buildRideCard(routeRide({ make: (i) => ({ altitude: i, gradient: g }) }))!;
@@ -130,7 +148,7 @@ describe('ride card', () => {
 
     const svg = buildRideCard(routeRide({ make: (i) => ({ altitude: i, power: undefined }) }))!;
     const figs = texts(svg).filter((t) => t.px === 66);
-    expect(figs.length).toBe(4); // distance, time, ascent, speed
+    expect(figs.length).toBe(2); // time and speed: distance and ascent stand on milestones
     const rows = new Map<number, number[]>();
     for (const t of figs) rows.set(t.y, [...(rows.get(t.y) ?? []), t.x]);
     for (const xs of rows.values()) {
@@ -187,7 +205,8 @@ describe('ride card', () => {
       const svg = buildRideCard(r, { ftp: 250 })!;
       expect(svg).toContain(`width="${CARD_W}" height="${CARD_H}"`);
       for (const t of texts(svg)) {
-        const w = t.body.length * t.px * 0.6;
+        // Barlow Semi Condensed is narrow: about half an em a character
+        const w = t.body.length * t.px * 0.52;
         const [a, b] =
           t.anchor === 'start'
             ? [t.x, t.x + w]
