@@ -77,12 +77,7 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
           )}
           <div class="history-grid">
             {rides?.map((r) => (
-              <RideCard
-                key={r.id}
-                ride={r}
-                ftp={c.profile.profile.ftp?.value}
-                onOpen={() => setOpen(r)}
-              />
+              <RideCard key={r.id} ride={r} ftp={c.profile.threshold} onOpen={() => setOpen(r)} />
             ))}
           </div>
         </div>

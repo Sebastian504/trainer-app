@@ -1,4 +1,12 @@
-import { bandOf, estimateCp, seriesState, type PowerProfile } from './powerProfile';
+import { stateOf } from './ability';
+import {
+  bandOf,
+  estimateCp,
+  seriesState,
+  threshold,
+  wprimeKj,
+  type PowerProfile,
+} from './powerProfile';
 import type { Settings } from './types';
 import { boundaries } from './zones';
 
@@ -10,22 +18,23 @@ export function buildProfile(
   /** The address the app is served from, the base of coach links (FR-16.10) */
   appUrl?: string,
 ) {
-  const { ftp, cp, wprime } = profile;
+  const a = profile.ability;
+  const watts = threshold(profile, now.getTime());
   const state = seriesState(profile.efforts);
   const est = estimateCp(profile.efforts);
   return {
     format: 'trainer-app-profile',
-    version: 2,
+    version: 3,
     updatedAt: now.toISOString(),
     ...(appUrl ? { appUrl } : {}),
-    ftp: ftp && {
-      watts: ftp.value,
-      source: ftp.source,
-      date: ftp.date,
-      ...(ftp.source === 'tested' ? { testedAt: ftp.date } : {}),
+    // threshold power: critical power, the one number for training and racing (FR-28)
+    ability: a && {
+      state: stateOf(a, now.getTime()),
+      thresholdWatts: watts,
+      wPrimeKj: wprimeKj(profile, now.getTime()),
+      source: a.source,
+      date: a.date,
     },
-    criticalPower: cp && { watts: cp.value, source: cp.source, date: cp.date },
-    wPrimeKj: wprime && { kj: wprime.value, source: wprime.source, date: wprime.date },
     cpEfforts: profile.efforts.map((e) => ({
       minutes: Math.round((e.seconds / 60) * 10) / 10,
       watts: e.watts,
@@ -42,8 +51,8 @@ export function buildProfile(
     maxHeartRate: settings.maxHr,
     // percentages always; watts and bpm once there is something to take them of
     powerZones: {
-      upToPctFtp: settings.zones.power,
-      ...(ftp ? { upToW: boundaries(ftp.value, settings.zones.power) } : {}),
+      upToPctThreshold: settings.zones.power,
+      ...(watts ? { upToW: boundaries(watts, settings.zones.power) } : {}),
     },
     heartRateZones: {
       upToPctMax: settings.zones.hr,

@@ -3,23 +3,26 @@ import { effortLabel, estimateCp } from '../powerProfile';
 import { clock, dash } from './format';
 import { SeriesProgress } from './PowerProfileDialog';
 
-/** The result of an FTP effort, a ramp, or a CP effort. Nothing is stored without the rider's choice (FR-13.12). */
+/**
+ * The result of a 20 min effort, a ramp, or an effort of the test series. Nothing is stored without
+ * the rider's choice (FR-13.12). A measured threshold power is only raised, by the ride itself.
+ */
 export function ResultCard({ c }: { c: Controller }) {
   const r = c.ftpResult;
   if (!r) return null;
   const profile = c.profile.profile;
   const cp = r.kind === 'cp';
   const est = cp ? estimateCp(profile.efforts) : undefined;
-  const canStore = cp ? !!est?.ok && !!r.cp?.effort : r.estimate !== undefined;
-  const current = cp ? profile.cp : profile.ftp;
-  const what = cp ? 'critical power' : 'FTP';
+  const measured = !!profile.ability?.measured;
+  const canStore = !measured && (cp ? !!est?.ok && !!r.cp?.effort : r.estimate !== undefined);
+  const current = c.profile.threshold;
   const watts = (v: number | undefined) => (v === undefined ? dash : `${v.toFixed(0)} W`);
 
   return (
     <div
       class="overlay"
       role="dialog"
-      aria-label={cp ? 'Critical power effort result' : 'FTP test result'}
+      aria-label={cp ? 'Test series effort result' : 'Threshold test result'}
     >
       <div class="panel">
         <h2>{r.name}</h2>
@@ -50,21 +53,21 @@ export function ResultCard({ c }: { c: Controller }) {
           (r.estimate === undefined ? (
             <p class="warn">
               Not completed: the effort did not run its full {clock(r.plannedSeconds)}, so there is
-              no FTP estimate.
+              no estimate.
             </p>
           ) : (
             <p class="ftp">
-              Estimated FTP <strong>{r.estimate} W</strong>
+              Estimated threshold power <strong>{r.estimate} W</strong>
               <span class="hint"> (95 % of the average)</span>
             </p>
           ))}
 
         {r.kind === 'ramp' &&
           (r.estimate === undefined ? (
-            <p class="warn">The ramp ran less than 2 minutes, so there is no FTP estimate.</p>
+            <p class="warn">The ramp ran less than 2 minutes, so there is no estimate.</p>
           ) : (
             <p class="ftp">
-              Estimated FTP <strong>{r.estimate} W</strong>
+              Estimated threshold power <strong>{r.estimate} W</strong>
               <span class="hint"> (75 % of the best minute)</span>
             </p>
           ))}
@@ -84,7 +87,7 @@ export function ResultCard({ c }: { c: Controller }) {
             )}
             {est?.ok ? (
               <p class="ftp">
-                {est.complete ? 'Critical power' : 'Provisional critical power'}{' '}
+                {est.complete ? 'Threshold power' : 'Provisional threshold power'}{' '}
                 <strong>{est.cp} W</strong>, W′ <strong>{est.wprime} kJ</strong>
                 {!est.complete && <span class="hint"> (the 7 min effort improves it)</span>}
               </p>
@@ -94,14 +97,21 @@ export function ResultCard({ c }: { c: Controller }) {
           </>
         )}
 
+        {measured && (
+          <p class="hint">
+            Your threshold power is measured, so a test can only raise it. That happens by itself
+            after the ride.
+          </p>
+        )}
+
         <div class="row">
           {canStore ? (
             <>
               <button onClick={() => c.dismissFtpResult()}>
-                {current ? `Keep my current value (${current.value} W)` : 'Close'}
+                {current ? `Keep my current value (${current} W)` : 'Close'}
               </button>
               <button class="primary" onClick={() => c.acceptFtpResult()}>
-                Set as my {what === 'FTP' ? 'FTP' : 'critical power'}
+                Set as my threshold power
               </button>
             </>
           ) : (

@@ -2,6 +2,14 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.21: Rider ability
+
+- **Threshold power** is now the one number for training and racing. It takes the place of FTP and critical power: your critical power (else your FTP) is taken over, and it sets workout targets, zones, route time estimates, and ride fields. Critical power is usually a few percent above FTP, so workouts may feel a little harder; lower the value in **☰ → Power profile** if they do.
+- **Race (beta):** press **Start**, then **Race**, for two all-out races that measure your threshold power, a short one and a long one, each with a warm-up and pacing prompts. A test series effort you have already ridden counts as a race: with the 3 minute one you only ride the long race, and with the 12 minute one too you are measured at once.
+- **Every ride can raise your threshold power.** A measured value cannot be edited, and it declines slowly when no hard effort confirms it for 90 days.
+- A ride no longer asks you to set a higher FTP from your best 20 minutes: it raises your threshold power by itself. With none set, it still suggests one.
+- The built-in "FTP test 20 min", "Critical power test", and "CP intervals" are now "Threshold test 20 min", "Threshold test series", and "Intervals above threshold".
+
 ## 0.20: Handlebar shifter
 
 - **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring; a case to 3D-print comes with the source code. Needs Chrome or Chromium on a computer.

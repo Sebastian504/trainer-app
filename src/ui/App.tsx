@@ -17,6 +17,8 @@ import { WorkoutCard } from './WorkoutCard';
 import { WorkoutPanel } from './WorkoutPanel';
 import { RouteCard } from './RouteCard';
 import { RoutePanel } from './RoutePanel';
+import { CalibrationResult, Coaching, RacePanel, Warmup } from './RaceActivity';
+import { RACE_NAME } from '../abilityRace';
 import { NoTrainer, StartDialog } from './StartDialog';
 import { Onboarding } from './Onboarding';
 import { KeysInfo } from './KeysInfo';
@@ -128,18 +130,29 @@ export function App({
     return () => clearTimeout(t);
   }, [skipArmed]);
   /** What Skip would end now. Undefined while there is nothing to skip in a ride. */
-  const canSkip = rideOn && (c.route ? c.canSkipRoute : !!c.currentStep);
-  const skipAt = !canSkip ? undefined : c.route ? 'route' : `step ${c.position?.index}`;
+  const canSkip = c.warmingUp || (rideOn && (c.route ? c.canSkipRoute : !!c.currentStep));
+  const skipAt = !canSkip
+    ? undefined
+    : c.warmingUp
+      ? 'warm-up'
+      : c.route
+        ? 'route'
+        : `step ${c.position?.index}`;
+  const skipLabel = c.warmingUp
+    ? 'Skip warm-up'
+    : c.route
+      ? 'Skip to the next gradient change'
+      : 'Skip step';
   const skipAtRef = useRef<string | undefined>(undefined);
   skipAtRef.current = skipAt;
   /** Start: choose the kind of ride, then pick a workout or route (FR-10.3, FR-11.4) */
-  const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route'>();
+  const [startStep, setStartStep] = useState<'choose' | 'workout' | 'route' | 'race'>();
   const startOpen = useRef(false);
   startOpen.current = !!startStep;
   /** A ride is chosen and waits for Start, so that the rider can get ready first */
   const [prepared, setPrepared] = useState(false);
   // a coach link chooses a ride too
-  const ready = !rideOn && (prepared || links.selected);
+  const ready = !rideOn && !c.warmingUp && (prepared || links.selected);
   const readyRef = useRef(false);
   readyRef.current = ready;
   const [climbFocus, setClimbFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === 'climb');
@@ -171,7 +184,7 @@ export function App({
 
   /** Pause and resume as before; with no ride on, ask what to ride first */
   const play = () => {
-    if (startOpen.current) return;
+    if (startOpen.current || c.warmingUp) return;
     if (c.recorder.status === 'running' || c.recorder.status === 'paused') c.toggleRecording();
     else if (readyRef.current) startRide();
     else openStart();
@@ -193,6 +206,7 @@ export function App({
       if (
         prompted.current ||
         readyRef.current ||
+        c.race ||
         !idle ||
         c.status.trainer !== 'connected' ||
         power <= AUTO_PROMPT_W
@@ -212,7 +226,7 @@ export function App({
   /** The chosen route and its time, shown in the start dialog (FR-15.11) */
   const startRoute = (() => {
     if (!c.route) return undefined;
-    const p = timeParams(c.settings, c.profile.profile.ftp?.value, loadEffort(), c.difficulty);
+    const p = timeParams(c.settings, c.profile.threshold, loadEffort(), c.difficulty);
     const e = p && makeEstimator(p)(routeFacts(c.route));
     return {
       name: c.route.name,
@@ -268,6 +282,30 @@ export function App({
       }),
     [updates],
   );
+  // a threshold power that declined changes targets and zones: say so (FR-28)
+  useEffect(() => {
+    const check = () => {
+      const d = c.profile.takeDecline();
+      if (d) {
+        setSnack(
+          `Your threshold power is now ${d.now} W (was ${d.was} W): no recent effort confirmed it. Workout targets and zones follow.`,
+        );
+      }
+    };
+    check();
+    const id = window.setInterval(check, 60_000);
+    return () => window.clearInterval(id);
+  }, [c]);
+  // tests already ridden can stand in for the races: not in the middle of a ride (FR-28.2)
+  useEffect(() => {
+    if (rideOn) return;
+    const m = c.profile.measureFromTests();
+    if (m) {
+      setSnack(
+        `Your threshold power is now measured from your test efforts: ${m.now} W. No race needed.`,
+      );
+    }
+  }, [c, rideOn, c.profile.profile.efforts]);
   const massWarning = c.massWarning;
   useEffect(() => {
     if (massWarning) setSnack(massWarning.text);
@@ -279,7 +317,10 @@ export function App({
   useEffect(() => {
     if (!snack) return;
     // a warning has to be readable from the saddle
-    const long = snack === massWarning?.text || snack === testOffer?.text;
+    const long =
+      snack === massWarning?.text ||
+      snack === testOffer?.text ||
+      snack.startsWith('Your threshold power');
     const t = setTimeout(() => setSnack(undefined), long ? 15000 : 6000);
     return () => clearTimeout(t);
   }, [snack]);
@@ -347,6 +388,8 @@ export function App({
   }, [c]);
 
   const physical = c.settings.gearing === 'physical';
+  // the warm-up is a flat road, not the course
+  const course = c.warmingUp ? undefined : c.route;
   const linkNotice = links.notice;
   const live = c.state.snapshot();
   const rec = c.recorder;
@@ -418,6 +461,7 @@ export function App({
             aria-label={startLabel}
             title={`${startLabel} (space)`}
             onClick={play}
+            disabled={c.warmingUp}
           >
             <span aria-hidden="true">{rec.status === 'running' ? '⏸' : '▶'}</span>
             <span class="lbl">{startLabel}</span>
@@ -425,17 +469,13 @@ export function App({
           {(c.workout || c.route) && (
             <button
               class={`icon skip${skipAt && skipArmed === skipAt ? ' armed' : ''}`}
-              aria-label={c.route ? 'Skip to the next gradient change' : 'Skip step'}
-              title={
-                c.route
-                  ? 'Skip to the next gradient change (Enter twice)'
-                  : 'Skip step (Enter twice)'
-              }
+              aria-label={skipLabel}
+              title={`${skipLabel} (Enter twice)`}
               onClick={() => {
                 setSkipArmed(undefined);
                 c.skip();
               }}
-              disabled={c.route ? !c.canSkipRoute : !c.currentStep}
+              disabled={!c.warmingUp && (c.route ? !c.canSkipRoute : !c.currentStep)}
             >
               <span aria-hidden="true">⏭</span>
               <span class="lbl">Skip</span>
@@ -453,11 +493,13 @@ export function App({
           </button>
         </div>
         <span class="ridemode" title="Chosen when you press Start">
-          {c.route
-            ? `Route: ${c.route.name}`
-            : c.workout
-              ? `Workout: ${c.workout.resolved.name}`
-              : 'Free ride'}
+          {c.race
+            ? RACE_NAME[c.race.kind]
+            : c.route
+              ? `Route: ${c.route.name}`
+              : c.workout
+                ? `Workout: ${c.workout.resolved.name}`
+                : 'Free ride'}
         </span>
         <Menu
           groups={[
@@ -466,9 +508,9 @@ export function App({
               items: [
                 { label: 'History', onSelect: () => setShowHistory(true) },
                 {
-                  label: c.profile.profile.ftp
-                    ? `Power profile · FTP ${c.profile.profile.ftp.value} W`
-                    : 'Power profile · set your FTP',
+                  label: c.profile.threshold
+                    ? `Power profile · ${c.profile.threshold} W`
+                    : 'Power profile · set your threshold power',
                   onSelect: () => setShowProfile(true),
                 },
                 {
@@ -525,6 +567,7 @@ export function App({
             <button onClick={stop}>Stop ride</button>
             <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
           </span>
+          {c.recorder.ride && <CalibrationResult ride={c.recorder.ride} />}
           {c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />}
         </div>
       )}
@@ -542,10 +585,13 @@ export function App({
         </p>
       )}
 
-      <section class={`centre${c.route && climbFocus ? ' climb' : ''}`}>
+      {c.warmingUp && <Warmup c={c} />}
+      {active && <Coaching c={c} />}
+
+      <section class={`centre${course && climbFocus ? ' climb' : ''}`}>
         <div class="left">
           <Relief gradientPct={c.state.gradient * 100} />
-          {c.route ? (
+          {course ? (
             <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
           ) : (
             <>
@@ -554,17 +600,29 @@ export function App({
             </>
           )}
           {/* on a route they stand beside the map, inside the route card */}
-          {!c.route && <Milestones c={c} />}
+          {!course && <Milestones c={c} />}
         </div>
-        <RideTiles c={c} climb={!!c.route && climbFocus} onFit={setFit} />
+        <RideTiles c={c} climb={!!course && climbFocus} onFit={setFit} />
       </section>
 
       {ready && !startStep && (
         <div class="ready-layer">
           <div class="ready-card" role="region" aria-label="Ready to start">
             <strong class="ready-name">
-              {c.route ? c.route.name : c.workout ? c.workout.resolved.name : 'Free ride'}
+              {c.race
+                ? `${RACE_NAME[c.race.kind]}: ${c.route?.name}`
+                : c.route
+                  ? c.route.name
+                  : c.workout
+                    ? c.workout.resolved.name
+                    : 'Free ride'}
             </strong>
+            {c.race && (
+              <span>
+                Have a drink and switch on the fan. It is an all-out effort: start pedalling as soon
+                as you press Start, and do not pause.
+              </span>
+            )}
             <span class="hint">
               {c.route
                 ? 'You are not riding yet. The clock starts when you press Start.'
@@ -675,26 +733,26 @@ export function App({
 
       {c.ftpResult && <ResultCard c={c} />}
 
-      {c.ftpOffer !== undefined && !c.ftpResult && (
-        <div class="overlay" role="dialog" aria-label="FTP suggestion">
+      {c.thresholdOffer !== undefined && !c.ftpResult && (
+        <div class="overlay" role="dialog" aria-label="Threshold power suggestion">
           <div class="panel">
-            <h2>A new FTP?</h2>
+            <h2>A threshold power?</h2>
             <p>
-              Your best 20 minutes in this ride suggest an FTP of <strong>{c.ftpOffer} W</strong>
-              {c.profile.profile.ftp ? `, higher than your ${c.profile.profile.ftp.value} W` : ''}.
-              It is a rough estimate (95 % of the best 20 minute power).
+              Your best 20 minutes in this ride suggest a threshold power of{' '}
+              <strong>{c.thresholdOffer} W</strong>. It is a rough estimate (95 % of the best 20
+              minute power). The two races measure it properly.
             </p>
             <div class="row">
-              <button onClick={() => c.dismissFtpOffer()}>Not now</button>
-              <button class="primary" onClick={() => c.acceptFtpOffer()}>
-                Set as my FTP
+              <button onClick={() => c.dismissThresholdOffer()}>Not now</button>
+              <button class="primary" onClick={() => c.acceptThresholdOffer()}>
+                Set as my threshold power
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {c.postRide && !c.ftpResult && c.ftpOffer === undefined && (
+      {c.postRide && !c.ftpResult && c.thresholdOffer === undefined && (
         <PostRideDialog c={c} ride={c.postRide} onClose={() => c.closePostRide()} />
       )}
 
@@ -702,6 +760,10 @@ export function App({
         <PowerProfileDialog
           c={c}
           onClose={() => setShowProfile(false)}
+          onRaces={() => {
+            setShowProfile(false);
+            setStartStep('race');
+          }}
           onRideNext={() => {
             const cpTest = library
               .list()
@@ -745,7 +807,21 @@ export function App({
           }}
           onWorkout={() => setStartStep('workout')}
           onRoute={() => setStartStep('route')}
+          onRace={() => setStartStep('race')}
           onCancel={() => setStartStep(undefined)}
+        />
+      )}
+
+      {startStep === 'race' && (
+        <RacePanel
+          controller={c}
+          library={routeLibrary}
+          onClose={() => setStartStep('choose')}
+          onSelected={() => {
+            // the warm-up is ridden from the saddle, like the ride itself; still inside the click
+            enterFullscreen(true);
+            prepare();
+          }}
         />
       )}
 
@@ -848,7 +924,7 @@ export function App({
         <FieldsDialog
           settings={c.settings}
           fit={fit}
-          needsCp={!c.profile.profile.cp || !c.profile.profile.wprime}
+          needsCp={!c.profile.threshold}
           onProfile={() => {
             setShowFields(false);
             setShowProfile(true);
@@ -861,7 +937,7 @@ export function App({
       {showZones && (
         <ZonesDialog
           settings={c.settings}
-          ftp={c.profile.profile.ftp?.value}
+          ftp={c.profile.threshold}
           readOnly={active}
           onProfile={() => {
             setShowZones(false);

@@ -8,7 +8,7 @@ A workout is a list of timed **segments**. Each segment either asks the trainer 
 
 ```json
 {
-  "name": "FTP test",
+  "name": "Threshold test",
   "description": "Warm-up, then 20 min as hard as you can hold",
   "parameters": [
     { "id": "warmup", "label": "Warm-up power", "unit": "W", "default": 120, "min": 50, "max": 300 }
@@ -47,11 +47,11 @@ All times are whole **seconds** and all powers whole **watts**.
 
 | `category`  | Label                 | Purpose                                                    |
 | ----------- | --------------------- | ---------------------------------------------------------- |
-| `test`      | Test                  | Measure something: FTP, critical power                     |
+| `test`      | Test                  | Measure something: threshold power                         |
 | `recovery`  | Recovery              | Easy riding to recover                                     |
 | `endurance` | Endurance             | Long, steady, below tempo                                  |
 | `tempo`     | Tempo and sweet spot  | Sustained, comfortably hard blocks                         |
-| `threshold` | Threshold             | Blocks at or around FTP                                    |
+| `threshold` | Threshold             | Blocks at or around threshold power                        |
 | `vo2max`    | VO2max                | Hard intervals of 30 s to 5 min                            |
 | `sprint`    | Sprint                | Very short, all-out efforts                                |
 | `strength`  | Strength and climbing | Low cadence, big gears, and gradient, ridden in simulation |
@@ -60,13 +60,13 @@ The type describes the training purpose, not the length or the control mode (the
 
 ## Segments
 
-| `type`   | Fields                                                                                                                                                                 | What happens                                                                                                                                                                                                                                                                                                                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `steady` | `seconds`, `watts`, `control` (`"erg"` default or `"sim"`), `gradient` (percent, optional, used with `sim`), `name`, `note`                                            | A power target. With `erg` the trainer holds it and the gear and gradient keys do nothing. With `sim` the target is only shown and you shift to hit it. A `gradient` sets the base gradient when the segment starts, as for `free`.                                                                                                                                       |
-| `ramp`   | `seconds`, `from` (watts), exactly one of `to` (watts) or `perMinute` (watts gained per minute), `control` (`"erg"` default or `"sim"`), `ftpEstimate`, `name`, `note` | A target that moves in a straight line. In ERG the trainer follows it second by second; with `sim` the current target is only shown. `from` and `to` must differ (a ramp that does not move is a `steady`). With `ftpEstimate`, the result card shows the best minute and 75 % of it as an FTP estimate. It is one lap in the `.fit` file, and may sit inside a `repeat`. |
-| `free`   | `seconds`, `gradient` (percent, optional), `name`, `note`                                                                                                              | No target. You shift as usual. If `gradient` is set, it becomes the base gradient when the segment starts; you can still change it.                                                                                                                                                                                                                                       |
-| `max`    | `seconds`, `gradient`, `ftpEstimate` (true or false), `cpEffort` (true or false), `name`, `note`                                                                       | A maximum effort, always in simulation. Shows the average power so far. With `ftpEstimate`, a result card at the end gives 95 % of the average as an FTP estimate (only if the segment ran its full length). With `cpEffort`, the effort joins the critical power test series (see below); at most one per workout, 2 to 20 minutes long, not inside a repeat.            |
-| `repeat` | `count`, `segments`                                                                                                                                                    | Runs the inner list `count` times. The inner list can hold `steady`, `ramp`, `free` and `max` segments. Repeats do not nest.                                                                                                                                                                                                                                              |
+| `type`   | Fields                                                                                                                                                                 | What happens                                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `steady` | `seconds`, `watts`, `control` (`"erg"` default or `"sim"`), `gradient` (percent, optional, used with `sim`), `name`, `note`                                            | A power target. With `erg` the trainer holds it and the gear and gradient keys do nothing. With `sim` the target is only shown and you shift to hit it. A `gradient` sets the base gradient when the segment starts, as for `free`.                                                                                                                                                  |
+| `ramp`   | `seconds`, `from` (watts), exactly one of `to` (watts) or `perMinute` (watts gained per minute), `control` (`"erg"` default or `"sim"`), `ftpEstimate`, `name`, `note` | A target that moves in a straight line. In ERG the trainer follows it second by second; with `sim` the current target is only shown. `from` and `to` must differ (a ramp that does not move is a `steady`). With `ftpEstimate`, the result card shows the best minute and 75 % of it as a threshold power estimate. It is one lap in the `.fit` file, and may sit inside a `repeat`. |
+| `free`   | `seconds`, `gradient` (percent, optional), `name`, `note`                                                                                                              | No target. You shift as usual. If `gradient` is set, it becomes the base gradient when the segment starts; you can still change it.                                                                                                                                                                                                                                                  |
+| `max`    | `seconds`, `gradient`, `ftpEstimate` (true or false), `cpEffort` (true or false), `name`, `note`                                                                       | A maximum effort, always in simulation. Shows the average power so far. With `ftpEstimate`, a result card at the end gives 95 % of the average as a threshold power estimate (only if the segment ran its full length). With `cpEffort`, the effort joins the threshold test series (see below); at most one per workout, 2 to 20 minutes long, not inside a repeat.                 |
+| `repeat` | `count`, `segments`                                                                                                                                                    | Runs the inner list `count` times. The inner list can hold `steady`, `ramp`, `free` and `max` segments. Repeats do not nest.                                                                                                                                                                                                                                                         |
 
 `name` is optional everywhere. Without it a segment is called "Steady", "Free ride" or "Max effort". Inside a repeat the app adds the round, for example "Hard 2/5".
 
@@ -79,7 +79,7 @@ The type describes the training purpose, not the length or the control mode (the
 Parameters let one file work for any rider and any day. The app asks for them in a dialog before the ride, pre-filled with the values you used last time (or the defaults), with a live preview of the workout and its total time.
 
 ```json
-{ "id": "ftp", "label": "Your FTP", "unit": "W", "default": 200, "min": 80, "max": 500 }
+{ "id": "ftp", "label": "Your threshold power", "unit": "W", "default": 200, "min": 80, "max": 500 }
 ```
 
 | Field        | Required | Meaning                                                                                                                      |
@@ -107,30 +107,30 @@ Wherever a segment takes a whole number (`seconds`, `watts`, `count`) you can wr
 The value used is the parameter times the factor (default 1, must be greater than 0), **rounded to the nearest whole number**. Useful factors:
 
 - `"factor": 60` turns a duration in minutes into seconds
-- `"factor": 0.9` gives 90 % of an FTP value, so powers can follow the rider's FTP
+- `"factor": 0.9` gives 90 % of a threshold power value, so powers can follow the rider's threshold power
 
 ### Parameters from the rider's power profile
 
-The app keeps the rider's FTP, critical power (CP), and W′ in the **Power profile**. A parameter with a `source` is pre-filled from it, so one file fits any rider and always uses the current numbers:
+The app keeps the rider's threshold power and W′ in the **Power profile**. A parameter with a `source` is pre-filled from it, so one file fits any rider and always uses the current numbers:
 
 | `source`       | Pre-filled with                                                                     |
 | -------------- | ----------------------------------------------------------------------------------- |
-| `ftp`          | the rider's FTP, in W                                                               |
-| `cp`           | the rider's critical power, in W                                                    |
+| `ftp`          | the rider's threshold power, in W                                                   |
+| `cp`           | the same threshold power, in W                                                      |
 | `wprime`       | the rider's W′, in kJ                                                               |
-| `cpNextEffort` | the length in minutes of the next effort of the critical power series (3, 12, or 7) |
+| `cpNextEffort` | the length in minutes of the next effort of the threshold test series (3, 12, or 7) |
 
-The order is: the profile value (times `scale`), else the value last used for this workout, else the `default`. The result is rounded to `step` and limited to `min` and `max`. `default` stays required, because the rider may have no profile value yet: **use 150 for an FTP or CP parameter**, which is easy for nearly everyone. The rider can still change the value in the dialog for one ride.
+The order is: the profile value (times `scale`), else the value last used for this workout, else the `default`. The result is rounded to `step` and limited to `min` and `max`. `default` stays required, because the rider may have no profile value yet: **use 150 for an `ftp` or `cp` parameter**, which is easy for nearly everyone. The rider can still change the value in the dialog for one ride.
 
-With `scale`, a parameter can start at a share of the profile value: the built-in ramp test starts at `"source": "ftp", "scale": 0.4` (40 % of FTP).
+With `scale`, a parameter can start at a share of the profile value: the built-in ramp test starts at `"source": "ftp", "scale": 0.4` (40 % of threshold power).
 
-A workout with no parameter that has a `source` needs no numbers from the rider, and is listed under the **No FTP needed** filter. Free-riding workouts guided by `note` ("hard, about 8 out of 10") are a good fit for riders who do not know their FTP.
+A workout with no parameter that has a `source` needs no numbers from the rider, and is listed under the **No numbers** filter. Free-riding workouts guided by `note` ("hard, about 8 out of 10") are a good fit for riders who do not know their threshold power.
 
-### Critical power test series
+### Threshold test series
 
-A critical power estimate needs maximal efforts of different lengths, ridden rested, normally on different days. One workout file does it all: a `max` segment with `cpEffort: true` whose length is a parameter with `"source": "cpNextEffort"` (minimum 2, maximum 20). The app records each completed effort (full length, with power readings for at least 90 % of the seconds), tells the rider which length is next, and works out CP and W′ from the efforts once there is a short (2 to 4 min) and a long (10 to 20 min) one. The built-in "Critical power test" is the example to copy.
+An estimate from efforts needs maximal efforts of different lengths, ridden rested, normally on different days. One workout file does it all: a `max` segment with `cpEffort: true` whose length is a parameter with `"source": "cpNextEffort"` (minimum 2, maximum 20). The app records each completed effort (full length, with power readings for at least 90 % of the seconds), tells the rider which length is next, and works out threshold power and W′ from the efforts once there is a short (2 to 4 min) and a long (10 to 20 min) one. The built-in "Threshold test series" is the example to copy.
 
-## A second example: everything from FTP
+## A second example: everything from threshold power
 
 ```json
 {
@@ -139,7 +139,7 @@ A critical power estimate needs maximal efforts of different lengths, ridden res
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,
@@ -180,7 +180,7 @@ A critical power estimate needs maximal efforts of different lengths, ridden res
 }
 ```
 
-With an FTP of 250 W the warm-up is 138 W (137.5 rounded), the hard intervals 263 W and the easy ones 125 W. The same file with an FTP of 300 W gives different targets and needs no change.
+With a threshold power of 250 W the warm-up is 138 W (137.5 rounded), the hard intervals 263 W and the easy ones 125 W. The same file with a threshold power of 300 W gives different targets and needs no change.
 
 ## Limits
 

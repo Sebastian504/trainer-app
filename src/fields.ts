@@ -40,7 +40,7 @@ export const FIELDS = [
   def('wkg.60s', 'W/kg 60 s', 'power', 'Power per weight 60 s'),
   def('wkg.ride', 'W/kg ride', 'power', 'Power per weight ride average'),
   def('np.ride', 'Normalized power W', 'power', 'Normalized power'),
-  def('ftp.3s', '% of FTP', 'ftp', 'Percent of FTP'),
+  def('ftp.3s', '% of threshold', 'ftp', 'Percent of threshold power'),
   def('power.step', 'Step power W', 'workout', 'Step power'),
   def('cadence.now', 'Cadence rpm', 'cadence', 'Cadence'),
   def('cadence.15s', 'Cadence 15 s rpm', 'cadence', 'Cadence 15 s'),
@@ -59,7 +59,7 @@ export const FIELDS = [
   def('work', 'Work kJ', 'power', 'Work'),
   def('energy', 'Energy kcal, approx.', 'power', 'Energy (approximate)'),
   def('wbal', 'W′ left kJ', 'wprime', 'W′ left'),
-  def('abovecp', 'Above CP kJ', 'cp', 'Work above CP'),
+  def('abovecp', 'Above threshold kJ', 'cp', 'Work above threshold power'),
 ] as const;
 
 export type FieldId = (typeof FIELDS)[number]['id'];

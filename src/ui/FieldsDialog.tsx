@@ -15,9 +15,9 @@ const WHY: Record<Need, string> = {
   heartRate: 'no heart rate yet',
   speed: 'no speed yet',
   route: 'on a route only',
-  ftp: 'needs an FTP and power',
-  cp: 'needs critical power',
-  wprime: 'needs critical power and W′',
+  ftp: 'needs a threshold power and power',
+  cp: 'needs a threshold power',
+  wprime: 'needs a threshold power',
   workout: 'in a workout only',
 };
 
@@ -79,7 +79,7 @@ export function FieldsDialog(props: {
         </p>
         {props.needsCp && (
           <p class="hint">
-            The W′ fields need your critical power and W′.{' '}
+            The W′ fields need your threshold power.{' '}
             <button type="button" class="link" onClick={props.onProfile}>
               Power profile
             </button>

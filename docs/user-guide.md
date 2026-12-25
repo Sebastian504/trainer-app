@@ -34,14 +34,14 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 
 ## The ride view
 
-| Part     | What it shows                                                                                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.                                                            |
-| Zones    | A label such as **Z4** and a row of boxes across the top of power and heart rate fields, one per zone, filled up to the current one, once the app knows your FTP or maximum heart rate. |
-| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0.                                                          |
-| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.                                                              |
-| Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                  |
-| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                    |
+| Part     | What it shows                                                                                                                                                                                       |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.                                                                        |
+| Zones    | A label such as **Z4** and a row of boxes across the top of power and heart rate fields, one per zone, filled up to the current one, once the app knows your threshold power or maximum heart rate. |
+| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0.                                                                      |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.                                                                          |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                              |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                                |
 
 | Key          | Action                                                                                                                                        |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,25 +56,25 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 
 **☰ → Settings → Ride fields** lists every field. Switch them on and off and move them up and down; the top one is shown large. The screen shows as many as fit, from the top of the list, and the list marks where the room ends. **Field size** (small, medium, or large) sets how big the numbers are. With **Hide fields without data** on, a field appears once there is something to show, such as heart rate once your strap sends it.
 
-| Field                                  | What it is                                                                                                              |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Power, W/kg                            | Now, over 3, 15, or 60 s, or the ride average. W/kg uses your own weight, without the bike.                             |
-| Normalized power, % of FTP, step power | Step power is the average of the current workout step.                                                                  |
-| Cadence, heart rate, speed             | Now or averaged. Cadence averages leave out the time you are not pedaling.                                              |
-| VAM, climbed                           | On routes only, from the route’s elevation. VAM is metres climbed per hour.                                             |
-| Work, energy                           | Work in kJ. Energy in kcal assumes that 24 % of what you burn reaches the pedals, so it is approximate.                 |
-| W′ left, above CP                      | How much you have left above your critical power, and how much you have used. They need CP and W′ in the power profile. |
+| Field                                        | What it is                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Power, W/kg                                  | Now, over 3, 15, or 60 s, or the ride average. W/kg uses your own weight, without the bike.                                      |
+| Normalized power, % of threshold, step power | Step power is the average of the current workout step.                                                                           |
+| Cadence, heart rate, speed                   | Now or averaged. Cadence averages leave out the time you are not pedaling.                                                       |
+| VAM, climbed                                 | On routes only, from the route’s elevation. VAM is metres climbed per hour.                                                      |
+| Work, energy                                 | Work in kJ. Energy in kcal assumes that 24 % of what you burn reaches the pedals, so it is approximate.                          |
+| W′ left, above threshold                     | How much you have left above your threshold power, and how much you have used. They need a threshold power in the power profile. |
 
-**W′ left** also says whether it will last to the end of a route or workout. **Amber** means you finish with less than 20 % to spare, and **red** means you run out before the end, with a line saying where. On a route it assumes that you keep the power and speed of the last minute. It is a rough guide, only as good as your CP and W′. A free ride has no end, so it shows the time until W′ is empty, without a color.
+**W′ left** also says whether it will last to the end of a route or workout. **Amber** means you finish with less than 20 % to spare, and **red** means you run out before the end, with a line saying where. On a route it assumes that you keep the power and speed of the last minute. It is a rough guide, only as good as your threshold power and W′. A free ride has no end, so it shows the time until W′ is empty, without a color.
 
 ### Zones
 
-There are seven **power zones**, from your FTP in the power profile, and five **heart rate zones**, from your maximum heart rate, which you enter in **☰ → Settings → Zones**. The same dialog shows both tables and lets you change the boundaries. Without an FTP or a maximum heart rate, there are simply no zones of that kind.
+There are seven **power zones**, from your threshold power in the power profile, and five **heart rate zones**, from your maximum heart rate, which you enter in **☰ → Settings → Zones**. The same dialog shows both tables and lets you change the boundaries. Without a threshold power or a maximum heart rate, there are simply no zones of that kind.
 
 - During the ride, power and heart rate fields carry their zone (except the whole-ride averages and normalized power), and so does the target power of a workout step. The zone of the power now comes from the 3 s average, so it does not flicker.
-- After the ride, the ride dialog shows the time in each zone. A ride keeps the zones it started with, so a new FTP does not change old rides.
+- After the ride, the ride dialog shows the time in each zone. A ride keeps the zones it started with, so a new threshold power does not change old rides.
 - If a ride held a higher heart rate than your stored maximum for 5 s, the ride dialog offers to use it.
-- The default boundaries are Strava’s. The zones agree with Strava only if your FTP and maximum heart rate are the same there; Strava may estimate your FTP by itself.
+- The default boundaries are Strava’s. The zones agree with Strava only if the FTP and maximum heart rate set there are your threshold power and maximum heart rate here; Strava may estimate FTP by itself.
 
 With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
 
@@ -117,10 +117,10 @@ A test is not saved as a ride. It changes how a ride feels, not your time on a r
 A workout is a list of timed steps: **steady** at a power target, **free** (you shift), **ramp**, **max** effort, and **repeat**. A steady step runs in **ERG** (the trainer holds the power) or in **simulation** (you shift to reach the target shown).
 
 - 17 workouts are built in, in eight types: tests, recovery, endurance, tempo and sweet spot, threshold, VO2max, sprint, strength and climbing.
-- Powers are shares of your **power profile** (**☰ → Power profile**: FTP, critical power, and W′), so one workout fits any rider. With no FTP set, an easy example value is used and you can ride at once.
+- Powers are shares of your **power profile** (**☰ → Power profile**), so one workout fits any rider. With no threshold power set, an easy example value is used and you can ride at once.
 - During a workout the view shows the whole plan with a "now" marker, a countdown, and the next step. **Skip** ends a step at once.
 - ERG eases in from a standstill, so you can get going from rest. The shift buttons become **−5 W** and **+5 W**, and change the target for the step. Test steps cannot be changed, so results stay comparable.
-- **Tests:** the FTP test, the ramp test, and the critical power test end with a result card. Nothing is stored as your FTP or critical power until you press **Set as my FTP** (or critical power).
+- **Tests:** the 20 minute threshold test, the ramp test, and the threshold test series end with a result card. Nothing is stored until you press **Set as my threshold power**. A measured threshold power (see [Races](#races-and-your-threshold-power-beta)) is only raised by a test, like by any other ride.
 - You can add your own workouts: **Workout → Add your own workout**, then paste the text or choose a file. The format is in the [workout format](workout-format.html) page.
 
 ### Routes
@@ -129,7 +129,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
 - **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Load ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
-- With an FTP in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
+- With a threshold power in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
 - On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, drag, rolling resistance, the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.
 - A route can have a **wind**, which you feel in the legs: a headwind or a tailwind as the road turns. An arrow on the map shows where it blows, and the figures beside it show the headwind or tailwind right now. It comes with the GPX file and cannot be changed in the app.
 - Several routes are built in. Add your own with **Add a route**, in the list.
@@ -151,12 +151,30 @@ Every route has a table of your 10 fastest times, and the fastest one rides with
 
 **A new table** starts when the road or the wind of a route is different. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight, CdA, or rolling resistance keep the table. The times are kept on this device only, and clearing the browser's data removes them.
 
+### Races and your threshold power (beta)
+
+Your **threshold power** is the one number for training and racing: roughly the power you can hold for a long, hard effort. It sets the power of your workouts, your power zones, and the route time estimates.
+
+**Press Start, then Race.** Two races measure it, both all-out: a short one of about 2.5 minutes, then a long one of about 16 minutes, best ridden on another day (it opens 20 minutes after the short one). If you have been advised against hard exercise, do not ride them. Very strong riders get a longer course for the short race.
+
+- Every race starts with a 3 minute **warm-up** on a flat road, which is not recorded. **Skip** in the title bar (or Enter twice) ends it early. The race starts only when you press **Start**.
+- A prompt in large type paces you, and in the first half a target power says how hard to start.
+- A race counts only in one piece: from start to finish at 100 % difficulty, without a skip, a pause, a reload, or a gap of more than 5 seconds in the power readings. One that does not count says why, and you can ride it again at once.
+
+**After that, every ride can raise it.** When your best 3, 7, 12, or 20 minutes are above what your threshold power predicts, it goes up, and the app tells you. It cannot be edited once measured.
+
+**It declines** if nothing confirms it: after 90 days without an effort close to your limit, by 1 % for every further 30 days. After 180 days without a ride it is **provisional**, and both races measure it afresh.
+
+**Already tested?** An effort of the **Threshold test series** ridden in the last 180 days counts: one of about 3 minutes replaces the short race, and with a 12 minute one as well you are measured without racing. Efforts you typed in do not count.
+
+You do not have to race. Enter a value in **☰ → Power profile**, or ride with none at all.
+
 ### Recording, `.fit` file, and ride picture
 
 - One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
 - **Stop** saves the ride to the history (the last 30 are kept on this device) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times.
 - **Download .fit only** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
-- **Download PNG** gives a 1080 × 1350 px picture. A **route card** shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. A **workout card** shows the planned steps (steps you did not reach are dimmed) and the result of a test. Figures with no value are left out, and the card shows no FTP or personal detail.
+- **Download PNG** gives a 1080 × 1350 px picture. A **route card** shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. A **workout card** shows the planned steps (steps you did not reach are dimmed) and the result of a test. Figures with no value are left out, and the card shows no threshold power or personal detail.
 - Nothing downloads without a click.
 
 ### Putting a ride on Strava
@@ -178,7 +196,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 ### Settings and other tools
 
 - **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
-- **☰ → Power profile:** FTP, critical power, and W′, from a test or a rough estimate.
+- **☰ → Power profile:** your threshold power, measured in two races, from a test, entered by hand, or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.
 
@@ -191,7 +209,7 @@ The app has no server and no account. A coach, human or AI, can still work with 
 **☰ → Coach folder…** shares one folder on your computer with the app. It needs Chrome, Edge, or Chromium on a computer.
 
 - **In:** the agent writes workout files or GPX routes into the folder's `inbox/`. When you start the app or press **Start**, it asks "2 new items in the coach folder" with **Add to my library** or **Later**. A file that is not valid moves to `inbox/rejected/` with a note that says why.
-- **Out:** when you press **Stop**, the app writes the ride to `rides/` as `.fit`, `.csv` (one row per second), and `.json` (a summary with power, normalized power, heart rate, per-step results, route, and difficulty). It also keeps `profile.json` (FTP, critical power, W′, test efforts), `library.json` (everything you can ride), and session logs up to date.
+- **Out:** when you press **Stop**, the app writes the ride to `rides/` as `.fit`, `.csv` (one row per second), and `.json` (a summary with power, normalized power, heart rate, per-step results, route, and difficulty). It also keeps `profile.json` (threshold power, W′, test efforts), `library.json` (everything you can ride), and session logs up to date.
 - The app writes a `SKILL.md` into the folder (the [coach folder skill](../skills/trainer-coach-folder/SKILL.md)) that tells an agent how all of this works, so you can point an agent such as Claude Code at the folder and ask it to look at your last ride or build you a training week.
 - After a restart the browser may ask once more for permission. Open the Coach folder dialog and choose **Allow access**.
 
@@ -212,6 +230,6 @@ The app stores your settings, library, and history on your device. The coach fol
 
 - **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
-- **A dialog is stuck behind another.** Result cards and the FTP suggestion come first, then the ride dialog.
+- **A dialog is stuck behind another.** Result cards and the threshold power suggestion come first, then the ride dialog.
 - **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, run the **trainer test** (see [Your trainer](#your-trainer)). If the warning stays, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
 - **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.

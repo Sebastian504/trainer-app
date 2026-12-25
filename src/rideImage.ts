@@ -32,7 +32,7 @@ const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 export type CardKind = 'route' | 'workout';
 
 export interface CardOptions {
-  /** The rider's FTP in watts, only to work out TSS. It is never drawn. */
+  /** The rider's threshold power in watts, only to work out TSS. It is never drawn. */
   ftp?: number;
 }
 
@@ -133,13 +133,12 @@ export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}
   return out.filter((f): f is Figure => f !== undefined);
 }
 
-/** The result line of a test workout, for example "Estimated FTP 232 W" (FR-18.6) */
+/** The result line of a test workout, for example "Estimated threshold power 232 W" (FR-18.6) */
 export function testResultLine(ride: Ride): string | undefined {
   const lines = (ride.ftpResults ?? []).flatMap((r: RideFtpResult) => {
     const kind = r.kind ?? 'ftp';
-    if (kind === 'cp')
-      return r.cpWatts === undefined ? [] : [`Critical power effort ${r.cpWatts} W`];
-    return r.estimate === undefined ? [] : [`Estimated FTP ${r.estimate} W`];
+    if (kind === 'cp') return r.cpWatts === undefined ? [] : [`Test series effort ${r.cpWatts} W`];
+    return r.estimate === undefined ? [] : [`Estimated threshold power ${r.estimate} W`];
   });
   return lines.at(-1);
 }

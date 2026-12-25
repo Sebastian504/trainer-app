@@ -9,7 +9,7 @@ import {
   estimateCp,
   fitCp,
   ftpFromLevel,
-  ftpOfferFromRide,
+  thresholdOfferFromRide,
   nextEffortMinutes,
   prefillValues,
   rampEstimate,
@@ -196,15 +196,12 @@ describe('FTP from rides and tests', () => {
     expect(bestAverage([1, 2], 3)).toBeUndefined();
     expect(bestAverage([4, 4, 4], 2)).toBe(4);
   });
-  it('offers 95 % of the best 20 minutes only when it is higher', () => {
+  it('offers 95 % of the best 20 minutes', () => {
     const ride = Array.from({ length: 1800 }, (_, i) => (i < 1200 ? 200 : 100));
-    expect(ftpOfferFromRide(ride, undefined)).toBe(190);
-    expect(ftpOfferFromRide(ride, 180)).toBe(190);
-    expect(ftpOfferFromRide(ride, 190)).toBeUndefined();
-    expect(ftpOfferFromRide(ride, 250)).toBeUndefined();
-    expect(ftpOfferFromRide(ride.slice(0, 1100), undefined)).toBeUndefined();
+    expect(thresholdOfferFromRide(ride)).toBe(190);
+    expect(thresholdOfferFromRide(ride.slice(0, 1100))).toBeUndefined();
     const gappy = ride.map((p, i) => (i % 2 ? undefined : p));
-    expect(ftpOfferFromRide(gappy, undefined)).toBeUndefined(); // under 20 min of readings
+    expect(thresholdOfferFromRide(gappy)).toBeUndefined(); // under 20 min of readings
   });
   it('estimates from the best minute of a ramp, with the 120 s minimum', () => {
     const power = Array.from({ length: 300 }, (_, i) => 100 + i);
@@ -236,7 +233,18 @@ describe('pre-filling parameters', () => {
   });
   const prof = (ftp?: number): PowerProfile => ({
     efforts: [],
-    ...(ftp ? { ftp: { value: ftp, source: 'entered' as const, date: '2026-12-01' } } : {}),
+    ...(ftp
+      ? {
+          ability: {
+            cp: ftp,
+            wprime: 15,
+            measured: false,
+            source: 'entered' as const,
+            date: '2026-12-01',
+            confirmedAt: '2026-12-01T00:00:00.000Z',
+          },
+        }
+      : {}),
   });
   it('prefers the profile, then the last used value, then the default', () => {
     expect(prefillValues([param()], { profile: prof(250), lastUsed: { ftp: 200 } })).toEqual({
@@ -263,8 +271,14 @@ describe('pre-filling parameters', () => {
   it('fills cp, wprime and the next CP effort from their sources', () => {
     const profile: PowerProfile = {
       efforts: [effort(3, 400, day(1))],
-      cp: { value: 262, source: 'tested', date: '2026-12-01' },
-      wprime: { value: 18.4, source: 'tested', date: '2026-12-01' },
+      ability: {
+        cp: 262,
+        wprime: 18.4,
+        measured: false,
+        source: 'tested',
+        date: '2026-12-01',
+        confirmedAt: '2026-12-01T00:00:00.000Z',
+      },
     };
     const ps: ParamDef[] = [
       param({ id: 'cp', source: 'cp', step: 1 }),
@@ -288,47 +302,73 @@ describe('source notes', () => {
   it('says where a value came from', () => {
     const p = (source: 'tested' | 'estimated', date: string): PowerProfile => ({
       efforts: [],
-      ftp: { value: 200, source, date },
+      ability: {
+        cp: 200,
+        wprime: 15,
+        measured: false,
+        source,
+        date,
+        confirmedAt: `${date}T00:00:00.000Z`,
+      },
     });
     expect(sourceNote('ftp', p('tested', '2026-10-12'), now).text).toBe(
-      'your FTP, tested 12 Oct, consider retesting',
+      'your threshold power, tested 12 Oct, consider retesting',
     );
-    expect(sourceNote('ftp', p('tested', '2026-12-10'), now).text).toBe('your FTP, tested 10 Dec');
+    expect(sourceNote('ftp', p('tested', '2026-12-10'), now).text).toBe(
+      'your threshold power, tested 10 Dec',
+    );
     expect(sourceNote('ftp', p('estimated', '2026-12-10'), now).text).toBe(
-      'your FTP, rough estimate',
+      'your threshold power, rough estimate',
     );
     expect(sourceNote('ftp', { efforts: [] }, now)).toMatchObject({ missing: true, link: true });
-    expect(sourceNote('ftp', { efforts: [] }, now).text).toBe('no FTP set, easy example value');
+    expect(sourceNote('ftp', { efforts: [] }, now).text).toBe(
+      'no threshold power set, easy example value',
+    );
   });
 });
 
 describe('the profile store', () => {
-  it('reads the old FTP key as a tested FTP', () => {
+  it('reads the old FTP key as a tested, entered value', () => {
     const s = mem();
     s.setItem('trainer-app.ftp', JSON.stringify({ watts: 232, testedAt: '2026-12-12' }));
-    expect(readProfile(s).ftp).toEqual({ value: 232, source: 'tested', date: '2026-12-12' });
+    expect(readProfile(s).ability).toMatchObject({
+      cp: 232,
+      wprime: 15,
+      measured: false,
+      source: 'tested',
+      date: '2026-12-12',
+    });
+  });
+  it('takes over the CP with its W′, else the FTP (FR-28.1)', () => {
+    const value = (v: number) => ({ value: v, source: 'tested', date: '2026-12-01' });
+    const s = mem();
+    s.setItem(
+      'trainer-app.profile',
+      JSON.stringify({ ftp: value(250), cp: value(262), wprime: value(18.4), efforts: [] }),
+    );
+    expect(readProfile(s).ability).toMatchObject({ cp: 262, wprime: 18.4, measured: false });
+    s.setItem('trainer-app.profile', JSON.stringify({ ftp: value(250), efforts: [] }));
+    expect(readProfile(s).ability).toMatchObject({ cp: 250, wprime: 15 });
   });
   it('keeps limits and persists across a reload', () => {
     const s = mem();
     const p = new ProfileStore(s, () => new Date('2026-12-20T10:00:00Z'));
-    expect(p.set('ftp', 39, 'entered')).toMatch(/40 to 600/);
-    expect(p.set('ftp', 601, 'entered')).toBeDefined();
-    expect(p.set('wprime', 51, 'entered')).toMatch(/kJ/);
-    expect(p.set('ftp', 245, 'entered')).toBeUndefined();
-    p.setCp(262, 18.4, 'tested');
+    expect(p.enter(39, 'entered')).toMatch(/40 to 600/);
+    expect(p.enter(601, 'entered')).toBeDefined();
+    expect(p.enter(245, 'entered', 51)).toMatch(/kJ/);
+    expect(p.enter(245, 'entered')).toBeUndefined();
     const e = p.addEffort({ seconds: 180, watts: 400, at: '2026-12-20T10:00:00Z', source: 'ride' });
     const again = new ProfileStore(s);
-    expect(again.profile.ftp).toEqual({ value: 245, source: 'entered', date: '2026-12-20' });
-    expect(again.profile.cp?.value).toBe(262);
+    expect(again.profile.ability).toMatchObject({ cp: 245, wprime: 15, date: '2026-12-20' });
     expect(again.profile.efforts).toHaveLength(1);
     again.removeEffort(e.id);
     expect(again.profile.efforts).toHaveLength(0);
-    again.clear('ftp');
-    expect(new ProfileStore(s).profile.ftp).toBeUndefined();
+    again.clearEntered();
+    expect(new ProfileStore(s).profile.ability).toBeUndefined();
   });
-  it('keeps CP and W′ when the efforts are deleted', () => {
+  it('keeps the threshold power when the efforts are deleted', () => {
     const p = new ProfileStore(mem());
-    p.setCp(262, 18, 'tested');
+    p.enter(262, 'tested', 18);
     const e = p.addEffort({
       seconds: 180,
       watts: 400,
@@ -337,8 +377,8 @@ describe('the profile store', () => {
     });
     p.removeEffort(e.id);
     p.clearEfforts();
-    expect(p.profile.cp?.value).toBe(262);
-    expect(p.profile.wprime?.value).toBe(18);
+    expect(p.threshold).toBe(262);
+    expect(p.profile.ability?.wprime).toBe(18);
   });
   it('drops values that are not valid', () => {
     const s = mem();

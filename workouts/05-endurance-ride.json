@@ -1,11 +1,11 @@
 {
   "name": "Endurance ride",
   "category": "endurance",
-  "description": "A ramped warm-up, then one steady block at 65 % of FTP, then a cool-down. Set the length to the time you have.",
+  "description": "A ramped warm-up, then one steady block at 65 % of threshold power, then a cool-down. Set the length to the time you have.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

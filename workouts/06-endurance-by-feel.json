@@ -1,7 +1,7 @@
 {
   "name": "Endurance by feel",
   "category": "endurance",
-  "description": "Free riding at a conversational effort, with no power numbers: no FTP needed.",
+  "description": "Free riding at a conversational effort, with no power numbers: no numbers needed.",
   "parameters": [
     {
       "id": "minutes",

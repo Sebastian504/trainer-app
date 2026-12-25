@@ -72,7 +72,7 @@ describe('stravaDescription', () => {
     const f: RideFtpResult = { name: 'x', kind: 'ftp', estimate: 232 } as RideFtpResult;
     const d = stravaDescription(workoutRide({ ftpResults: [f] }))!;
     const [l1, l2] = d.split('\n');
-    expect(l1).toBe('Estimated FTP 232 W');
+    expect(l1).toBe('Estimated threshold power 232 W');
     expect(l2).toMatch(/^Time 5:00 · Avg power 200 W/);
   });
   it('a free ride gets the short list', () => {

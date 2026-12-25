@@ -50,7 +50,12 @@ export class Recorder {
     return this.ride?.samples.length ?? 0;
   }
 
-  start(now = Date.now(), workout?: RideWorkout, route?: RideRoute): void {
+  start(
+    now = Date.now(),
+    workout?: RideWorkout,
+    route?: RideRoute,
+    extra?: Pick<Ride, 'ability' | 'calibration'>,
+  ): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.skewMs = 0;
     this.ride = {
@@ -61,6 +66,8 @@ export class Recorder {
       status: 'running',
       ...(workout ? { workout } : {}),
       ...(route ? { route } : {}),
+      ...(extra?.ability ? { ability: extra.ability } : {}),
+      ...(extra?.calibration ? { calibration: extra.calibration } : {}),
       ...(this.getZones ? { zones: this.getZones() } : {}),
       ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };

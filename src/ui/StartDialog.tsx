@@ -69,7 +69,30 @@ function RouteArt() {
   );
 }
 
-/** What kind of ride to start: the first step of Start (free ride, workout or route) */
+/** A finishing flag */
+function RaceArt() {
+  return (
+    <svg class="art" viewBox="0 0 120 70" aria-hidden="true">
+      <g class="flag">
+        {[0, 1, 2, 3, 4].flatMap((x) =>
+          [0, 1, 2].map((y) => (
+            <rect
+              key={`${x}-${y}`}
+              class={(x + y) % 2 ? 'off' : 'on'}
+              x={34 + x * 13}
+              y={6 + y * 12}
+              width="13"
+              height="12"
+            />
+          )),
+        )}
+      </g>
+      <path class="pole" d="M32 4v64" stroke-width="4" />
+    </svg>
+  );
+}
+
+/** What kind of ride to start: the first step of Start (free ride, workout, route, or race) */
 export function StartDialog(props: {
   /** The route chosen for the next ride and its estimate, as "≈ 1 h 12 min at 225 W" (FR-15.11) */
   route?: { name: string; wind?: string; estimate?: string; best?: ComponentChildren };
@@ -78,6 +101,7 @@ export function StartDialog(props: {
   onFree: () => void;
   onWorkout: () => void;
   onRoute: () => void;
+  onRace: () => void;
   onCancel: () => void;
 }) {
   return (
@@ -113,6 +137,13 @@ export function StartDialog(props: {
                 {props.route.best}
               </span>
             )}
+          </button>
+          <button class="choice race" onClick={props.onRace}>
+            <RaceArt />
+            <strong>
+              Race <span class="badge beta">beta</span>
+            </strong>
+            <span>Two all-out races measure your threshold power</span>
           </button>
         </div>
       </div>

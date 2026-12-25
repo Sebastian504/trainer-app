@@ -103,7 +103,17 @@ describe('the built-in set (FR-13.14)', () => {
     const start = rt.def.parameters.find((p) => p.id === 'start')!;
     expect(
       prefillValues(rt.def.parameters, {
-        profile: { efforts: [], ftp: { value: 250, source: 'entered', date: '2026-12-01' } },
+        profile: {
+          efforts: [],
+          ability: {
+            cp: 250,
+            wprime: 15,
+            measured: false,
+            source: 'entered',
+            date: '2026-12-01',
+            confirmedAt: '2026-12-01T00:00:00.000Z',
+          },
+        },
       }),
     ).toMatchObject({ start: 100, rate: 20 });
     expect(start.default).toBe(100);
@@ -123,7 +133,7 @@ describe('the built-in set (FR-13.14)', () => {
 
 describe('parsing and validation', () => {
   it('accepts the built-ins and the PRD examples', () => {
-    expect(BUILT_INS[0]!.def.name).toBe('FTP test 20 min');
+    expect(BUILT_INS[0]!.def.name).toBe('Threshold test 20 min');
     expect(parseWorkout(JSON.stringify(intervals)).ok).toBe(true);
   });
 

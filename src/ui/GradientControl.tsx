@@ -8,7 +8,7 @@ const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
  * otherwise the gradient (FR-4, FR-11.7). Disabled while ERG holds the power.
  */
 export function useGradientControl(c: Controller) {
-  const route = c.routeActive;
+  const route = c.routeActive && !c.warmingUp;
   return {
     /** A route ridden easier than it is: the shown gradient is less than the road's */
     eased: route && c.difficulty !== 100,
@@ -18,7 +18,7 @@ export function useGradientControl(c: Controller) {
     up: () => c.changeGradient(1),
     downLabel: route ? 'Difficulty down' : 'Gradient down',
     upLabel: route ? 'Difficulty up' : 'Gradient up',
-    disabled: c.ergActive,
+    disabled: c.ergActive || c.warmingUp,
   };
 }
 

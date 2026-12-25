@@ -1,11 +1,11 @@
 {
   "name": "30/30 intervals",
   "category": "vo2max",
-  "description": "Warm-up, then 30 s at 130 % of FTP and 30 s at 50 %, repeated, then cool-down.",
+  "description": "Warm-up, then 30 s at 130 % of threshold power and 30 s at 50 %, repeated, then cool-down.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

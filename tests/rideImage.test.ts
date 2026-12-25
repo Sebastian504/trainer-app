@@ -218,17 +218,17 @@ describe('ride card', () => {
       ...r,
     });
     expect(testResultLine(workoutRide({ ftpResults: [res({ estimate: 232 })] }))).toBe(
-      'Estimated FTP 232 W',
+      'Estimated threshold power 232 W',
     );
     expect(
       testResultLine(workoutRide({ ftpResults: [res({ kind: 'ramp', estimate: 250 })] })),
-    ).toBe('Estimated FTP 250 W');
+    ).toBe('Estimated threshold power 250 W');
     expect(testResultLine(workoutRide({ ftpResults: [res({ kind: 'cp', cpWatts: 310 })] }))).toBe(
-      'Critical power effort 310 W',
+      'Test series effort 310 W',
     );
     expect(testResultLine(workoutRide())).toBeUndefined();
     expect(buildRideCard(workoutRide({ ftpResults: [res({ estimate: 232 })] }))).toContain(
-      'Estimated FTP 232 W',
+      'Estimated threshold power 232 W',
     );
     expect(buildRideCard(workoutRide())).not.toContain('Estimated');
   });

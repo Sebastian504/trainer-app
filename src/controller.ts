@@ -1,3 +1,5 @@
+import { stateOf, valuesAt } from './ability';
+import { raceEffort, WARMUP_S, whyNotCalibrated, type RaceKind } from './abilityRace';
 import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { DeviceKind, RememberedDevices } from './rememberedDevices';
 import {
@@ -40,7 +42,16 @@ import { Recorder } from './recorder';
 import { saveSettings } from './settings';
 import { RideState, Stat } from './state';
 import type { RideStore } from './storage';
-import type { ConnectionStatus, Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
+import type {
+  ConnectionStatus,
+  Ride,
+  RideAbility,
+  RideCalibration,
+  RideRoute,
+  RideWorkout,
+  Sample,
+  Settings,
+} from './types';
 import {
   baseGradient,
   nextSectionStart,
@@ -58,10 +69,10 @@ import {
   averagePower,
   checkEffort,
   estimateCp,
-  ftpOfferFromRide,
   isoDate,
   ProfileStore,
   rampEstimate,
+  thresholdOfferFromRide,
   type CpEffort,
 } from './powerProfile';
 import type { WorkoutLibrary } from './workoutLibrary';
@@ -128,6 +139,16 @@ export interface ActiveWorkout {
   steps: Step[];
   /** A custom workout from a coach link, not in the library (FR-16.6) */
   origin?: 'link';
+}
+
+/** A calibration race chosen: warming up, then waiting for Start (FR-28.13) */
+export interface PendingRace {
+  kind: RaceKind;
+  /** Library id of the course */
+  course: string;
+  targetW?: number;
+  /** Unix ms; absent once the warm-up is over */
+  warmupEnds?: number;
 }
 
 /** Result card of a test step: an FTP effort, a ramp, or a CP effort (FR-10.13, FR-13.12) */
@@ -245,8 +266,13 @@ export class Controller {
   private raceSeconds = 0;
   private raceSaving: Promise<void> = Promise.resolve();
   ftpResult?: FtpResult;
-  /** An FTP the last ride suggests, waiting for the rider's answer (FR-13.11) */
-  ftpOffer?: number;
+  /** A threshold power the last ride suggests, waiting for the rider's answer (FR-13.11) */
+  thresholdOffer?: number;
+  /** The calibration race that is next (FR-28.6) */
+  race?: PendingRace;
+  private warmupTimer?: ReturnType<typeof setTimeout>;
+  /** The threshold power that the ride just stopped raised (FR-28.3) */
+  rise?: { rideId: string; was: number; now: number };
   /** The ride just stopped, shown in the post-ride dialog once any result is decided (FR-18.8) */
   postRide?: Ride;
   readonly profile: ProfileStore;
@@ -358,7 +384,8 @@ export class Controller {
 
   /** The zones from the settings and the FTP as they are now */
   get currentZones(): RideZones {
-    const ftp = this.profile.profile.ftp?.value;
+    // the anchor of the power zones keeps its old name in stored rides
+    const ftp = this.profile.threshold;
     const { maxHr, zones } = this.settings;
     return {
       ...(ftp ? { ftp } : {}),
@@ -390,7 +417,8 @@ export class Controller {
   }
 
   changeGradient(steps: number): void {
-    if (this.calibration?.running || this.ergActive) return;
+    // the warm-up is a flat road
+    if (this.calibration?.running || this.ergActive || this.warmingUp) return;
     if (this.routeActive) {
       this.changeDifficulty(steps);
       return;
@@ -632,6 +660,7 @@ export class Controller {
   /** Select or clear the route for the next ride. Not possible during a ride (FR-11.4). */
   selectRoute(route?: Route, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    this.dropRace();
     if (this.workout) {
       this.clearWorkout();
       this.requestSend();
@@ -647,7 +676,8 @@ export class Controller {
     const v = clampDifficulty(this.difficulty + steps * DIFFICULTY_STEP);
     if (v === this.difficulty) return;
     this.difficulty = v;
-    saveDifficulty(v);
+    // a calibration race starts at 100 % and leaves the rider's preference alone
+    if (!this.routeRunning || !this.recorder.ride?.calibration) saveDifficulty(v);
     const ride = this.recorder.ride;
     if (ride?.route && this.routeRunning) {
       ride.route.difficulty = v;
@@ -782,6 +812,88 @@ export class Controller {
     const { riderMass, bikeMass, cda, crr } = this.settings;
     race.setup = { riderMass, bikeMass, cda, crr };
     if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
+    // after this tick, so that the sample of the finish is in
+    if (ride.calibration) queueMicrotask(() => this.judgeRace(ride));
+  }
+
+  // ---- calibration races (FR-28) ----
+
+  get warmingUp(): boolean {
+    return this.race?.warmupEnds !== undefined;
+  }
+
+  /** Seconds of warm-up left */
+  get warmupLeft(): number {
+    const end = this.race?.warmupEnds;
+    return end === undefined ? 0 : Math.max(0, Math.ceil((end - Date.now()) / 1000));
+  }
+
+  /** Choose a calibration race: it opens with a warm-up on a flat road (FR-28.13) */
+  selectRace(race: PendingRace & { route: Route }): void {
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    const { route, ...pending } = race;
+    this.selectRoute(route, pending.course);
+    this.state.reset();
+    this.race = { ...pending, warmupEnds: Date.now() + WARMUP_S * 1000 };
+    this.warmupTimer = setTimeout(() => this.endWarmup(), WARMUP_S * 1000);
+    keepScreenOn(true);
+    this.requestSend();
+    this.emit();
+  }
+
+  /** At the end of the warm-up, or on skipping it: ready, and only Start begins the race */
+  endWarmup(): void {
+    clearTimeout(this.warmupTimer);
+    if (!this.race) return;
+    delete this.race.warmupEnds;
+    this.emit();
+  }
+
+  private dropRace(): void {
+    clearTimeout(this.warmupTimer);
+    if (!this.race) return;
+    this.race = undefined;
+    keepScreenOn(false);
+  }
+
+  /** Does the race count, and what follows from it; said once, at the finish or at Stop */
+  private judgeRace(ride: Ride): void {
+    const cal = ride.calibration;
+    if (!cal || cal.result) return;
+    const why = whyNotCalibrated(ride);
+    const effort = raceEffort(ride);
+    const result: NonNullable<RideCalibration['result']> = { ...effort, ...(why ? { why } : {}) };
+    if (!why && effort) {
+      Object.assign(
+        result,
+        this.profile.addCalibration(cal.kind, {
+          ...effort,
+          at: new Date(ride.startedAt).toISOString(),
+          course: cal.course,
+        }),
+      );
+      // a race is a ride: its efforts raise the ability at once, so the result is the final one
+      this.profile.recordRide(
+        ride.samples.map((s) => s.power),
+        ride.startedAt,
+      );
+      if (result.now !== undefined) result.now = this.profile.threshold;
+    } else if (effort && effort.seconds < 120 && cal.kind === 'short') {
+      this.profile.useZurich();
+    }
+    cal.result = result;
+    this.record(`calibration race (${cal.kind}): ${JSON.stringify(result)}`);
+    if (this.recorder.ride === ride && this.recorder.status !== 'stopped') this.recorder.save();
+    this.emit();
+  }
+
+  /** The ability as the ride starts with it (FR-28.10) */
+  private rideAbility(now: number): RideAbility | undefined {
+    const a = this.profile.profile.ability;
+    const state = stateOf(a, now);
+    if (!a || state === 'none') return undefined;
+    const v = valuesAt(a, now);
+    return { cp: Math.round(v.cp), wprimeKj: Math.round(v.wprime * 10) / 10, state };
   }
 
   /** Put a finished time in the table. A failure is reported and never disturbs the ride. */
@@ -953,6 +1065,7 @@ export class Controller {
     origin?: 'link',
   ): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    this.dropRace();
     this.route = undefined;
     this.routeId = undefined;
     this.routeComplete = false;
@@ -972,6 +1085,7 @@ export class Controller {
 
   /** Ends the current step and starts the next at once (FR-10.5). */
   skip(): void {
+    if (this.warmingUp) return this.endWarmup();
     if (this.routeRunning) return this.skipRoute();
     const ride = this.recorder.ride;
     const step = this.currentStep;
@@ -1018,27 +1132,27 @@ export class Controller {
     this.emit();
   }
 
-  /** "Set as my FTP" or "Set as my critical power" (FR-13.12) */
+  /** "Set as my threshold power" (FR-13.12); not offered for a measured one (FR-28) */
   acceptFtpResult(): void {
     const r = this.ftpResult;
     if (r?.kind === 'cp') {
       const est = estimateCp(this.profile.profile.efforts);
-      if (est.ok) this.profile.setCp(est.cp, est.wprime, 'tested');
+      if (est.ok) this.profile.enter(est.cp, 'tested', est.wprime);
     } else if (r?.estimate !== undefined) {
-      this.profile.set('ftp', r.estimate, 'tested');
+      this.profile.enter(r.estimate, 'tested');
     }
     this.ftpResult = undefined;
     this.emit();
   }
 
-  acceptFtpOffer(): void {
-    if (this.ftpOffer !== undefined) this.profile.set('ftp', this.ftpOffer, 'estimated');
-    this.ftpOffer = undefined;
+  acceptThresholdOffer(): void {
+    if (this.thresholdOffer !== undefined) this.profile.enter(this.thresholdOffer, 'estimated');
+    this.thresholdOffer = undefined;
     this.emit();
   }
 
-  dismissFtpOffer(): void {
-    this.ftpOffer = undefined;
+  dismissThresholdOffer(): void {
+    this.thresholdOffer = undefined;
     this.emit();
   }
 
@@ -1209,7 +1323,8 @@ export class Controller {
     const r = this.recorder;
     if (r.status === 'running') r.pause();
     else if (r.status === 'paused') r.resume();
-    else {
+    else if (!this.warmingUp) {
+      const gear = this.state.gear;
       this.state.reset();
       this.softCeiling = SOFT_START_W;
       this.slowSeconds = Infinity;
@@ -1220,9 +1335,17 @@ export class Controller {
       this.notice = undefined;
       this.ftpResult = undefined;
       this.workoutComplete = false;
-      this.ftpOffer = undefined;
+      this.thresholdOffer = undefined;
       this.postRide = undefined;
+      this.rise = undefined;
       const now = Date.now();
+      const race = this.race;
+      // the gear found in the warm-up stays for the race
+      if (race) {
+        this.state.gear = gear;
+        this.difficulty = 100;
+      }
+      this.dropRace();
       const w = this.workout;
       if (w?.id) this.opts.library?.markRidden(w.id);
       if (this.route && this.routeId) this.opts.routes?.markRidden(this.routeId);
@@ -1241,10 +1364,20 @@ export class Controller {
         ...(this.difficulty < 100 ? { eased: true } : {}),
         race: newRace(courseOf(this.route), now),
       };
+      const extra: Pick<Ride, 'ability' | 'calibration'> = {
+        ability: this.rideAbility(now),
+        ...(race && {
+          calibration: {
+            kind: race.kind,
+            course: race.course,
+            ...(race.targetW !== undefined ? { targetW: race.targetW } : {}),
+          },
+        }),
+      };
       this.ghost = undefined;
       this.raceSeconds = 0;
       if (rideRoute) this.state.startModel(() => this.headwind);
-      r.start(now, rideWorkout, rideRoute);
+      r.start(now, rideWorkout, rideRoute, extra);
       if (r.ride) void this.loadGhost(r.ride);
       keepScreenOn(true);
       this.requestSend();
@@ -1255,6 +1388,9 @@ export class Controller {
   /** Caller has already asked for confirmation. */
   async stop(): Promise<Ride | undefined> {
     await this.raceSaving; // the rank goes into the ride that is saved now
+    // a race that did not get to the end says so; the result is saved with the ride
+    const on = this.recorder.status === 'running' || this.recorder.status === 'paused';
+    if (on && this.recorder.ride?.calibration) this.judgeRace(this.recorder.ride);
     const ride = await this.recorder.stop();
     this.state.endModel();
     keepScreenOn(false);
@@ -1265,8 +1401,9 @@ export class Controller {
     this.route = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
+    if (ride?.calibration) this.difficulty = loadDifficulty();
     if (ride) {
-      this.offerFtp(ride);
+      this.raiseAbility(ride);
       this.postRide = ride;
       void Promise.resolve(this.opts.onRideSaved?.(ride)).catch(() => undefined);
     }
@@ -1274,13 +1411,21 @@ export class Controller {
     return ride;
   }
 
-  /** After a ride: 95 % of the best 20 min, when higher than the FTP (FR-13.11) */
-  private offerFtp(ride: Ride): void {
-    if (ride.ftpResults?.some((f) => f.kind !== 'cp')) return;
-    this.ftpOffer = ftpOfferFromRide(
-      ride.samples.map((s) => s.power),
-      this.profile.profile.ftp?.value,
-    );
+  /**
+   * After every ride: its efforts raise the ability (FR-28.3). With none set yet, the best 20 min
+   * suggest one (FR-13.11).
+   */
+  private raiseAbility(ride: Ride): void {
+    const power = ride.samples.map((s) => s.power);
+    const was = this.profile.threshold;
+    this.profile.recordRide(power, ride.startedAt);
+    const now = this.profile.threshold;
+    if (was !== undefined && now !== undefined && now > was) {
+      this.rise = { rideId: ride.id, was, now };
+    }
+    if (now === undefined && !ride.ftpResults?.some((f) => f.kind !== 'cp')) {
+      this.thresholdOffer = thresholdOfferFromRide(power);
+    }
   }
 
   closePostRide(): void {
@@ -1328,7 +1473,7 @@ export class Controller {
         this.route = parsed.value.route;
         this.routeId = undefined;
         this.difficulty = clampDifficulty(rr.difficulty);
-        saveDifficulty(this.difficulty);
+        if (!this.recovered.calibration) saveDifficulty(this.difficulty);
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);
         this.routeComplete = last >= this.route.length;
         this.routeMessage = false;
@@ -1676,12 +1821,12 @@ function describeTest(test: TrainerTest): string {
 }
 
 function describeEffort(r: FtpResult): string {
-  const name = { ftp: 'FTP effort', ramp: 'Ramp test', cp: 'CP effort' }[r.kind];
+  const name = { ftp: '20 min effort', ramp: 'Ramp test', cp: 'Series effort' }[r.kind];
   const watts = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v)} W`);
   return (
     `${name} “${r.name}”: ${r.seconds} of ${r.plannedSeconds} s, average ${watts(r.avg)}, maximum ${watts(r.max)}` +
     (r.best60 === undefined ? '' : `, best minute ${watts(r.best60)}`) +
-    (r.estimate === undefined ? '' : `, estimated FTP ${watts(r.estimate)}`) +
+    (r.estimate === undefined ? '' : `, estimated threshold power ${watts(r.estimate)}`) +
     (r.cp?.problem ? `. Not stored: ${r.cp.problem}` : '')
   );
 }

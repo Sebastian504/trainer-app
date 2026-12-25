@@ -1,11 +1,11 @@
 {
   "name": "VO2max intervals",
   "category": "vo2max",
-  "description": "Warm-up, hard intervals at 120 % of FTP with easy rest at 50 %, cool-down. Set 4 repeats of 4 min for the usual 4 × 4.",
+  "description": "Warm-up, hard intervals at 120 % of threshold power with easy rest at 50 %, cool-down. Set 4 repeats of 4 min for the usual 4 × 4.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

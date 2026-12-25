@@ -33,7 +33,7 @@ describe('documentation examples', () => {
       expect(skill).toContain(`\`${word}\``);
     }
     expect(skill).not.toContain('Critical power test 1 (3 min)');
-    expect(skill).toContain('CP + W′ ÷ t');
+    expect(skill).toContain('threshold + W′ ÷ t');
   });
 
   describe('the coach links skill', () => {

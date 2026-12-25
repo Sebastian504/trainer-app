@@ -65,7 +65,7 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
   const [text, setText] = useState('');
   const [importError, setImportError] = useState<string>();
   const [importNote, setImportNote] = useState<string>();
-  const [profileOpen, setProfileOpen] = useState<{ guess?: boolean }>();
+  const [profileOpen, setProfileOpen] = useState<object>();
   /** Bumped when the profile dialog closes, so the parameters are pre-filled again */
   const [profileRev, setProfileRev] = useState(0);
   const now = Date.now();
@@ -141,7 +141,6 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
     return (
       <PowerProfileDialog
         c={c}
-        startGuess={profileOpen.guess}
         onClose={() => {
           setProfileOpen(undefined);
           setProfileRev((n) => n + 1);
@@ -250,18 +249,19 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
         <div class="panel wide picker">
           <h2>Workout</h2>
           <p class="hint ftp-line">
-            {profile.ftp ? (
+            {profile.ability ? (
               <>
-                FTP {profile.ftp.value} W, {describeValue(profile.ftp)} ·{' '}
+                Threshold power {c.profile.threshold} W,{' '}
+                {profile.ability.measured ? 'measured' : describeValue(profile.ability)} ·{' '}
                 <button class="link" onClick={() => setProfileOpen({})}>
                   Change
                 </button>
               </>
             ) : (
               <>
-                No FTP set: workouts start with an easy example value. You can{' '}
+                No threshold power set: workouts start with an easy example value. You can{' '}
                 <button class="link" onClick={() => setProfileOpen({})}>
-                  set up your FTP
+                  set up your threshold power
                 </button>{' '}
                 or{' '}
                 <button class="link" onClick={() => setFilters({ ...NO_FILTERS, noFtp: true })}>
@@ -329,10 +329,10 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
             <button
               class="chip"
               aria-pressed={filters.noFtp}
-              title="Workouts that need no FTP or other numbers"
+              title="Workouts that need no threshold power or other numbers"
               onClick={() => setFilters({ ...filters, noFtp: !filters.noFtp })}
             >
-              No FTP
+              No numbers
             </button>
           </div>
           <div class="row between">
@@ -514,7 +514,7 @@ function ParamsDialog(props: {
                     <>
                       {' · '}
                       <button class="link" type="button" onClick={props.onProfile}>
-                        {p.source === 'ftp' ? 'Set up FTP' : 'Open the power profile'}
+                        Open the power profile
                       </button>
                     </>
                   )}

@@ -1,11 +1,11 @@
 {
   "name": "Threshold blocks",
   "category": "threshold",
-  "description": "Warm-up, blocks at 98 % of FTP with 5 min of recovery after each, cool-down.",
+  "description": "Warm-up, blocks at 98 % of threshold power with 5 min of recovery after each, cool-down.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

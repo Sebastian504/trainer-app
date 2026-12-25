@@ -1,11 +1,11 @@
 {
   "name": "Easy spin",
   "category": "recovery",
-  "description": "Light spinning at 45 % of FTP to loosen the legs and recover.",
+  "description": "Light spinning at 45 % of threshold power to loosen the legs and recover.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

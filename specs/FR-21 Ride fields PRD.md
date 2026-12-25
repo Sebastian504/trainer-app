@@ -6,6 +6,8 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md), which fixes the values shown during
 
 **Status: implemented in 0.13 (FR-21.1 to FR-21.17). Tuning the field sizes and the tests on a phone and a real ride are still to do.**
 
+**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md).
+
 ## Overview
 
 The ride view shows a fixed set of values: power, 3 s power, cadence, heart rate, speed, distance, and time. A rider cannot see averages over a chosen span, the work done, how fast they are climbing, or how much is left above critical power, and a large screen shows the same few values in bigger type. This feature adds more fields, lets the rider choose which to see and in which order, and fits as many of them as the screen allows.

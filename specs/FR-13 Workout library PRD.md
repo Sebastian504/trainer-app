@@ -1,5 +1,7 @@
 # Workout library – PRD
 
+**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md).
+
 Dec 20, 2026 · @You
 
 Extends the [structured workouts PRD](FR-10%20Structured%20workouts%20PRD.md), which gave the app a workout format, an engine, and a small library of five workouts in a flat list. Requirement IDs continue the numbering (FR-13, after FR-12 in the [handlebar shifter PRD](FR-12%20Handlebar%20shifter%20PRD.md)). The coach folder that carries `library.json`, `profile.json`, and the coach skill is described in the [coach folder PRD](FR-14%20Coach%20folder%20PRD.md) (FR-14).

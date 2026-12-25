@@ -13,6 +13,7 @@ import {
 } from '../stravaHandoff';
 import type { Ride } from '../types';
 import { highestHeld, isMaxHr } from '../zones';
+import { CalibrationResult } from './RaceActivity';
 import { RaceResult } from './RaceTimes';
 import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
@@ -32,7 +33,8 @@ export function PostRideDialog(props: {
   const [copied, setCopied] = useState(false);
   const [showText, setShowText] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const ftp = c.profile.profile.ftp?.value;
+  const ftp = c.profile.threshold;
+  const rise = c.rise?.rideId === ride.id ? c.rise : undefined;
   const filename = cardFilename(ride);
 
   useEffect(() => {
@@ -82,6 +84,13 @@ export function PostRideDialog(props: {
         <p>
           {new Date(ride.startedAt).toLocaleString()} · {clock(totals(ride).timerSec)}
         </p>
+        {rise && (
+          <p class="race-outcome" role="status">
+            Your threshold power is now <strong>{rise.now} W</strong> (was {rise.was} W). You're
+            stronger than we thought. Workout targets and zones follow.
+          </p>
+        )}
+        <CalibrationResult ride={ride} />
         <RaceResult c={c} ride={ride} />
         <div class="ride-cols">
           <div class="ride-left">

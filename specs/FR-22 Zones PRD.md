@@ -6,6 +6,8 @@ Extends the [ride fields PRD](FR-21%20Ride%20fields%20PRD.md) and the power prof
 
 **Status: implemented in 0.14 (FR-22.1 to FR-22.10). The tests on a phone and against Strava with a real ride are still to do.**
 
+**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md).
+
 ## Overview
 
 The app shows watts and beats per minute, but not how hard they are for this rider. This feature adds power zones from the rider's FTP and heart rate zones from the maximum heart rate. The zone is marked on the tiles during the ride, and the time in each zone is shown after it. The number of zones and the default boundaries are those of Strava, so a ride reads the same in both places.

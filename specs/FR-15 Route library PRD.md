@@ -1,5 +1,7 @@
 # Route library – PRD
 
+**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md).
+
 Dec 20, 2026 · @You
 
 Extends the [climbs PRD](FR-11%20Climbs%20PRD.md), which gave the app routes, a route chooser, and a library of built-in and imported routes in a flat list. Requirement IDs continue the numbering (FR-15, after FR-14 in the [coach folder PRD](FR-14%20Coach%20folder%20PRD.md)). The picker follows the design of the [workout library PRD](FR-13%20Workout%20library%20PRD.md) (FR-13.15 to FR-13.17), so that the two choosers look and work alike.

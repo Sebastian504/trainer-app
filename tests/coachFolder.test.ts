@@ -265,16 +265,26 @@ describe('coach folder: rides and profile', () => {
     );
   });
 
-  it('writes profile.json with the tested FTP', async () => {
+  it('writes profile.json with the threshold power', async () => {
     await folder.writeProfile(
       { ...DEFAULT_SETTINGS, riderMass: 78 },
-      { efforts: [], ftp: { value: 232, source: 'tested', date: '2026-12-12' } },
+      {
+        efforts: [],
+        ability: {
+          cp: 232,
+          wprime: 15,
+          measured: false,
+          source: 'tested',
+          date: '2026-12-12',
+          confirmedAt: '2026-12-12T00:00:00.000Z',
+        },
+      },
     );
     const p = JSON.parse(await text(root, 'profile.json'));
     expect(p).toMatchObject({
       format: 'trainer-app-profile',
       riderMassKg: 78,
-      ftp: { watts: 232, source: 'tested', date: '2026-12-12', testedAt: '2026-12-12' },
+      ability: { state: 'entered', thresholdWatts: 232, wPrimeKj: 15, source: 'tested' },
     });
   });
 });
@@ -405,18 +415,23 @@ describe('coach folder: workout library fields and the skill', () => {
     expect(b.ok && b.value.detail).toMatch(/^Other:/);
   });
 
-  it('writes profile.json with CP, W′, and the efforts, and rewrites SKILL.md only when it changed', async () => {
+  it('writes profile.json with the ability and the efforts, and rewrites SKILL.md only when it changed', async () => {
     await folder.writeProfile(DEFAULT_SETTINGS, {
       efforts: [
         { id: 'a', seconds: 180, watts: 400, at: '2026-12-01T10:00:00Z', source: 'ride' },
         { id: 'b', seconds: 720, watts: 300, at: '2026-12-03T10:00:00Z', source: 'entered' },
       ],
-      cp: { value: 266, source: 'tested', date: '2026-12-03' },
-      wprime: { value: 25, source: 'tested', date: '2026-12-03' },
+      ability: {
+        cp: 266,
+        wprime: 25,
+        measured: false,
+        source: 'tested',
+        date: '2026-12-03',
+        confirmedAt: '2026-12-03T00:00:00.000Z',
+      },
     });
     const p = JSON.parse(await text(root, 'profile.json'));
-    expect(p.criticalPower).toEqual({ watts: 266, source: 'tested', date: '2026-12-03' });
-    expect(p.wPrimeKj).toEqual({ kj: 25, source: 'tested', date: '2026-12-03' });
+    expect(p.ability).toMatchObject({ thresholdWatts: 266, wPrimeKj: 25, date: '2026-12-03' });
     expect(p.cpEfforts).toHaveLength(2);
     expect(p.cpEfforts[0]).toMatchObject({ minutes: 3, band: 'short', counts: true });
     expect(p.cpSeries.estimate).toMatchObject({ complete: false });

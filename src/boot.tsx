@@ -149,7 +149,9 @@ export function boot(
   // a trainer test would be lost by a reload, like a result that waits for the rider
   const reloadable = () =>
     canReload(controller.recorder.status, controller.postRide !== undefined) &&
-    !controller.trainerTest;
+    !controller.trainerTest &&
+    // a warm-up would be lost too
+    !controller.race;
   const announce = async () => {
     if (announced) return;
     announced = true;

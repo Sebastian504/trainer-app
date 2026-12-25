@@ -1,11 +1,11 @@
 {
   "name": "Over-unders",
   "category": "threshold",
-  "description": "Warm-up, then 2 min just under FTP (92 %) and 1 min just over (105 %), repeated, then cool-down.",
+  "description": "Warm-up, then 2 min just under threshold power (92 %) and 1 min just over (105 %), repeated, then cool-down.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

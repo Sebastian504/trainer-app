@@ -1,11 +1,11 @@
 {
-  "name": "Critical power test",
+  "name": "Threshold test series",
   "category": "test",
-  "description": "One all-out effort between a warm-up and a cool-down. The critical power series needs three efforts of different lengths (about 3, 12, and 7 min) on separate days: the app suggests the next length and works out your critical power and W′ when it has enough. Pace each effort evenly and go as hard as you can hold for the whole time.",
+  "description": "One all-out effort between a warm-up and a cool-down. The series needs three efforts of different lengths (about 3, 12, and 7 min) on separate days: the app suggests the next length and works out your threshold power and W′ when it has enough. Pace each effort evenly and go as hard as you can hold for the whole time.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP (for easy riding only)",
+      "label": "Your threshold power (for easy riding only)",
       "unit": "W",
       "default": 150,
       "min": 40,

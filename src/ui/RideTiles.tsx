@@ -1,4 +1,5 @@
 /** The value tiles of the ride view: the rider's fields, as many as fit (FR-21) */
+import { wprimeKj } from '../powerProfile';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { layoutFields, takeFields, tileMetrics } from '../fieldLayout';
@@ -51,8 +52,9 @@ export function RideTiles({
   const live = c.state.snapshot();
   const rec = c.recorder;
   const active = rec.status === 'running' || rec.status === 'paused';
-  const { cp, wprime, ftp } = c.profile.profile;
-  const model = cp && { cp: cp.value, wprime: wprime && wprime.value * 1000 };
+  const ftp = c.profile.threshold;
+  const wprime = wprimeKj(c.profile.profile);
+  const model = ftp ? { cp: ftp, wprime: wprime && wprime * 1000 } : undefined;
   figures.update(active ? rec.ride : undefined, model);
   const history = c.graphHistory;
   const over = (key: Parameters<typeof rolling>[2], seconds: number) =>
@@ -67,7 +69,7 @@ export function RideTiles({
       route: !!c.route,
       workout: !!c.workout,
       ftp: !!ftp,
-      cp: !!cp,
+      cp: !!ftp,
       wprime: !!wprime,
     },
     s.hideEmptyFields,
@@ -202,9 +204,7 @@ export function RideTiles({
       case 'wkg.ride':
         return num(perKg(watts(id)), 1);
       case 'ftp.3s':
-        return num(
-          ftp && live.power3s !== undefined ? (live.power3s / ftp.value) * 100 : undefined,
-        );
+        return num(ftp && live.power3s !== undefined ? (live.power3s / ftp) * 100 : undefined);
       case 'cadence.now':
         return num(live.cadence);
       case 'cadence.15s':

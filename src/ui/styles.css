@@ -1030,15 +1030,20 @@ button.link {
   max-width: 28ch;
 }
 .start-choices {
-  width: min(652px, 100%); /* the tiles keep their size inside the wider padding */
+  width: min(860px, 100%); /* the tiles keep their size inside the wider padding */
 }
 .panel.start-choices {
   padding: 32px;
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
+}
+@media (max-width: 700px) {
+  .choices {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 .start-head {
   display: flex;
@@ -1058,7 +1063,7 @@ button.link {
 .close-x:hover {
   color: var(--fg);
 }
-/* Three equal choices: one shape, each with its own colour and picture */
+/* Four equal choices: one shape, each with its own colour and picture */
 .choice {
   aspect-ratio: 1;
   display: flex;
@@ -2328,7 +2333,7 @@ select.chip:disabled {
   }
 }
 
-/* Narrow phones: three columns still, with smaller words */
+/* Narrow phones: two columns, with smaller words */
 @media (max-width: 500px) {
   .choices {
     gap: 6px;
@@ -3459,4 +3464,71 @@ select.chip:disabled {
   border-radius: 14px;
   font-size: clamp(40px, 9vh, 72px);
   font-weight: 700;
+}
+
+/* ---- race (FR-28) ---- */
+
+.choice.race {
+  --tint: #f472b6;
+}
+.choice .flag .on {
+  fill: var(--fg);
+}
+.choice .flag .off {
+  fill: var(--tint);
+}
+.choice .pole {
+  stroke: var(--dim);
+}
+/* the badge sits in a span rule of the choices, which would colour and size it as the note */
+.choice strong .badge.beta,
+h2 .badge.beta {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 0.75rem;
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+/* warm-up and coaching: readable from the bike, above the ride fields */
+.coach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.coach-prompt {
+  font-size: clamp(1.4rem, 4.5vw, 2.6rem);
+  line-height: 1.15;
+}
+.coach-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.race-panel section {
+  border-top: 1px solid var(--line);
+  margin-top: 0.75rem;
+}
+.race-panel section h3,
+.race-panel section p {
+  margin: 0.5rem 0;
+}
+.race-outcome {
+  margin: 0.25rem 0;
+}
+.race-outcome .big {
+  font-size: 1.4rem;
+}
+.pp-threshold .pp-value {
+  margin-right: 0.5rem;
+  font-size: 1.4rem;
 }

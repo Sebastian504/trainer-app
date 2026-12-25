@@ -1,11 +1,11 @@
 {
-  "name": "CP intervals",
+  "name": "Intervals above threshold",
   "category": "vo2max",
-  "description": "Intervals at 108 % of your critical power, with easy rest at 50 %. Needs a critical power: ride the critical power test series first, or enter one in the power profile.",
+  "description": "Intervals at 108 % of your threshold power, with easy rest at 50 %. Needs a threshold power: measure it in the two races or the test series, or enter one in the power profile.",
   "parameters": [
     {
       "id": "cp",
-      "label": "Your critical power",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

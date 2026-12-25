@@ -1,11 +1,11 @@
 {
-  "name": "FTP test 20 min",
+  "name": "Threshold test 20 min",
   "category": "test",
-  "description": "10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. FTP estimate is 95 % of the 20 min average. Pace it evenly: start slightly below what feels possible and build. Your FTP (or a rough guess) sets only the warm-up.",
+  "description": "10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. The threshold power estimate is 95 % of the 20 min average. Pace it evenly: start slightly below what feels possible and build. Your threshold power (or a rough guess) sets only the warm-up.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP (for the warm-up only; a guess is fine)",
+      "label": "Your threshold power (for the warm-up only; a guess is fine)",
       "unit": "W",
       "default": 150,
       "min": 40,

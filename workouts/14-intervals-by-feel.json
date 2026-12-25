@@ -1,7 +1,7 @@
 {
   "name": "Intervals by feel",
   "category": "vo2max",
-  "description": "Hard and easy repeats with no power numbers, by effort: no FTP needed.",
+  "description": "Hard and easy repeats with no power numbers, by effort: no numbers needed.",
   "parameters": [
     {
       "id": "repeats",

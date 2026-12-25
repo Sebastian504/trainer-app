@@ -112,7 +112,7 @@ export class CoachSync {
     }
   }
 
-  /** SKILL.md and profile.json of an existing folder follow the app (a changed skill, a new FTP) */
+  /** SKILL.md and profile.json of an existing folder follow the app (a changed skill, a new threshold power) */
   private async refreshFiles(): Promise<void> {
     try {
       await this.folder?.writeSkill(this.deps.skill, this.deps.linksSkill);
@@ -148,7 +148,7 @@ export class CoachSync {
     this.dismissed.clear();
     await this.folder.setup(this.deps.skill, this.deps.linksSkill);
     const settings = this.deps.getSettings();
-    const ftp = this.deps.profile.profile.ftp?.value;
+    const ftp = this.deps.profile.threshold;
     // Rides from before the folder was chosen go in at once
     const n = await this.folder.writeMissing(await this.deps.getHistory(), settings, ftp);
     await this.folder.writeProfile(settings, this.deps.profile.profile, this.deps.appUrl);
@@ -253,14 +253,14 @@ export class CoachSync {
     if (this.state !== 'ready' || !this.folder) return;
     try {
       const settings = this.deps.getSettings();
-      await this.folder.writeRide(ride, settings, this.deps.profile.profile.ftp?.value);
+      await this.folder.writeRide(ride, settings, this.deps.profile.threshold);
       await this.folder.writeProfile(settings, this.deps.profile.profile, this.deps.appUrl);
     } catch (e) {
       this.lostAccess(e);
     }
   }
 
-  /** The power profile changed (FTP, CP, W′, or an effort): keep profile.json current */
+  /** The power profile changed (the ability or an effort): keep profile.json current */
   async onProfileChanged(): Promise<void> {
     if (this.state !== 'ready' || !this.folder) return;
     try {
@@ -291,7 +291,7 @@ export class CoachSync {
       const n = await this.folder.writeMissing(
         await this.deps.getHistory(),
         this.deps.getSettings(),
-        this.deps.profile.profile.ftp?.value,
+        this.deps.profile.threshold,
       );
       this.say(
         n > 0

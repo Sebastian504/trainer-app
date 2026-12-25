@@ -1,11 +1,11 @@
 {
   "name": "Big-gear strength",
   "category": "strength",
-  "description": "Warm-up, then 5 min blocks in simulation at a 4 % gradient, in a hard gear at 50 to 60 rpm, with the target of 85 % of FTP shown. Easy ERG between.",
+  "description": "Warm-up, then 5 min blocks in simulation at a 4 % gradient, in a hard gear at 50 to 60 rpm, with the target of 85 % of threshold power shown. Easy ERG between.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

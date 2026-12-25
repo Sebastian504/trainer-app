@@ -165,34 +165,39 @@ describe('the ramp test result (FR-13.12)', () => {
     return r;
   };
 
-  it('shows the best minute and 75 % of it, and stores only on "Set as my FTP"', async () => {
+  it('shows the best minute and 75 % of it, and stores only on "Set as my threshold power"', async () => {
     const { c, profile } = await finish();
     const res = c.ftpResult!;
     expect(res.kind).toBe('ramp');
     expect(res.best60).toBeGreaterThan(300);
     expect(res.estimate).toBe(Math.round(res.best60! * 0.75));
-    expect(profile.profile.ftp).toBeUndefined(); // nothing stored yet
+    expect(profile.threshold).toBeUndefined(); // nothing stored yet
     c.dismissFtpResult();
-    expect(profile.profile.ftp).toBeUndefined();
+    expect(profile.threshold).toBeUndefined();
     c.dispose();
   });
 
-  it('accepts the estimate as a tested FTP', async () => {
+  it('accepts the estimate as a tested threshold power', async () => {
     const { c, profile } = await finish(200);
     const est = c.ftpResult!.estimate!;
     expect(est).toBeGreaterThan(0);
     c.acceptFtpResult();
     expect(c.ftpResult).toBeUndefined();
-    expect(profile.profile.ftp).toEqual({ value: est, source: 'tested', date: '2026-12-01' });
+    expect(profile.profile.ability).toMatchObject({
+      cp: est,
+      measured: false,
+      source: 'tested',
+      date: '2026-12-01',
+    });
     c.dispose();
   });
 
   it('keeps the current value on "Keep my current value"', async () => {
     const profile = new ProfileStore(mem());
-    profile.set('ftp', 222, 'entered');
+    profile.enter(222, 'entered');
     const { c } = await finish(200, profile);
     c.dismissFtpResult();
-    expect(profile.profile.ftp?.value).toBe(222);
+    expect(profile.threshold).toBe(222);
     c.dispose();
   });
 
@@ -210,10 +215,10 @@ describe('the ramp test result (FR-13.12)', () => {
   });
 });
 
-describe('an FTP offer after a ride (FR-13.11)', () => {
+describe('a threshold power offer after a ride (FR-13.11)', () => {
   const ride = async (watts: number, minutes: number, current?: number) => {
     const profile = new ProfileStore(mem());
-    if (current) profile.set('ftp', current, 'entered');
+    if (current) profile.enter(current, 'entered');
     const { c } = await rig({ profile });
     c.selectWorkout(
       resolved({ name: 'x', segments: [{ type: 'steady', seconds: minutes * 60, watts }] }),
@@ -224,23 +229,33 @@ describe('an FTP offer after a ride (FR-13.11)', () => {
     return { c, profile };
   };
 
-  it('offers 190 W after 30 min with a best 20 min of 200 W and no FTP', async () => {
+  it('offers 190 W after 30 min with a best 20 min of 200 W and no threshold power', async () => {
     const { c, profile } = await ride(200, 30);
-    expect(c.ftpOffer).toBe(190);
-    c.acceptFtpOffer();
-    expect(profile.profile.ftp).toMatchObject({ value: 190, source: 'estimated' });
-    expect(c.ftpOffer).toBeUndefined();
+    expect(c.thresholdOffer).toBe(190);
+    c.acceptThresholdOffer();
+    expect(profile.profile.ability).toMatchObject({ cp: 190, source: 'estimated' });
+    expect(c.thresholdOffer).toBeUndefined();
     c.dispose();
   });
 
-  it('offers nothing when the ride was easier than the current FTP, and keeps nothing on "Not now"', async () => {
+  it('keeps nothing on "Not now"', async () => {
+    const { c, profile } = await ride(200, 30);
+    c.dismissThresholdOffer();
+    expect(profile.threshold).toBeUndefined();
+    c.dispose();
+  });
+
+  it('offers nothing with a threshold power, which the ride raises itself (FR-28.3)', async () => {
     const low = await ride(200, 30, 250);
-    expect(low.c.ftpOffer).toBeUndefined();
+    expect(low.c.thresholdOffer).toBeUndefined();
+    expect(low.c.rise).toBeUndefined();
+    expect(low.profile.threshold).toBe(250);
     low.c.dispose();
     const { c, profile } = await ride(200, 30, 150);
-    expect(c.ftpOffer).toBe(190);
-    c.dismissFtpOffer();
-    expect(profile.profile.ftp?.value).toBe(150);
+    expect(c.thresholdOffer).toBeUndefined();
+    // 200 W for 20 min, less the 15 kJ of W′ spread over them
+    expect(profile.threshold).toBeGreaterThan(150);
+    expect(c.rise).toMatchObject({ was: 150, now: profile.threshold });
     c.dispose();
   });
 });
@@ -280,7 +295,7 @@ describe('a CP test series over three days (FR-13.13)', () => {
       c.dispose();
     }
     expect(seen).toEqual([3, 12, 7]);
-    expect(profile.profile.cp).toBeUndefined(); // nothing stored without the rider's choice
+    expect(profile.threshold).toBeUndefined(); // nothing stored without the rider's choice
   });
 
   it('stores nothing from an effort that is cut short, and says why', async () => {
@@ -305,7 +320,7 @@ describe('a CP test series over three days (FR-13.13)', () => {
     c.dispose();
   });
 
-  it('stores CP and W′ on "Set as my critical power", counting an effort from elsewhere', async () => {
+  it('stores threshold power and W′ on "Set as my threshold power", counting an effort from elsewhere', async () => {
     const profile = new ProfileStore(mem());
     profile.addEffort({ seconds: 180, watts: 1, at: '2026-11-28T10:00:00Z', source: 'entered' });
     const { c } = await ride(profile, 100); // next effort: 12 min
@@ -319,9 +334,9 @@ describe('a CP test series over three days (FR-13.13)', () => {
       source: 'entered',
     });
     c.acceptFtpResult();
-    expect(profile.profile.cp).toMatchObject({ source: 'tested' });
-    expect(profile.profile.cp!.value).toBeCloseTo(eff.watts * 0.83, -1);
-    expect(profile.profile.wprime).toMatchObject({ source: 'tested' });
+    expect(profile.profile.ability).toMatchObject({ source: 'tested', measured: false });
+    expect(profile.threshold).toBeCloseTo(eff.watts * 0.83, -1);
+    expect(profile.profile.ability!.wprime).toBeGreaterThan(0);
     c.dispose();
   });
 });

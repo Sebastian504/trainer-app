@@ -109,7 +109,9 @@ export function ZonesDialog(props: {
         <h2>Zones</h2>
         {props.readOnly && <p class="hint">Locked during a ride.</p>}
         <p class="hint">
-          {props.ftp ? `Power zones use your FTP of ${props.ftp} W.` : 'Power zones need your FTP.'}{' '}
+          {props.ftp
+            ? `Power zones use your threshold power of ${props.ftp} W.`
+            : 'Power zones need your threshold power.'}{' '}
           <button type="button" class="link" onClick={props.onProfile}>
             Power profile
           </button>

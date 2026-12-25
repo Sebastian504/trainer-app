@@ -9,7 +9,8 @@ export function Milestones({ c }: { c: Controller }) {
   const active = rec.status === 'running' || rec.status === 'paused';
   let stones: Stone[];
   let cap = 'var(--accent)';
-  const r = c.route;
+  // the warm-up is a flat road, not the course
+  const r = c.warmingUp ? undefined : c.route;
   const w = c.workout;
   const pos = c.position;
   if (r) {

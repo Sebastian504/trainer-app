@@ -182,7 +182,17 @@ describe('decoding a custom workout', () => {
 describe('resolving a link', () => {
   it('selects a library workout with its default values, and the profile fills FTP', async () => {
     const { ctx } = context({
-      profile: { efforts: [], ftp: { value: 200, source: 'entered', date: '2026-12-01' } },
+      profile: {
+        efforts: [],
+        ability: {
+          cp: 200,
+          wprime: 15,
+          measured: false,
+          source: 'entered',
+          date: '2026-12-01',
+          confirmedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
     });
     const r = await resolveLink(link('workout=builtin:sweet-spot-blocks'), ctx);
     expect(r.ok).toBe(true);
@@ -195,7 +205,17 @@ describe('resolving a link', () => {
 
   it('a p. value replaces the profile value, even though the profile has one', async () => {
     const { ctx } = context({
-      profile: { efforts: [], ftp: { value: 200, source: 'entered', date: '2026-12-01' } },
+      profile: {
+        efforts: [],
+        ability: {
+          cp: 200,
+          wprime: 15,
+          measured: false,
+          source: 'entered',
+          date: '2026-12-01',
+          confirmedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
     });
     const r = await resolveLink(
       link('workout=builtin:sweet-spot-blocks&p.ftp=250&p.blocks=4'),

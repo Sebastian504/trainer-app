@@ -1,7 +1,7 @@
 {
   "name": "Ramp test",
   "category": "test",
-  "description": "The lowest-effort FTP test, about 15 to 20 minutes. A 5 min warm-up, then the power rises every minute until you can no longer hold the target: press Skip then. Your FTP estimate is 75 % of your best minute. With no FTP set it starts at 100 W and rises 20 W per minute.",
+  "description": "The lowest-effort threshold test, about 15 to 20 minutes. A 5 min warm-up, then the power rises every minute until you can no longer hold the target: press Skip then. Your threshold power estimate is 75 % of your best minute. With no threshold power set it starts at 100 W and rises 20 W per minute.",
   "parameters": [
     {
       "id": "start",

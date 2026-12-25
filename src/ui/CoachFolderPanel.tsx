@@ -11,8 +11,8 @@ export function CoachFolderPanel({ sync, onClose }: { sync: CoachSync; onClose: 
         <p class="hint">
           A folder on this computer that you share with a coach or an AI agent. Workouts and routes
           they put in <code>inbox/</code> show up here, and every finished ride is written to{' '}
-          <code>rides/</code>, with your tested FTP in <code>profile.json</code>. Nothing leaves
-          this computer. <code>SKILL.md</code> in the folder tells the agent how it works.
+          <code>rides/</code>, with your threshold power in <code>profile.json</code>. Nothing
+          leaves this computer. <code>SKILL.md</code> in the folder tells the agent how it works.
         </p>
 
         {s === 'unsupported' && (

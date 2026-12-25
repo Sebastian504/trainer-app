@@ -127,8 +127,9 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
     savePickerView(v);
     setPopup(undefined);
   };
-  const ftp = c.profile.profile.ftp;
-  const params = timeParams(settings, ftp?.value, effort, c.difficulty);
+  const ftp = c.profile.threshold;
+  const ability = c.profile.profile.ability;
+  const params = timeParams(settings, ftp, effort, c.difficulty);
   const estimate = useMemo(
     () => (params ? makeEstimator(params) : undefined),
     [params?.massKg, params?.cda, params?.crr, params?.power, params?.difficulty],
@@ -417,7 +418,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
       aria-label={label}
       value={filters[key] ?? ''}
       disabled={disabled}
-      title={disabled ? 'Set up your FTP to see times' : undefined}
+      title={disabled ? 'Set up your threshold power to see times' : undefined}
       onChange={(e) => setRange(key, e.currentTarget.value)}
     >
       <option value="">{label}</option>
@@ -435,7 +436,8 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
       {ftp && params ? (
         <>
           Times at {effortOf(effort).label}, {Math.round(effortOf(effort).share * 100)} % of your
-          FTP ({params.power} W{ftp.source === 'estimated' ? `, ${describeValue(ftp)}` : ''}) ·{' '}
+          threshold power ({params.power} W
+          {ability?.source === 'estimated' ? `, ${describeValue(ability)}` : ''}) ·{' '}
           <button
             class="link"
             aria-expanded={effortMenu}
@@ -446,9 +448,9 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
         </>
       ) : (
         <>
-          No FTP set: times are not shown.{' '}
+          No threshold power set: times are not shown.{' '}
           <button class="link" onClick={() => setProfileOpen(true)}>
-            Set up your FTP
+            Set up your threshold power
           </button>
           {'.'}
         </>
@@ -511,7 +513,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
                 </button>
               ))}
               <button class="chip" onClick={() => setProfileOpen(true)}>
-                Change FTP
+                Change threshold power
               </button>
             </div>
           )}
@@ -558,7 +560,7 @@ export function RoutePanel({ controller: c, library, onClose, onSelected }: Prop
                 {ROUTE_SORTS.map((s) => (
                   <option key={s.id} value={s.id} disabled={s.id === 'time' && !estimate}>
                     {s.label}
-                    {s.id === 'time' && !estimate ? ' (needs an FTP)' : ''}
+                    {s.id === 'time' && !estimate ? ' (needs a threshold power)' : ''}
                   </option>
                 ))}
               </select>
@@ -677,7 +679,7 @@ function EstimateNote(props: {
 }) {
   const { item, params } = props;
   if (!params || item.seconds === undefined) {
-    return <p class="hint">Set up your FTP to see how long this route takes.</p>;
+    return <p class="hint">Set up your threshold power to see how long this route takes.</p>;
   }
   return (
     <p class="hint">

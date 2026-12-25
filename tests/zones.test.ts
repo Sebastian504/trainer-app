@@ -102,7 +102,17 @@ describe('the zones of a ride (FR-22.9)', () => {
   it('go into profile.json', () => {
     const doc = buildProfile(
       { ...DEFAULT_SETTINGS, maxHr: 183 },
-      { ...emptyProfile(), ftp: { value: 200, source: 'entered', date: '2026-12-01' } },
+      {
+        ...emptyProfile(),
+        ability: {
+          cp: 200,
+          wprime: 15,
+          measured: false,
+          source: 'entered',
+          date: '2026-12-01',
+          confirmedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
     );
     expect(doc.maxHeartRate).toBe(183);
     expect(doc.powerZones.upToW).toEqual([110, 150, 180, 210, 240, 300]);

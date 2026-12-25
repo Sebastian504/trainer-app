@@ -1,15 +1,33 @@
 /**
- * The rider's power profile (FR-13.8 to FR-13.13): FTP, critical power, W′, and the efforts of the
- * critical power test series. Pure functions on plain data, plus a small store on top of
- * localStorage at the end.
+ * The rider's power profile (FR-13.8 to FR-13.13, FR-28.1): the ability (threshold power and W′),
+ * the efforts of the calibration races, and the efforts of the critical power test series. Pure
+ * functions on plain data, plus a small store on top of localStorage at the end.
  */
+import {
+  bestAverage,
+  DEFAULT_WPRIME_KJ,
+  fitAbility,
+  measuredAbility,
+  PROVISIONAL_AFTER_DAYS,
+  stateOf,
+  THRESHOLD_LIMITS,
+  valuesAt,
+  withEfforts,
+  withRide,
+  WPRIME_LIMITS,
+  type Ability,
+  type AbilityState,
+  type Effort,
+  type ValueSource,
+} from './ability';
 import type { ParamDef, ParamValues } from './workout';
 
+export { bestAverage, type ValueSource };
+
 export const LIMITS = {
-  ftp: { min: 40, max: 600 },
-  cp: { min: 40, max: 600 },
+  threshold: THRESHOLD_LIMITS,
   /** kJ */
-  wprime: { min: 2, max: 50 },
+  wprime: WPRIME_LIMITS,
 } as const;
 
 export const DAY_MS = 86_400_000;
@@ -18,15 +36,6 @@ export const EXPIRY_DAYS = 42;
 /** A tested or entered number older than this gets a "consider retesting" (FR-13.10) */
 export const RETEST_DAYS = 56;
 export const RECENT_EFFORT_H = 24;
-
-export type ValueSource = 'tested' | 'entered' | 'estimated';
-
-export interface ProfileValue {
-  value: number;
-  source: ValueSource;
-  /** ISO date, YYYY-MM-DD */
-  date: string;
-}
 
 export interface CpEffort {
   id: string;
@@ -38,12 +47,95 @@ export interface CpEffort {
   source: 'ride' | 'entered';
 }
 
+export type RaceKind = 'short' | 'long';
+
+/** A calibration race that counted */
+export interface CalibrationEffort extends Effort {
+  /** ISO time of its Start */
+  at: string;
+  /** Library id of the course */
+  course: string;
+}
+
+export interface Calibrations {
+  short?: CalibrationEffort;
+  long?: CalibrationEffort;
+  /** Tokyo was finished too fast for the model: the short race is on Zurich (FR-28.5) */
+  useZurich?: boolean;
+  /** ISO time: test efforts up to then gave nothing plausible and no longer count */
+  testsAfter?: string;
+}
+
 export interface PowerProfile {
-  ftp?: ProfileValue;
-  cp?: ProfileValue;
-  /** kJ */
-  wprime?: ProfileValue;
+  ability?: Ability;
+  calibration?: Calibrations;
+  /** The threshold power the rider last saw, to say when it declines */
+  told?: number;
   efforts: CpEffort[];
+}
+
+/** Threshold power in whole watts, as it is now */
+export function threshold(p: PowerProfile, now = Date.now()): number | undefined {
+  return p.ability && Math.round(valuesAt(p.ability, now).cp);
+}
+
+/** W′ in kJ to one decimal, as it is now */
+export function wprimeKj(p: PowerProfile, now = Date.now()): number | undefined {
+  return p.ability && Math.round(valuesAt(p.ability, now).wprime * 10) / 10;
+}
+
+/** The course of a calibration effort that was a test of the series, not a race */
+export const FROM_TEST = 'test';
+
+/**
+ * The test series effort that stands in for a race: the best one of the band that was ridden in the
+ * app, not longer ago than it takes an ability to turn provisional.
+ */
+function testEffort(p: PowerProfile, kind: RaceKind, now: number): CalibrationEffort | undefined {
+  const after = Math.max(
+    now - PROVISIONAL_AFTER_DAYS * DAY_MS,
+    Date.parse(p.calibration?.testsAfter ?? '') || 0,
+  );
+  const best = p.efforts
+    .filter((e) => e.source === 'ride' && bandOf(e.seconds) === kind && Date.parse(e.at) > after)
+    .sort((a, b) => b.watts - a.watts)[0];
+  return best && { seconds: best.seconds, watts: best.watts, at: best.at, course: FROM_TEST };
+}
+
+/**
+ * The efforts that a measurement can use: the counted races, none from before a long break, and
+ * while nothing is measured also the tests already ridden, the stronger of the two.
+ */
+export function currentCalibration(p: PowerProfile, now: number): Calibrations {
+  const state = stateOf(p.ability, now);
+  const c = p.calibration ?? {};
+  const stale = state === 'provisional' && !p.ability?.provisional;
+  const out: Calibrations = stale
+    ? {
+        ...(c.useZurich ? { useZurich: true } : {}),
+        ...(c.testsAfter ? { testsAfter: c.testsAfter } : {}),
+      }
+    : { ...c };
+  if (state === 'measured') return out;
+  for (const kind of ['short', 'long'] as const) {
+    const test = testEffort(p, kind, now);
+    if (test && test.watts > (out[kind]?.watts ?? 0)) out[kind] = test;
+  }
+  return out;
+}
+
+/** What a counted calibration race did (FR-28.2) */
+export interface CalibrationOutcome {
+  /** Threshold power now, W; absent while the other race is missing or the two do not fit */
+  now?: number;
+  /** Threshold power before this race, when there was one */
+  was?: number;
+  /** This race completed a measurement */
+  measured?: boolean;
+  /** An earlier, stronger effort of this race stands */
+  kept?: number;
+  /** Why the two races give no measurement */
+  problem?: string;
 }
 
 export const emptyProfile = (): PowerProfile => ({ efforts: [] });
@@ -75,33 +167,17 @@ export const FITNESS_LEVELS = [
 export const ftpFromLevel = (wkg: number, massKg: number): number =>
   Math.round((wkg * massKg) / 5) * 5;
 
-/** The best average over any `window` consecutive samples. Missing readings count as zero. */
-export function bestAverage(
-  power: readonly (number | undefined)[],
-  window: number,
-): number | undefined {
-  if (window < 1 || power.length < window) return undefined;
-  let sum = 0;
-  for (let i = 0; i < window; i++) sum += power[i] ?? 0;
-  let best = sum;
-  for (let i = window; i < power.length; i++) {
-    sum += (power[i] ?? 0) - (power[i - window] ?? 0);
-    if (sum > best) best = sum;
-  }
-  return best / window;
-}
-
-/** After a ride: 95 % of the best 20 min average, when it beats the current FTP (FR-13.11) */
-export function ftpOfferFromRide(
-  power: readonly (number | undefined)[],
-  current: number | undefined,
-): number | undefined {
+/**
+ * After a ride: 95 % of the best 20 min average, offered while there is no threshold power
+ * (FR-13.11); once there is one, rides raise it by themselves (FR-28.3)
+ */
+export function thresholdOfferFromRide(power: readonly (number | undefined)[]): number | undefined {
   if (power.filter((p) => p !== undefined).length < 1200) return undefined;
   const best = bestAverage(power, 1200);
   if (best === undefined) return undefined;
   const offer = Math.round(best * 0.95);
-  if (offer < LIMITS.ftp.min || offer > LIMITS.ftp.max) return undefined;
-  return current === undefined || offer > current ? offer : undefined;
+  if (offer < LIMITS.threshold.min || offer > LIMITS.threshold.max) return undefined;
+  return offer;
 }
 
 /** The best average over 60 s, and the FTP estimate of 75 % of it (FR-13.12) */
@@ -214,15 +290,15 @@ export function estimateCp(efforts: readonly CpEffort[]): Estimate {
   const wprime = Math.round(wprimeJ / 100) / 10;
   const cpR = Math.round(cp);
   if (
-    cpR < LIMITS.cp.min ||
-    cpR > LIMITS.cp.max ||
+    cpR < LIMITS.threshold.min ||
+    cpR > LIMITS.threshold.max ||
     wprime < LIMITS.wprime.min ||
     wprime > LIMITS.wprime.max
   ) {
     return {
       ok: false,
       reason: 'limits',
-      message: `The efforts give CP ${cpR} W and W′ ${wprime} kJ, which is outside what is plausible (CP ${LIMITS.cp.min} to ${LIMITS.cp.max} W, W′ ${LIMITS.wprime.min} to ${LIMITS.wprime.max} kJ). Check that every effort was maximal and evenly paced.`,
+      message: `The efforts give a threshold power of ${cpR} W and W′ ${wprime} kJ, which is outside what is plausible (threshold power ${LIMITS.threshold.min} to ${LIMITS.threshold.max} W, W′ ${LIMITS.wprime.min} to ${LIMITS.wprime.max} kJ). Check that every effort was maximal and evenly paced.`,
     };
   }
   return { ok: true, cp: cpR, wprime, complete: !!medium, efforts: ordered };
@@ -290,9 +366,8 @@ export function prefillValues(params: readonly ParamDef[], ctx: PrefillContext):
   const out: ParamValues = {};
   for (const p of params) {
     let v: number | undefined;
-    if (p.source === 'ftp') v = ctx.profile.ftp?.value;
-    else if (p.source === 'cp') v = ctx.profile.cp?.value;
-    else if (p.source === 'wprime') v = ctx.profile.wprime?.value;
+    if (p.source === 'ftp' || p.source === 'cp') v = threshold(ctx.profile);
+    else if (p.source === 'wprime') v = wprimeKj(ctx.profile);
     else if (p.source === 'cpNextEffort') v = nextEffortMinutes(ctx.profile.efforts);
     if (v !== undefined && p.source !== 'cpNextEffort') v *= p.scale ?? 1;
     if (v === undefined) {
@@ -312,8 +387,6 @@ export interface SourceNote {
   link: boolean;
 }
 
-const NAME = { ftp: 'FTP', cp: 'critical power', wprime: 'W′' } as const;
-
 /** What to show next to a pre-filled field (FR-13.10) */
 export function sourceNote(
   source: NonNullable<ParamDef['source']>,
@@ -321,24 +394,18 @@ export function sourceNote(
   now: Date = new Date(),
 ): SourceNote {
   if (source === 'cpNextEffort') {
-    return { text: 'the next effort of your critical power series', missing: false, link: true };
+    return { text: 'the next effort of your test series', missing: false, link: true };
   }
-  const v = profile[source];
-  if (!v) {
-    return {
-      text: `no ${source === 'ftp' ? 'FTP' : NAME[source]} set, easy example value`,
-      missing: true,
-      link: true,
-    };
-  }
-  const label = `your ${NAME[source]}`;
-  if (v.source === 'estimated')
+  const name = source === 'wprime' ? 'W′' : 'threshold power';
+  const a = profile.ability;
+  if (!a) return { text: `no ${name} set, easy example value`, missing: true, link: true };
+  const label = `your ${name}`;
+  if (a.measured) return { text: `${label}, measured`, missing: false, link: false };
+  if (a.source === 'estimated')
     return { text: `${label}, rough estimate`, missing: false, link: false };
-  const d = new Date(v.date);
-  const when = `${v.source} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-  const old = now.getTime() - d.getTime() > RETEST_DAYS * DAY_MS;
+  const old = now.getTime() - new Date(a.date).getTime() > RETEST_DAYS * DAY_MS;
   return {
-    text: `${label}, ${when}${old ? ', consider retesting' : ''}`,
+    text: `${label}, ${describeValue(a)}${old ? ', consider retesting' : ''}`,
     missing: false,
     link: false,
   };
@@ -359,11 +426,28 @@ export const MONTHS = [
   'Dec',
 ];
 
+const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+};
+
 /** "tested 12 Oct", "entered 3 Jan", or "rough estimate" */
-export function describeValue(v: ProfileValue): string {
-  if (v.source === 'estimated') return 'rough estimate';
-  const d = new Date(v.date);
-  return `${v.source} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+export function describeValue(v: { source: ValueSource; date: string }): string {
+  return v.source === 'estimated' ? 'rough estimate' : `${v.source} ${dayLabel(v.date)}`;
+}
+
+const STATE_NAME: Record<AbilityState, string> = {
+  none: 'Not measured',
+  entered: 'entered',
+  measured: 'measured',
+  provisional: 'provisional',
+};
+
+/** "232 W · measured", or "Not measured" */
+export function abilityLabel(p: PowerProfile, now = Date.now()): string {
+  const w = threshold(p, now);
+  const state = STATE_NAME[stateOf(p.ability, now)];
+  return w === undefined ? state : `${w} W · ${state}`;
 }
 
 // ---- storage ----
@@ -373,16 +457,69 @@ const KEY_OLD_FTP = 'trainer-app.ftp';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-const isValue = (v: unknown, kind: keyof typeof LIMITS): v is ProfileValue => {
-  const x = v as ProfileValue | null;
+/** A number with its source, as FTP, CP, and W′ were stored before FR-28 */
+interface OldValue {
+  value: number;
+  source: ValueSource;
+  date: string;
+}
+
+const SOURCES: readonly string[] = ['tested', 'entered', 'estimated'];
+
+const isOld = (v: unknown, kind: keyof typeof LIMITS): v is OldValue => {
+  const x = v as OldValue | null;
   return (
     !!x &&
     typeof x.value === 'number' &&
     checkLimit(kind, x.value) === undefined &&
-    ['tested', 'entered', 'estimated'].includes(x.source) &&
+    SOURCES.includes(x.source) &&
     typeof x.date === 'string'
   );
 };
+const isTime = (t: unknown) => typeof t === 'string' && Number.isFinite(Date.parse(t));
+const isAbility = (v: unknown): v is Ability => {
+  const x = v as Ability | null;
+  return (
+    !!x &&
+    Number.isFinite(x.cp) &&
+    Number.isFinite(x.wprime) &&
+    x.cp >= LIMITS.threshold.min &&
+    x.cp <= LIMITS.threshold.max &&
+    x.wprime >= LIMITS.wprime.min &&
+    x.wprime <= LIMITS.wprime.max &&
+    typeof x.measured === 'boolean' &&
+    SOURCES.includes(x.source) &&
+    typeof x.date === 'string' &&
+    isTime(x.confirmedAt) &&
+    (x.lastRideAt === undefined || isTime(x.lastRideAt))
+  );
+};
+const isCalibrationEffort = (v: unknown): v is CalibrationEffort => {
+  const x = v as CalibrationEffort | null;
+  return (
+    !!x &&
+    Number.isFinite(x.seconds) &&
+    x.seconds > 0 &&
+    Number.isFinite(x.watts) &&
+    typeof x.course === 'string' &&
+    isTime(x.at)
+  );
+};
+
+/** An entered ability from the old values: the CP, else the FTP (FR-28 "Entered value") */
+function takeOver(cp: unknown, ftp: unknown, wprime: unknown): Ability | undefined {
+  const v = isOld(cp, 'threshold') ? cp : isOld(ftp, 'threshold') ? ftp : undefined;
+  if (!v) return undefined;
+  return {
+    cp: v.value,
+    wprime: isOld(wprime, 'wprime') ? wprime.value : DEFAULT_WPRIME_KJ,
+    measured: false,
+    source: v.source,
+    date: v.date,
+    confirmedAt: isTime(v.date) ? new Date(v.date).toISOString() : new Date(0).toISOString(),
+  };
+}
+
 const isEffort = (e: unknown): e is CpEffort => {
   const x = e as CpEffort | null;
   return (
@@ -395,19 +532,28 @@ const isEffort = (e: unknown): e is CpEffort => {
   );
 };
 
-/** Parse what is stored, dropping what is not valid. The old FTP key is read as a tested FTP. */
+/** Parse what is stored, dropping what is not valid. Older FTP and CP values are taken over. */
 export function readProfile(storage: Store): PowerProfile {
   const out = emptyProfile();
-  let raw: Partial<PowerProfile> | null;
+  let raw: (Partial<PowerProfile> & { ftp?: unknown; cp?: unknown; wprime?: unknown }) | null;
   try {
     raw = JSON.parse(storage.getItem(KEY) ?? 'null');
   } catch {
     raw = null;
   }
   if (raw) {
-    if (isValue(raw.ftp, 'ftp')) out.ftp = raw.ftp;
-    if (isValue(raw.cp, 'cp')) out.cp = raw.cp;
-    if (isValue(raw.wprime, 'wprime')) out.wprime = raw.wprime;
+    const ability = isAbility(raw.ability) ? raw.ability : takeOver(raw.cp, raw.ftp, raw.wprime);
+    if (ability) out.ability = ability;
+    const c = raw.calibration;
+    if (c) {
+      out.calibration = {
+        ...(isCalibrationEffort(c.short) ? { short: c.short } : {}),
+        ...(isCalibrationEffort(c.long) ? { long: c.long } : {}),
+        ...(c.useZurich === true ? { useZurich: true } : {}),
+        ...(isTime(c.testsAfter) ? { testsAfter: c.testsAfter } : {}),
+      };
+    }
+    if (typeof raw.told === 'number') out.told = raw.told;
     if (Array.isArray(raw.efforts)) out.efforts = raw.efforts.filter(isEffort);
     return out;
   }
@@ -416,12 +562,14 @@ export function readProfile(storage: Store): PowerProfile {
       watts?: number;
       testedAt?: string;
     } | null;
-    if (old && typeof old.watts === 'number' && checkLimit('ftp', old.watts) === undefined) {
-      out.ftp = {
+    if (old) {
+      const ftp = {
         value: old.watts,
         source: 'tested',
         date: typeof old.testedAt === 'string' ? old.testedAt.slice(0, 10) : isoDate(new Date()),
       };
+      const ability = takeOver(undefined, ftp, undefined);
+      if (ability) out.ability = ability;
     }
   } catch {
     // nothing to migrate
@@ -446,6 +594,15 @@ export class ProfileStore {
     return this.data;
   }
 
+  /** Threshold power now, W */
+  get threshold(): number | undefined {
+    return threshold(this.data, this.now().getTime());
+  }
+
+  get state(): AbilityState {
+    return stateOf(this.data.ability, this.now().getTime());
+  }
+
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -461,31 +618,136 @@ export class ProfileStore {
     this.listeners.forEach((f) => f());
   }
 
-  /** Returns an error text when the value is outside the limits */
-  set(
-    kind: 'ftp' | 'cp' | 'wprime',
-    value: number,
-    source: ValueSource,
-    date?: string,
-  ): string | undefined {
-    const err = checkLimit(kind, value);
+  private setAbility(a: Ability | undefined): void {
+    if (a) this.data.ability = a;
+    else delete this.data.ability;
+    const w = this.threshold;
+    if (w === undefined) delete this.data.told;
+    else this.data.told = w;
+  }
+
+  /**
+   * A starting point from the rider or a test. Returns an error text when it cannot be set: a
+   * measured value is not edited (FR-28 "Entered value").
+   */
+  enter(watts: number, source: ValueSource, wprime?: number): string | undefined {
+    const err =
+      checkLimit('threshold', watts) ??
+      (wprime === undefined ? undefined : checkLimit('wprime', wprime));
     if (err) return err;
-    this.data[kind] = { value, source, date: date ?? isoDate(this.now()) };
+    if (this.data.ability?.measured) return 'A measured threshold power cannot be edited.';
+    const now = this.now();
+    this.setAbility({
+      cp: watts,
+      wprime: wprime ?? this.data.ability?.wprime ?? DEFAULT_WPRIME_KJ,
+      measured: false,
+      source,
+      date: isoDate(now),
+      confirmedAt: now.toISOString(),
+    });
     this.commit();
     return undefined;
   }
 
-  clear(kind: 'ftp' | 'cp' | 'wprime'): void {
-    delete this.data[kind];
+  /** Forget an entered value */
+  clearEntered(): void {
+    if (this.data.ability?.measured) return;
+    this.setAbility(undefined);
     this.commit();
   }
 
-  /** Both numbers of a critical power estimate at once */
-  setCp(cp: number, wprime: number, source: ValueSource): void {
-    const date = isoDate(this.now());
-    this.data.cp = { value: cp, source, date };
-    this.data.wprime = { value: wprime, source, date };
+  /** Before anything changes an ability that turned provisional: note it, drop the old efforts */
+  private settleProvisional(at: number): void {
+    const a = this.data.ability;
+    if (!a || a.provisional || stateOf(a, at) !== 'provisional') return;
+    this.data.calibration = currentCalibration(this.data, at);
+    this.data.ability = { ...a, provisional: true };
+  }
+
+  /** After a recorded ride: raise, confirm, and remember when it was (FR-28.3, FR-28.4) */
+  recordRide(power: readonly (number | undefined)[], at: number): void {
+    this.settleProvisional(at);
+    const a = this.data.ability;
+    if (!a || !power.length) return;
+    this.setAbility(withRide(a, power, at));
     this.commit();
+  }
+
+  /** A calibration race that counted: measure, or raise what is measured (FR-28.2) */
+  addCalibration(kind: RaceKind, effort: CalibrationEffort): CalibrationOutcome {
+    const at = Date.parse(effort.at);
+    this.settleProvisional(at);
+    const before = threshold(this.data, at);
+    const was = before === undefined ? {} : { was: before };
+    const calibration = currentCalibration(this.data, at);
+    const earlier = calibration[kind];
+    const kept = earlier && earlier.watts >= effort.watts ? { kept: earlier.watts } : {};
+    if (!('kept' in kept)) calibration[kind] = effort;
+    this.data.calibration = calibration;
+    const a = this.data.ability;
+    if (a && stateOf(a, at) === 'measured') {
+      this.setAbility(withEfforts(a, [effort], at));
+      this.commit();
+      return { ...was, now: threshold(this.data, at), ...kept };
+    }
+    const { short, long } = calibration;
+    if (!short || !long) {
+      this.commit();
+      return { ...was, ...kept };
+    }
+    const fit = fitAbility(short, long);
+    if (!fit.ok) {
+      // an implausible pair would block every weaker, honest repeat
+      if (fit.reason === 'limits') {
+        this.data.calibration = {
+          ...(calibration.useZurich ? { useZurich: true } : {}),
+          testsAfter: effort.at,
+        };
+      }
+      this.commit();
+      return { ...was, ...kept, problem: fit.message };
+    }
+    this.setAbility(measuredAbility(fit, at));
+    this.commit();
+    return { ...was, now: threshold(this.data, at), measured: true, ...kept };
+  }
+
+  /**
+   * A rider who has ridden a short and a long test needs no race (FR-28.2): measure from those.
+   * Returns the threshold power when it did.
+   */
+  measureFromTests(): { now: number } | undefined {
+    const at = this.now().getTime();
+    const state = stateOf(this.data.ability, at);
+    if (state === 'measured') return undefined;
+    const { short, long } = currentCalibration(this.data, at);
+    // two races were already tried when they were ridden
+    if (!short || !long || (short.course !== FROM_TEST && long.course !== FROM_TEST)) {
+      return undefined;
+    }
+    const fit = fitAbility(short, long);
+    if (!fit.ok) return undefined;
+    this.data.calibration = { ...currentCalibration(this.data, at), short, long };
+    // the decline counts from the day of the efforts, not from today
+    const ridden = Math.max(Date.parse(short.at), Date.parse(long.at));
+    this.setAbility(measuredAbility(fit, ridden));
+    this.commit();
+    return { now: this.threshold! };
+  }
+
+  useZurich(): void {
+    this.data.calibration = { ...this.data.calibration, useZurich: true };
+    this.commit();
+  }
+
+  /** The message for a threshold power that declined since the rider last saw it, once */
+  takeDecline(): { was: number; now: number } | undefined {
+    const was = this.data.told;
+    const now = this.threshold;
+    if (was === undefined || now === undefined || now >= was) return undefined;
+    this.data.told = now;
+    this.commit();
+    return { was, now };
   }
 
   addEffort(e: Omit<CpEffort, 'id'>): CpEffort {

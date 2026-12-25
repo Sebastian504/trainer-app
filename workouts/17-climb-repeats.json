@@ -1,11 +1,11 @@
 {
   "name": "Climb repeats",
   "category": "strength",
-  "description": "Warm-up, then climbs at a 6 % gradient with the target of 88 % of FTP shown, easy descent at 0 % between, cool-down. Shift to reach the target.",
+  "description": "Warm-up, then climbs at a 6 % gradient with the target of 88 % of threshold power shown, easy descent at 0 % between, cool-down. Shift to reach the target.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

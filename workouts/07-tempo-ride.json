@@ -1,11 +1,11 @@
 {
   "name": "Tempo ride",
   "category": "tempo",
-  "description": "Warm-up, one block at 80 % of FTP, cool-down.",
+  "description": "Warm-up, one block at 80 % of threshold power, cool-down.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

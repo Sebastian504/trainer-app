@@ -1,11 +1,11 @@
 {
   "name": "Sprints",
   "category": "sprint",
-  "description": "Warm-up, then 10 s all-out sprints with 4 min easy between, cool-down. The sprint is ridden in simulation: shift into a hard gear and go. The easy part is ERG at 45 % of FTP.",
+  "description": "Warm-up, then 10 s all-out sprints with 4 min easy between, cool-down. The sprint is ridden in simulation: shift into a hard gear and go. The easy part is ERG at 45 % of threshold power.",
   "parameters": [
     {
       "id": "ftp",
-      "label": "Your FTP",
+      "label": "Your threshold power",
       "unit": "W",
       "default": 150,
       "min": 40,

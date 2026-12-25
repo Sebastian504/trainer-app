@@ -14,7 +14,7 @@ import {
   nextEffortMinutes,
   seriesState,
   type CpEffort,
-  type ProfileValue,
+  wprimeKj,
 } from '../powerProfile';
 import { ConfirmDialog } from './ConfirmDialog';
 import { backdrop, noFieldsOpen } from './backdrop';
@@ -24,46 +24,65 @@ const shortDate = (iso: string) => {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 };
 
-type Kind = 'ftp' | 'cp' | 'wprime';
-const LABEL: Record<Kind, { name: string; unit: string }> = {
-  ftp: { name: 'FTP', unit: 'W' },
-  cp: { name: 'Critical power (CP)', unit: 'W' },
-  wprime: { name: 'W′', unit: 'kJ' },
-};
-
-/** One number with its source and date, and buttons to change and clear it (FR-13.9) */
-function ValueRow(props: { kind: Kind; value?: ProfileValue; c: Controller; readOnly: boolean }) {
-  const { kind, value, c, readOnly } = props;
+/** Threshold power: entered by the rider, or measured by the two races (FR-28 "The profile") */
+function Ability(props: { c: Controller; readOnly: boolean; onRaces?: () => void }) {
+  const { c, readOnly } = props;
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string>();
-  const { name, unit } = LABEL[kind];
-  const id = `pp-${kind}`;
+  const [guess, setGuess] = useState(false);
+  const p = c.profile.profile;
+  const a = p.ability;
+  const watts = c.profile.threshold;
+  const state = c.profile.state;
 
   const save = () => {
     const v = Number(text);
-    const err = text.trim() === '' ? 'Enter a number.' : checkLimit(kind, v);
+    const err = text.trim() === '' ? 'Enter a number.' : c.profile.enter(Math.round(v), 'entered');
     if (err) return setError(err);
-    c.profile.set(kind, kind === 'wprime' ? Math.round(v * 10) / 10 : Math.round(v), 'entered');
     setEditing(false);
     setError(undefined);
   };
 
   return (
-    <div class="pp-row">
+    <section class="pp-ability">
+      <h3>Ability</h3>
+      <p class="pp-threshold">
+        Threshold power:{' '}
+        {watts === undefined ? (
+          <strong>Not measured</strong>
+        ) : (
+          <>
+            <strong class="pp-value">{watts} W</strong>{' '}
+            <strong class="pp-value">{(watts / c.settings.riderMass).toFixed(2)} W/kg</strong>
+          </>
+        )}
+      </p>
+      {a && (
+        <p class="hint">
+          {state === 'entered' && `Value ${describeValue(a)}`}
+          {state === 'measured' && `Measured, last confirmed or raised ${shortDate(a.confirmedAt)}`}
+          {state === 'provisional' &&
+            `Provisional: no ride for a long time. Ride both races to measure it again.`}
+        </p>
+      )}
+      <p class="hint">
+        It sets the power of your workouts, your power zones, and route time estimates. A strong
+        ride raises it.
+      </p>
       {editing ? (
-        <>
-          <label for={id}>
+        <div class="pp-row">
+          <label for="pp-threshold">
             <span>
-              {name} ({unit})
+              Threshold power (W)
               <span class="hint">
                 {' '}
-                · {LIMITS[kind].min} to {LIMITS[kind].max}
+                · {LIMITS.threshold.min} to {LIMITS.threshold.max}
               </span>
             </span>
             <input
-              id={id}
+              id="pp-threshold"
               type="number"
               inputMode="decimal"
               value={text}
@@ -90,59 +109,71 @@ function ValueRow(props: { kind: Kind; value?: ProfileValue; c: Controller; read
               Save
             </button>
           </span>
-        </>
+        </div>
       ) : (
-        <>
-          <span>
-            <strong>{name}</strong>:{' '}
-            {value ? (
-              <>
-                <strong class="pp-value">
-                  {value.value} {unit}
-                </strong>
-                <span class="hint"> · {describeValue(value)}</span>
-              </>
-            ) : (
-              <span class="hint">not set</span>
-            )}
-          </span>
-          <span class="row">
+        <div class="row start">
+          {props.onRaces && (
+            <button class="primary" disabled={readOnly} onClick={props.onRaces}>
+              Measure in two races…
+            </button>
+          )}
+          {!a?.measured && (
             <button
               disabled={readOnly}
               onClick={() => {
-                setText(value ? String(value.value) : '');
+                setText(watts === undefined ? '' : String(watts));
                 setEditing(true);
               }}
             >
-              {value ? 'Change' : 'Set'}
+              {a ? 'Change' : 'Enter a value'}
             </button>
-            {value && (
-              <button disabled={readOnly} onClick={() => setClearing(true)}>
-                Clear
-              </button>
-            )}
-          </span>
-        </>
+          )}
+          {a && !a.measured && (
+            <button disabled={readOnly} onClick={() => setClearing(true)}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
+      {!a?.measured &&
+        (guess ? (
+          <ThresholdGuess c={c} readOnly={readOnly} onDone={() => setGuess(false)} />
+        ) : (
+          <p class="hint">
+            {!a && 'No value is needed to ride: every workout starts with an easy example value. '}
+            <button class="link" onClick={() => setGuess(true)}>
+              I don't know my threshold power
+            </button>
+          </p>
+        ))}
+      {a && (
+        <details>
+          <summary>More: W′</summary>
+          <p class="hint">
+            W′ is <strong>{wprimeKj(p)} kJ</strong>: the work you can do above your threshold power
+            before you have to ease off.
+          </p>
+        </details>
       )}
       {clearing && (
         <ConfirmDialog
-          title={`Clear your ${name}?`}
+          title="Clear your threshold power?"
           message="Workouts go back to their easy example values until you set it again."
           confirmLabel="Clear"
           danger
           onConfirm={() => {
-            c.profile.clear(kind);
+            c.profile.clearEntered();
             setClearing(false);
           }}
           onCancel={() => setClearing(false)}
         />
       )}
-    </div>
+    </section>
   );
 }
 
-/** "I don't know my FTP": a rough number from a fitness level and the rider mass (FR-13.11) */
-function FtpGuess({
+/** "I don't know my threshold power": a rough number from a fitness level and the mass (FR-13.11) */
+function ThresholdGuess({
   c,
   readOnly,
   onDone,
@@ -157,10 +188,10 @@ function FtpGuess({
   const wkg = FITNESS_LEVELS.find((l) => l.id === level)?.wkg ?? 2.5;
   const massOk = Number.isFinite(kg) && kg >= 30 && kg <= 200;
   const watts = massOk ? ftpFromLevel(wkg, kg) : undefined;
-  const ok = watts !== undefined && checkLimit('ftp', watts) === undefined;
+  const ok = watts !== undefined && checkLimit('threshold', watts) === undefined;
   return (
     <fieldset class="pp-guess">
-      <legend>Estimate your FTP</legend>
+      <legend>Estimate your threshold power</legend>
       <p class="hint">
         Pick the description that fits you best. This is a rough guide, not a test.
       </p>
@@ -188,7 +219,8 @@ function FtpGuess({
       <p class="pp-result" aria-live="polite">
         {ok ? (
           <>
-            Estimated FTP <strong>{watts} W</strong> <span class="hint">(rough estimate)</span>
+            Estimated threshold power <strong>{watts} W</strong>{' '}
+            <span class="hint">(rough estimate)</span>
           </>
         ) : (
           <span class="error">Enter a mass from 30 to 200 kg.</span>
@@ -202,7 +234,7 @@ function FtpGuess({
           onClick={() => {
             if (!ok || watts === undefined) return;
             if (kg !== c.settings.riderMass) c.updateSettings({ ...c.settings, riderMass: kg });
-            c.profile.set('ftp', watts, 'estimated');
+            c.profile.enter(watts, 'estimated');
             onDone();
           }}
         >
@@ -310,12 +342,12 @@ export function PowerProfileDialog(props: {
   onClose: () => void;
   /** Open the CP test with the next effort pre-filled */
   onRideNext?: () => void;
-  startGuess?: boolean;
+  /** Open the calibration races (FR-28.9); absent where the dialog sits over another one */
+  onRaces?: () => void;
 }) {
   const { c, onClose } = props;
   const p = c.profile.profile;
   const readOnly = c.recorder.status === 'running' || c.recorder.status === 'paused';
-  const [guess, setGuess] = useState(!!props.startGuess);
   const [adding, setAdding] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const est = estimateCp(p.efforts);
@@ -331,41 +363,22 @@ export function PowerProfileDialog(props: {
       <div class="panel wide pp">
         <h2>Power profile</h2>
         {readOnly && <p class="hint">Read-only during a ride.</p>}
-        <p class="hint">
-          Your FTP, critical power, and W′ pre-fill the power of every workout that needs them. You
-          can change or clear them at any time.
-        </p>
+        <p class="hint">Your threshold power pre-fills the power of every workout that needs it.</p>
+
+        <Ability c={c} readOnly={readOnly} onRaces={props.onRaces} />
 
         <section>
-          <ValueRow kind="ftp" value={p.ftp} c={c} readOnly={readOnly} />
-          {guess ? (
-            <FtpGuess c={c} readOnly={readOnly} onDone={() => setGuess(false)} />
-          ) : (
-            <p class="hint">
-              {!p.ftp && 'No FTP needed to ride: every workout starts with an easy example value. '}
-              <button class="link" onClick={() => setGuess(true)}>
-                I don't know my FTP
-              </button>
-            </p>
-          )}
-        </section>
-
-        <section>
-          <ValueRow kind="cp" value={p.cp} c={c} readOnly={readOnly} />
-          <ValueRow kind="wprime" value={p.wprime} c={c} readOnly={readOnly} />
-        </section>
-
-        <section>
-          <h3>Critical power test series</h3>
+          <h3>Threshold test series</h3>
           <p class="hint">
             Three all-out efforts of about 3, 12, and 7 minutes, ridden rested, normally on
-            different days. The app tells you which is next and works out CP and W′.
+            different days. The app tells you which is next and works out your threshold power and
+            W′.
           </p>
           <SeriesProgress efforts={p.efforts} />
           {est.ok ? (
             <p>
-              {est.complete ? 'Estimate' : 'Provisional estimate'}: CP <strong>{est.cp} W</strong>,
-              W′ <strong>{est.wprime} kJ</strong>
+              {est.complete ? 'Estimate' : 'Provisional estimate'}: threshold power{' '}
+              <strong>{est.cp} W</strong>, W′ <strong>{est.wprime} kJ</strong>
               {!est.complete && <span class="hint"> (the 7 min effort improves it)</span>}
             </p>
           ) : (
@@ -373,13 +386,13 @@ export function PowerProfileDialog(props: {
               <p class={est.reason === 'not-enough' ? 'hint' : 'error'}>{est.message}</p>
             )
           )}
-          {est.ok && (
+          {est.ok && !p.ability?.measured && (
             <div class="row">
               <button
                 disabled={readOnly}
-                onClick={() => c.profile.setCp(est.cp, est.wprime, 'tested')}
+                onClick={() => c.profile.enter(est.cp, 'tested', est.wprime)}
               >
-                Set as my critical power
+                Set as my threshold power
               </button>
             </div>
           )}
@@ -441,7 +454,7 @@ export function PowerProfileDialog(props: {
       {restarting && (
         <ConfirmDialog
           title="Start the series again?"
-          message="The efforts are deleted. Your stored CP and W′ stay until you change them."
+          message="The efforts are deleted. Your threshold power stays as it is."
           confirmLabel="Delete the efforts"
           danger
           onConfirm={() => {

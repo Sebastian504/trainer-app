@@ -191,6 +191,41 @@ export interface Ride {
   ftpResults?: RideFtpResult[];
   /** The zones in force at Start (FR-22.9); rides from before have none */
   zones?: RideZones;
+  /** The ability the ride was started with, which par needs later (FR-28.10) */
+  ability?: RideAbility;
+  /** Set for a calibration race (FR-28.6) */
+  calibration?: RideCalibration;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
+}
+
+export interface RideAbility {
+  /** Critical power, W */
+  cp: number;
+  wprimeKj: number;
+  state: 'entered' | 'measured' | 'provisional';
+}
+
+export interface RideCalibration {
+  kind: 'short' | 'long';
+  /** Library id of the course */
+  course: string;
+  /** The coaching target, W, when there is something to base it on (FR-28.8) */
+  targetW?: number;
+  /** Set at the finish, or at Stop for a race that did not get there */
+  result?: {
+    /** Why the race does not count; absent when it does */
+    why?: string;
+    seconds?: number;
+    /** Average over the race time, zeros included */
+    watts?: number;
+    /** Threshold power after it, and before */
+    now?: number;
+    was?: number;
+    measured?: boolean;
+    /** An earlier, stronger effort of this race stands */
+    kept?: number;
+    /** Why the two races give no measurement */
+    problem?: string;
+  };
 }
