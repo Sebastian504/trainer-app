@@ -7,6 +7,8 @@ export const MOCK_RACE_DB = 'trainer-app-races-mock';
 
 export interface RaceStore {
   list(course: string): Promise<RaceEntry[]>;
+  /** Every course, for a backup */
+  all(): Promise<RaceEntry[]>;
   /** Adds an entry, or replaces that of the same ride, and keeps the 10 best of its course */
   add(entry: RaceEntry): Promise<void>;
   delete(id: string): Promise<void>;
@@ -21,6 +23,9 @@ function beyondTable(entries: readonly RaceEntry[]): RaceEntry[] {
 
 export class MemoryRaceStore implements RaceStore {
   entries: RaceEntry[] = [];
+  async all() {
+    return structuredClone(this.entries);
+  }
   async list(course: string) {
     return structuredClone(this.entries.filter((e) => e.course === course));
   }
@@ -65,6 +70,13 @@ export class IdbRaceStore implements RaceStore {
       throw e;
     });
     return this.db;
+  }
+
+  async all() {
+    const t = (await this.open()).transaction(STORE, 'readonly');
+    const all = t.objectStore(STORE).getAll();
+    await done(t);
+    return all.result as RaceEntry[];
   }
 
   async list(course: string) {

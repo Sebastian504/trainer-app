@@ -195,6 +195,12 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 - **Download PNG** gives a 1080 × 698 px picture, the shape Strava’s website shows. A **route card** shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. A **workout card** shows the planned steps (steps you did not reach are dimmed), with duration and TSS on the milestones; after a test, one milestone shows the result. A **free ride card** shows your power over time in the colours of your zones, with time and distance on the milestones. Figures with no value are left out, and the card shows no threshold power or personal detail.
 - Nothing downloads without a click.
 
+### Backup data
+
+**☰ → Backup data** keeps your data safe, or takes it to another computer. **Download backup** gives one file with your rides, settings, power profile, race times and boards, trainer profiles, and imported workouts and routes. It holds your heart rate and weight, so keep it to yourself.
+
+To bring it in, open **☰ → Backup data** there, or **Import a backup** on the first-run screen, and choose the file. Its rides and race times are added to those already there, and its settings, profile, and libraries replace them. The app then restarts. The coach folder and the paired devices are not in the file: choose them again.
+
 ### Putting a ride on Strava
 
 A route ridden with the **difficulty below 100 %**, even for part of the ride, or with a **Skip**, is saved without positions. Strava then shows no map for it, and it cannot take a segment record with a gentler climb or a shortcut.

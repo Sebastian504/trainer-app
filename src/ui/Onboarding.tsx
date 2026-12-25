@@ -48,6 +48,8 @@ export function Onboarding(props: {
   chosen: boolean;
   onSave: (s: Settings) => void;
   onSkip: (gearing: Gearing) => void;
+  /** Coming from another address or computer */
+  onImport: () => void;
 }) {
   const [s, setS] = useState(props.settings);
   const [gearing, setGearing] = useState<Gearing | undefined>(
@@ -129,6 +131,12 @@ export function Onboarding(props: {
               : 'Choose virtual or physical gears to continue.'}
           </p>
         )}
+        <p class="hint">
+          Used the app before?{' '}
+          <button type="button" class="link" onClick={props.onImport}>
+            Import a backup
+          </button>
+        </p>
         <div class="row">
           <button
             type="button"

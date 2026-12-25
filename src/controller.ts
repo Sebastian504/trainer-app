@@ -9,6 +9,7 @@ import {
   calibrationRecordOf,
   recordingOf,
 } from './abilityRace';
+import { makeBackup, restoreBackup, type Backup } from './backup';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
 import {
   convert,
@@ -1675,6 +1676,20 @@ export class Controller {
       this.setError('other', `Export failed: ${message(e)}`);
       this.emit();
     }
+  }
+
+  /** Everything of the rider in this browser, as it is once any race being saved is in */
+  async makeBackup(): Promise<Backup> {
+    await this.raceSaving;
+    return makeBackup({ store: this.opts.store, races: this.races, boards: this.boards });
+  }
+
+  /** The app has to be reloaded afterwards */
+  async restoreBackup(backup: Backup): Promise<void> {
+    await this.raceSaving;
+    await restoreBackup(backup, { store: this.opts.store, races: this.races, boards: this.boards });
+    this.racesRev++;
+    this.boardRev++;
   }
 
   history(): Promise<Ride[]> {

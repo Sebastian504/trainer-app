@@ -11,6 +11,7 @@ import { ZonesDialog } from './ZonesDialog';
 import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
+import { BackupDialog } from './BackupDialog';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { WorkoutCard } from './WorkoutCard';
@@ -109,6 +110,7 @@ export function App({
   const [showSettings, setShowSettings] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
   const [showCal, setShowCal] = useState(false);
   const [showTest, setShowTest] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
@@ -534,6 +536,7 @@ export function App({
               title: 'App',
               items: [
                 { label: 'Settings', onSelect: () => setShowSettings(true) },
+                { label: 'Backup data', onSelect: () => setShowBackup(true) },
                 {
                   label: document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)',
                   onSelect: toggleFullscreen,
@@ -979,6 +982,7 @@ export function App({
         <Onboarding
           settings={c.settings}
           chosen={wasOnboarded()}
+          onImport={() => setShowBackup(true)}
           onSave={(s) => {
             c.updateSettings(s);
             markOnboarded();
@@ -992,6 +996,10 @@ export function App({
             setShowKeys(true);
           }}
         />
+      )}
+
+      {showBackup && (
+        <BackupDialog controller={c} riding={active} onClose={() => setShowBackup(false)} />
       )}
 
       {showKeys && <KeysInfo physical={physical} onClose={() => setShowKeys(false)} />}
