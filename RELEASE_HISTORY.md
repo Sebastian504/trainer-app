@@ -7,6 +7,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **Shift with two buttons on the handlebars.** Build them from an Arduino-type board and connect it by USB, then press **Connect Shifter**. They work while another window has focus, and in an ERG step they raise and lower the target power. See the user guide for the wiring; a case to 3D-print comes with the source code. Needs Chrome or Chromium on a computer.
 - **The app connects your trainer and heart-rate strap again at the next start**, where the browser allows it. In Chrome this takes a setting once; see the user guide.
 - **New built-in routes:** Etna, Kotor, Lanzarote, Mt Blue Sky, Petersberg, and Puerto de la Ragua (from La Calahorra).
+- **More built-in routes, most of them short:** Auckland, Cottonwood Canyon, Dutch Headwind Championships (short), Lima, Marburg, Montreal, Porto, Tokyo, and Zurich (short). Some come with a typical local wind.
 - **The shifter is connected with its button only.** Reconnecting it by itself could leave it connected but not shifting.
 - **Ride time estimates** in the route list are a little closer to the full calculation.
 - **Every `.fit` file is now a virtual ride**, and the FIT sport type setting is gone. A route ridden below 100 % difficulty, or with a skip, is saved without positions, so Strava shows no map and matches no segments. Before, it was marked as indoor cycling, and removing the Indoor tag on Strava put it on the leaderboards; check the rides you have already uploaded that way.

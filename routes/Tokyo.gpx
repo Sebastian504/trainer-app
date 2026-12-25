@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+ <metadata>
+  <name>Tokyo</name>
+  <author>
+   <name>Sebastian Bossung</name>
+   <link href="https://www.strava.com/athletes/10094063"/>
+  </author>
+  <copyright author="OpenStreetMap contributors">
+   <year>2020</year>
+   <license>https://www.openstreetmap.org/copyright</license>
+  </copyright>
+  <link href="https://www.strava.com/routes/3571486341938262442"/>
+ </metadata>
+ <trk>
+  <name>Tokyo</name>
+  <link href="https://www.strava.com/routes/3571486341938262442"/>
+  <type>cycling</type>
+  <trkseg>
+   <trkpt lat="35.68663" lon="139.76136000000002">
+    <ele>8.25</ele>
+   </trkpt>
+   <trkpt lat="35.687110000000004" lon="139.7615">
+    <ele>8.48</ele>
+   </trkpt>
+   <trkpt lat="35.68722" lon="139.76152000000002">
+    <ele>8.350000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.687340000000006" lon="139.7615">
+    <ele>8.31</ele>
+   </trkpt>
+   <trkpt lat="35.687850000314405" lon="139.7613050011866">
+    <ele>8.24</ele>
+   </trkpt>
+   <trkpt lat="35.68836" lon="139.76111">
+    <ele>8.07</ele>
+   </trkpt>
+   <trkpt lat="35.6892" lon="139.76083">
+    <ele>7.9700000000000015</ele>
+   </trkpt>
+   <trkpt lat="35.689350000000005" lon="139.76072000000002">
+    <ele>8.3</ele>
+   </trkpt>
+   <trkpt lat="35.68945" lon="139.76062000000002">
+    <ele>8.5</ele>
+   </trkpt>
+   <trkpt lat="35.69001" lon="139.75991000000002">
+    <ele>8.100000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.69005" lon="139.75984000000003">
+    <ele>8.100000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.69019000174469" lon="139.75919000115164">
+    <ele>8.440000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.69033" lon="139.75854">
+    <ele>8.450000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.69048000431313" lon="139.75752000184258">
+    <ele>8.540000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.690630000000006" lon="139.75650000000002">
+    <ele>9.160000000000002</ele>
+   </trkpt>
+   <trkpt lat="35.69064" lon="139.75634000000002">
+    <ele>9.02</ele>
+   </trkpt>
+   <trkpt lat="35.69062" lon="139.75624000000002">
+    <ele>9.02</ele>
+   </trkpt>
+   <trkpt lat="35.690340000000006" lon="139.75549">
+    <ele>10.730000000000002</ele>
+   </trkpt>
+   <trkpt lat="35.690000000000005" lon="139.75463000000002">
+    <ele>14.020000000000001</ele>
+   </trkpt>
+   <trkpt lat="35.689730000000004" lon="139.75407">
+    <ele>15.63</ele>
+   </trkpt>
+   <trkpt lat="35.689310000000006" lon="139.75326">
+    <ele>17.580000000000002</ele>
+   </trkpt>
+   <trkpt lat="35.68925" lon="139.75299">
+    <ele>17.92</ele>
+   </trkpt>
+   <trkpt lat="35.68925" lon="139.75297">
+    <ele>17.94</ele>
+   </trkpt>
+   <trkpt lat="35.689240000000005" lon="139.75285000000002">
+    <ele>18.36</ele>
+   </trkpt>
+   <trkpt lat="35.68925" lon="139.75273">
+    <ele>18.36</ele>
+   </trkpt>
+   <trkpt lat="35.689330000000005" lon="139.75253">
+    <ele>18.96</ele>
+   </trkpt>
+   <trkpt lat="35.68952" lon="139.75227">
+    <ele>20.57</ele>
+   </trkpt>
+   <trkpt lat="35.68959" lon="139.75214000000003">
+    <ele>20.990000000000002</ele>
+   </trkpt>
+   <trkpt lat="35.68961" lon="139.75206">
+    <ele>21.380000000000003</ele>
+   </trkpt>
+   <trkpt lat="35.689620000000005" lon="139.75187000000003">
+    <ele>22.04</ele>
+   </trkpt>
+   <trkpt lat="35.68958" lon="139.75158000000002">
+    <ele>22.73</ele>
+   </trkpt>
+   <trkpt lat="35.68952" lon="139.75135">
+    <ele>23.12</ele>
+   </trkpt>
+   <trkpt lat="35.689220000000006" lon="139.75063">
+    <ele>25.240000000000002</ele>
+   </trkpt>
+   <trkpt lat="35.689130000000006" lon="139.75049">
+    <ele>25.240000000000002</ele>
+   </trkpt>
+  </trkseg>
+ </trk>
+</gpx>

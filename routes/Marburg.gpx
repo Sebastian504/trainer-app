@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+ <metadata>
+  <name>Marburg</name>
+  <author>
+   <name>Sebastian Bossung</name>
+   <link href="https://www.strava.com/athletes/10094063"/>
+  </author>
+  <copyright author="OpenStreetMap contributors">
+   <year>2020</year>
+   <license>https://www.openstreetmap.org/copyright</license>
+  </copyright>
+  <link href="https://www.strava.com/routes/3571477441256532394"/>
+ </metadata>
+ <trk>
+  <name>Marburg</name>
+  <link href="https://www.strava.com/routes/3571477441256532394"/>
+  <type>cycling</type>
+  <trkseg>
+   <trkpt lat="50.80773000000001" lon="8.77224">
+    <ele>186.84</ele>
+   </trkpt>
+   <trkpt lat="50.80767" lon="8.772170000000001">
+    <ele>186.91000000000003</ele>
+   </trkpt>
+   <trkpt lat="50.80774" lon="8.771980000000001">
+    <ele>187.62</ele>
+   </trkpt>
+   <trkpt lat="50.80780000000001" lon="8.77092">
+    <ele>194.15</ele>
+   </trkpt>
+   <trkpt lat="50.808060000000005" lon="8.770940000000001">
+    <ele>197.47</ele>
+   </trkpt>
+   <trkpt lat="50.80812" lon="8.770980000000002">
+    <ele>198.62</ele>
+   </trkpt>
+   <trkpt lat="50.80821" lon="8.77124">
+    <ele>201.68000000000004</ele>
+   </trkpt>
+   <trkpt lat="50.808400000000006" lon="8.77149">
+    <ele>203.61</ele>
+   </trkpt>
+   <trkpt lat="50.808420000000005" lon="8.77153">
+    <ele>203.97</ele>
+   </trkpt>
+   <trkpt lat="50.808490000000006" lon="8.771590000000002">
+    <ele>204.8</ele>
+   </trkpt>
+   <trkpt lat="50.808600000000006" lon="8.771640000000001">
+    <ele>206.0</ele>
+   </trkpt>
+   <trkpt lat="50.808840000000004" lon="8.771700000000001">
+    <ele>210.22000000000003</ele>
+   </trkpt>
+   <trkpt lat="50.80899" lon="8.77163">
+    <ele>212.89000000000001</ele>
+   </trkpt>
+   <trkpt lat="50.809090000000005" lon="8.771550000000001">
+    <ele>213.88000000000002</ele>
+   </trkpt>
+   <trkpt lat="50.80942" lon="8.77116">
+    <ele>218.39000000000001</ele>
+   </trkpt>
+   <trkpt lat="50.80913" lon="8.77053">
+    <ele>219.62</ele>
+   </trkpt>
+   <trkpt lat="50.80971" lon="8.770150000000001">
+    <ele>226.27</ele>
+   </trkpt>
+   <trkpt lat="50.80969" lon="8.77003">
+    <ele>226.63000000000002</ele>
+   </trkpt>
+   <trkpt lat="50.809470000000005" lon="8.769390000000001">
+    <ele>232.25</ele>
+   </trkpt>
+   <trkpt lat="50.80966" lon="8.76923">
+    <ele>236.36</ele>
+   </trkpt>
+   <trkpt lat="50.80975" lon="8.769200000000001">
+    <ele>236.36</ele>
+   </trkpt>
+   <trkpt lat="50.809920000000005" lon="8.76919">
+    <ele>240.33</ele>
+   </trkpt>
+   <trkpt lat="50.80997000000001" lon="8.769160000000001">
+    <ele>241.98000000000002</ele>
+   </trkpt>
+   <trkpt lat="50.810030000000005" lon="8.769070000000001">
+    <ele>244.96</ele>
+   </trkpt>
+   <trkpt lat="50.810050000000004" lon="8.76899">
+    <ele>244.96</ele>
+   </trkpt>
+   <trkpt lat="50.810050000000004" lon="8.76896">
+    <ele>245.04</ele>
+   </trkpt>
+   <trkpt lat="50.80995" lon="8.768730000000001">
+    <ele>245.04</ele>
+   </trkpt>
+   <trkpt lat="50.80978" lon="8.768460000000001">
+    <ele>253.38</ele>
+   </trkpt>
+   <trkpt lat="50.8096" lon="8.767930000000002">
+    <ele>260.32</ele>
+   </trkpt>
+   <trkpt lat="50.80955" lon="8.767570000000001">
+    <ele>263.69000000000005</ele>
+   </trkpt>
+   <trkpt lat="50.809560000000005" lon="8.76725">
+    <ele>265.46000000000004</ele>
+   </trkpt>
+   <trkpt lat="50.80964" lon="8.76683">
+    <ele>269.22</ele>
+   </trkpt>
+   <trkpt lat="50.809810000000006" lon="8.76628">
+    <ele>275.71</ele>
+   </trkpt>
+   <trkpt lat="50.80989" lon="8.76619">
+    <ele>276.90000000000003</ele>
+   </trkpt>
+  </trkseg>
+ </trk>
+</gpx>

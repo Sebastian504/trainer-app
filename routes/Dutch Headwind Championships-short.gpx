@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ta="urn:trainer-app:gpx:1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+ <metadata>
+  <name>Dutch Headwind Championships-short</name>
+  <author>
+   <name>Sebastian Bossung</name>
+   <link href="https://www.strava.com/athletes/10094063"/>
+  </author>
+  <copyright author="OpenStreetMap contributors">
+   <year>2020</year>
+   <license>https://www.openstreetmap.org/copyright</license>
+  </copyright>
+  <link href="https://www.strava.com/routes/3570760301723941866"/>
+ </metadata>
+ <trk>
+  <name>Dutch Headwind Championships-short</name>
+  <link href="https://www.strava.com/routes/3570760301723941866"/>
+  <type>cycling</type>
+  <extensions>
+   <ta:wind from="337.5" speed="22.2"/>
+  </extensions>
+  <trkseg>
+   <trkpt lat="51.600260000000006" lon="3.6820600000000003">
+    <ele>10.16</ele>
+   </trkpt>
+   <trkpt lat="51.60045" lon="3.68209">
+    <ele>10.32</ele>
+   </trkpt>
+   <trkpt lat="51.60098000000001" lon="3.6821900000000003">
+    <ele>10.68</ele>
+   </trkpt>
+   <trkpt lat="51.601857500908466" lon="3.6823093403954656">
+    <ele>10.650000000000002</ele>
+   </trkpt>
+   <trkpt lat="51.602735001695926" lon="3.6824286854033748">
+    <ele>10.64</ele>
+   </trkpt>
+   <trkpt lat="51.603612502362374" lon="3.6825480350240483">
+    <ele>10.63</ele>
+   </trkpt>
+   <trkpt lat="51.60449000290779" lon="3.68266738925781">
+    <ele>10.49</ele>
+   </trkpt>
+   <trkpt lat="51.60536750333218" lon="3.682786748104983">
+    <ele>10.540000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.60624500363555" lon="3.68290611156589">
+    <ele>10.48</ele>
+   </trkpt>
+   <trkpt lat="51.60712250381784" lon="3.683025479640854">
+    <ele>10.47</ele>
+   </trkpt>
+   <trkpt lat="51.608000003879106" lon="3.6831448523301975">
+    <ele>10.66</ele>
+   </trkpt>
+   <trkpt lat="51.60887750381929" lon="3.683264229634243">
+    <ele>10.67</ele>
+   </trkpt>
+   <trkpt lat="51.6097550036384" lon="3.6833836115533143">
+    <ele>10.790000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.610632503336426" lon="3.683502998087734">
+    <ele>10.55</ele>
+   </trkpt>
+   <trkpt lat="51.61151000291337" lon="3.683622389237826">
+    <ele>10.450000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.61238750236921" lon="3.6837417850039125">
+    <ele>10.38</ele>
+   </trkpt>
+   <trkpt lat="51.613265001703944" lon="3.683861185386316">
+    <ele>10.530000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.61414250091756" lon="3.6839805903853615">
+    <ele>10.94</ele>
+   </trkpt>
+   <trkpt lat="51.61502" lon="3.6841000000000004">
+    <ele>12.14</ele>
+   </trkpt>
+   <trkpt lat="51.61553000000001" lon="3.6841100000000004">
+    <ele>12.08</ele>
+   </trkpt>
+   <trkpt lat="51.615930000000006" lon="3.6840100000000002">
+    <ele>10.92</ele>
+   </trkpt>
+  </trkseg>
+ </trk>
+</gpx>

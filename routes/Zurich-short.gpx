@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+ <metadata>
+  <name>Zurich-short</name>
+  <author>
+   <name>Sebastian Bossung</name>
+   <link href="https://www.strava.com/athletes/10094063"/>
+  </author>
+  <copyright author="OpenStreetMap contributors">
+   <year>2020</year>
+   <license>https://www.openstreetmap.org/copyright</license>
+  </copyright>
+  <link href="https://www.strava.com/routes/3571460960468850768"/>
+ </metadata>
+ <trk>
+  <name>Zurich-short</name>
+  <link href="https://www.strava.com/routes/3571460960468850768"/>
+  <type>cycling</type>
+  <trkseg>
+   <trkpt lat="47.36184" lon="8.54765">
+    <ele>409.71000000000004</ele>
+   </trkpt>
+   <trkpt lat="47.362390000000005" lon="8.5473">
+    <ele>409.90000000000003</ele>
+   </trkpt>
+   <trkpt lat="47.362565001664855" lon="8.547914998030727">
+    <ele>410.57000000000005</ele>
+   </trkpt>
+   <trkpt lat="47.36274" lon="8.548530000000001">
+    <ele>411.09</ele>
+   </trkpt>
+   <trkpt lat="47.362990001695174" lon="8.549159996936996">
+    <ele>411.53</ele>
+   </trkpt>
+   <trkpt lat="47.363240000000005" lon="8.549790000000002">
+    <ele>412.25000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.36364000344948" lon="8.550679993262856">
+    <ele>413.46000000000004</ele>
+   </trkpt>
+   <trkpt lat="47.36404" lon="8.55157">
+    <ele>418.1</ele>
+   </trkpt>
+   <trkpt lat="47.36450000000001" lon="8.552480000000001">
+    <ele>420.47</ele>
+   </trkpt>
+   <trkpt lat="47.36513" lon="8.55321">
+    <ele>427.7</ele>
+   </trkpt>
+   <trkpt lat="47.364740000000005" lon="8.55413">
+    <ele>428.39000000000004</ele>
+   </trkpt>
+   <trkpt lat="47.36468000000001" lon="8.55429">
+    <ele>428.39000000000004</ele>
+   </trkpt>
+   <trkpt lat="47.36464" lon="8.5545">
+    <ele>428.45000000000005</ele>
+   </trkpt>
+   <trkpt lat="47.36468000000001" lon="8.554540000000001">
+    <ele>428.6</ele>
+   </trkpt>
+   <trkpt lat="47.36478" lon="8.55475">
+    <ele>428.98</ele>
+   </trkpt>
+   <trkpt lat="47.36496" lon="8.55493">
+    <ele>429.13</ele>
+   </trkpt>
+   <trkpt lat="47.36507" lon="8.55498">
+    <ele>429.44000000000005</ele>
+   </trkpt>
+   <trkpt lat="47.36545" lon="8.55535">
+    <ele>430.74</ele>
+   </trkpt>
+   <trkpt lat="47.3656" lon="8.5556">
+    <ele>430.74</ele>
+   </trkpt>
+   <trkpt lat="47.36587" lon="8.55619">
+    <ele>432.12000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.366170000000004" lon="8.55691">
+    <ele>433.50000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.36654500304916" lon="8.557739994217734">
+    <ele>435.15000000000003</ele>
+   </trkpt>
+   <trkpt lat="47.36692" lon="8.558570000000001">
+    <ele>437.62</ele>
+   </trkpt>
+   <trkpt lat="47.36753" lon="8.557910000000001">
+    <ele>437.18</ele>
+   </trkpt>
+   <trkpt lat="47.36815000000001" lon="8.557260000000001">
+    <ele>436.93</ele>
+   </trkpt>
+   <trkpt lat="47.368410000000004" lon="8.55694">
+    <ele>436.96</ele>
+   </trkpt>
+   <trkpt lat="47.3680250028918" lon="8.556139994386688">
+    <ele>433.72</ele>
+   </trkpt>
+   <trkpt lat="47.36764" lon="8.555340000000001">
+    <ele>431.46</ele>
+   </trkpt>
+   <trkpt lat="47.367340000000006" lon="8.55471">
+    <ele>430.22</ele>
+   </trkpt>
+   <trkpt lat="47.367890002593654" lon="8.554160011507363">
+    <ele>430.50000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.36844000255655" lon="8.553610011544636">
+    <ele>430.75</ele>
+   </trkpt>
+   <trkpt lat="47.368990000000004" lon="8.55306">
+    <ele>430.89000000000004</ele>
+   </trkpt>
+   <trkpt lat="47.369710000000005" lon="8.552330000000001">
+    <ele>429.18000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.36986" lon="8.55226">
+    <ele>429.00000000000006</ele>
+   </trkpt>
+   <trkpt lat="47.37003000280547" lon="8.551450002837196">
+    <ele>428.38000000000005</ele>
+   </trkpt>
+   <trkpt lat="47.370200000000004" lon="8.550640000000001">
+    <ele>427.93</ele>
+   </trkpt>
+   <trkpt lat="47.370360002173655" lon="8.549935002084139">
+    <ele>427.66</ele>
+   </trkpt>
+   <trkpt lat="47.370520000000006" lon="8.549230000000001">
+    <ele>427.38000000000005</ele>
+   </trkpt>
+  </trkseg>
+ </trk>
+</gpx>

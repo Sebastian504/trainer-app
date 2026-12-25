@@ -63,21 +63,30 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | id | name |
 | --- | --- |
 | `builtin:albispass-from-z-rich` | Albispass from Zürich |
+| `builtin:auckland` | Auckland |
 | `builtin:camino-de-st-jacques-from-st-jean` | Camino de St Jacques (from St Jean) |
 | `builtin:col-de-la-madone` | Col de la Madone |
 | `builtin:col-des-borderes` | Col des Borderes |
+| `builtin:cottonwood-canyon` | Cottonwood Canyon |
 | `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
+| `builtin:dutch-headwind-championships-short` | Dutch Headwind Championships-short |
 | `builtin:dutch-headwind-championships` | Dutch Headwind Championships |
 | `builtin:etna` | Etna |
 | `builtin:gotthard-tremola` | Gotthard (Tremola) |
 | `builtin:kotor` | Kotor |
 | `builtin:lanzarote` | Lanzarote |
+| `builtin:lima` | Lima |
+| `builtin:marburg` | Marburg |
+| `builtin:montreal` | Montreal |
 | `builtin:mt-blue-sky` | Mt Blue Sky |
 | `builtin:mt-ventoux` | Mt Ventoux |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |
 | `builtin:petersberg` | Petersberg |
+| `builtin:porto` | Porto |
 | `builtin:puerto-de-la-ragua-from-la-calahorra` | Puerto de la Ragua (from La Calahorra) |
+| `builtin:tokyo` | Tokyo |
 | `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
+| `builtin:zurich-short` | Zurich-short |
 
 <!-- built-ins:end -->
 <!-- prettier-ignore-end -->

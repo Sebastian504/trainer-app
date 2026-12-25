@@ -43,3 +43,6 @@ tmp/
 
 # CAD backup files
 *.bak
+
+# Long-term v2 PRDs, not published yet
+specs/longterm-v2/
