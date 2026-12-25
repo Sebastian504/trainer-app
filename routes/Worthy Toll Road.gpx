@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+ <metadata>
+  <name>Worthy Toll Road</name>
+  <author>
+   <name>Sebastian Bossung</name>
+   <link href="https://www.strava.com/athletes/10094063"/>
+  </author>
+  <copyright author="OpenStreetMap contributors">
+   <year>2020</year>
+   <license>https://www.openstreetmap.org/copyright</license>
+  </copyright>
+  <link href="https://www.strava.com/routes/3571532860202013928"/>
+ </metadata>
+ <trk>
+  <name>Worthy Toll Road</name>
+  <link href="https://www.strava.com/routes/3571532860202013928"/>
+  <type>cycling</type>
+  <trkseg>
+   <trkpt lat="51.22144" lon="-3.6362500000000004">
+    <ele>30.080000000000002</ele>
+   </trkpt>
+   <trkpt lat="51.22144" lon="-3.63634">
+    <ele>30.080000000000002</ele>
+   </trkpt>
+   <trkpt lat="51.22135" lon="-3.6365000000000003">
+    <ele>32.080000000000005</ele>
+   </trkpt>
+   <trkpt lat="51.22083000000001" lon="-3.63695">
+    <ele>39.370000000000005</ele>
+   </trkpt>
+   <trkpt lat="51.22048" lon="-3.63695">
+    <ele>43.52</ele>
+   </trkpt>
+   <trkpt lat="51.22005000000001" lon="-3.63701">
+    <ele>50.400000000000006</ele>
+   </trkpt>
+   <trkpt lat="51.21989000000001" lon="-3.63716">
+    <ele>53.370000000000005</ele>
+   </trkpt>
+   <trkpt lat="51.21952000310176" lon="-3.6380050066559853">
+    <ele>62.39000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.219150000000006" lon="-3.63885">
+    <ele>72.55</ele>
+   </trkpt>
+   <trkpt lat="51.218990000000005" lon="-3.63993">
+    <ele>83.73</ele>
+   </trkpt>
+   <trkpt lat="51.21896" lon="-3.6403600000000003">
+    <ele>86.57000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.218680000000006" lon="-3.64122">
+    <ele>94.98</ele>
+   </trkpt>
+   <trkpt lat="51.2186" lon="-3.6416100000000005">
+    <ele>100.84000000000002</ele>
+   </trkpt>
+   <trkpt lat="51.21849" lon="-3.64191">
+    <ele>105.63000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.21782" lon="-3.64279">
+    <ele>119.5</ele>
+   </trkpt>
+   <trkpt lat="51.2177" lon="-3.64298">
+    <ele>119.5</ele>
+   </trkpt>
+   <trkpt lat="51.217380000000006" lon="-3.6440500000000005">
+    <ele>133.96</ele>
+   </trkpt>
+   <trkpt lat="51.217130000000004" lon="-3.6445900000000004">
+    <ele>143.91</ele>
+   </trkpt>
+   <trkpt lat="51.217000000000006" lon="-3.6450700000000005">
+    <ele>148.57</ele>
+   </trkpt>
+   <trkpt lat="51.21672" lon="-3.6455500000000005">
+    <ele>151.3</ele>
+   </trkpt>
+   <trkpt lat="51.21660000000001" lon="-3.6456100000000005">
+    <ele>154.84</ele>
+   </trkpt>
+   <trkpt lat="51.21642000000001" lon="-3.64562">
+    <ele>157.52</ele>
+   </trkpt>
+   <trkpt lat="51.216120000000004" lon="-3.64556">
+    <ele>162.95000000000002</ele>
+   </trkpt>
+   <trkpt lat="51.215880000000006" lon="-3.64583">
+    <ele>168.22</ele>
+   </trkpt>
+   <trkpt lat="51.215270000000004" lon="-3.64596">
+    <ele>178.11</ele>
+   </trkpt>
+   <trkpt lat="51.21491" lon="-3.6459">
+    <ele>183.27</ele>
+   </trkpt>
+   <trkpt lat="51.214420000000004" lon="-3.6459">
+    <ele>187.64000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.21412" lon="-3.6459">
+    <ele>190.39</ele>
+   </trkpt>
+   <trkpt lat="51.213910000000006" lon="-3.64597">
+    <ele>192.89000000000001</ele>
+   </trkpt>
+   <trkpt lat="51.21383" lon="-3.6459500000000005">
+    <ele>194.47</ele>
+   </trkpt>
+   <trkpt lat="51.2137" lon="-3.6457500000000005">
+    <ele>196.11</ele>
+   </trkpt>
+   <trkpt lat="51.21352" lon="-3.6455800000000003">
+    <ele>196.84</ele>
+   </trkpt>
+   <trkpt lat="51.213330000000006" lon="-3.64537">
+    <ele>199.02</ele>
+   </trkpt>
+   <trkpt lat="51.21312" lon="-3.64529">
+    <ele>201.4</ele>
+   </trkpt>
+   <trkpt lat="51.21298" lon="-3.6453">
+    <ele>202.77</ele>
+   </trkpt>
+   <trkpt lat="51.21256" lon="-3.6457400000000004">
+    <ele>207.40000000000003</ele>
+   </trkpt>
+  </trkseg>
+ </trk>
+</gpx>

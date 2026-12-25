@@ -80,11 +80,14 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | `builtin:montreal` | Montreal |
 | `builtin:mt-blue-sky` | Mt Blue Sky |
 | `builtin:mt-ventoux` | Mt Ventoux |
+| `builtin:ny-central-park` | NY Central Park |
 | `builtin:nufenen-pass-north` | Nufenen Pass (North) |
 | `builtin:petersberg` | Petersberg |
+| `builtin:porlock-toll-road-british-national-hillclimb-championships-2026` | Porlock Toll Road (British National Hillclimb Championships 2026) |
 | `builtin:porto` | Porto |
 | `builtin:puerto-de-la-ragua-from-la-calahorra` | Puerto de la Ragua (from La Calahorra) |
 | `builtin:tokyo` | Tokyo |
+| `builtin:worthy-toll-road` | Worthy Toll Road |
 | `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
 | `builtin:zurich-short` | Zurich-short |
 

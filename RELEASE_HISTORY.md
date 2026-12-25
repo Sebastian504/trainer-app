@@ -9,6 +9,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **A board of your own races** on every race course, and your **race form** in the Power profile after three ranked races.
 - A race ridden in one piece counts toward your threshold power at its own length, so every hard race makes the next par harder.
 - With a threshold power you entered yourself, scores are marked unofficial.
+- **New built-in routes:** NY Central Park, Porlock Toll Road, and Worthy Toll Road.
 - The warm-up before a race now shows a graph of the suggested effort, with a short push before you ease off.
 
 ## 0.21: Rider ability
