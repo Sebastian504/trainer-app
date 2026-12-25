@@ -1,4 +1,4 @@
-# Trainer App: notes for Claude
+# Parborne: notes for Claude
 
 A browser app (Preact, Vite, TypeScript) that drives a smart trainer over Web Bluetooth. The README describes the app, `specs/` holds the PRDs, `docs/` holds the user documentation (built to HTML pages by `npm run docs`, which also publishes the two coach skills as `skill-*.html` and `skill-*.md`; link to a skill from the docs by its repo path, `../skills/<name>/SKILL.md`, and the build rewrites it).
 

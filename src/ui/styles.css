@@ -2531,13 +2531,11 @@ select.chip:disabled {
   height: 40px;
   flex: none;
 }
-.logo .ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
+.logo .head {
+  fill: #fb923c;
 }
-.logo .peak {
-  fill: var(--accent);
+.logo .stone {
+  fill: var(--fg);
 }
 
 /* small screens: no logo, a flat gradient panel and stones */

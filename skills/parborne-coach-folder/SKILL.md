@@ -1,11 +1,11 @@
 ---
-name: trainer-coach-folder
-description: Coach a cyclist who rides a smart trainer with the Trainer app. Use when the user wants workouts or routes added to their trainer app, wants to look at a finished ride, or asks about their threshold power, FTP, or training history. Works through plain files in a shared folder (the "coach folder"), so no server or API is involved.
+name: parborne-coach-folder
+description: Coach a cyclist who rides a smart trainer with Parborne. Use when the user wants workouts or routes added to the app, wants to look at a finished ride, or asks about their threshold power, FTP, or training history. Works through plain files in a shared folder (the "coach folder"), so no server or API is involved.
 ---
 
-# Trainer app: the coach folder
+# Parborne: the coach folder
 
-The rider uses a web app (the Trainer app) with a smart trainer. They chose a folder on this computer and shared it with the app. You and the app exchange files through it:
+The rider uses a web app (Parborne) with a smart trainer. They chose a folder on this computer and shared it with the app. You and the app exchange files through it:
 
 - **You write** workouts and routes into `inbox/`. The app offers them to the rider, who adds them to the app's library.
 - **The app writes** every finished ride, and the rider's power profile (threshold power, W′, and test efforts), into the folder. You read them.
@@ -217,7 +217,7 @@ Read `library.json` before you plan or add a workout, and use what is there. The
 
 ## Coach links
 
-A **coach link** says "ride this now": a link in the chat that opens the app with one workout or route already selected. The rider still presses Start. It needs no folder, so it also works for a coach in a chat window. How to build one, and the ids of the built-in workouts and routes, are in the separate skill `trainer-coach-links` (the app also writes it to `coach-links/SKILL.md` in this folder).
+A **coach link** says "ride this now": a link in the chat that opens the app with one workout or route already selected. The rider still presses Start. It needs no folder, so it also works for a coach in a chat window. How to build one, and the ids of the built-in workouts and routes, are in the separate skill `parborne-coach-links` (the app also writes it to `coach-links/SKILL.md` in this folder).
 
 - To ride something that is already in the library, or a one-off workout the rider should not keep: a **link**.
 - To give the rider something to keep: the **folder** (`inbox/`). A link to something you just dropped there works only after the rider has added it, and then by its new id (read it in `library.json`).

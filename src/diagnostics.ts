@@ -21,7 +21,7 @@ export function buildDiagnostics(d: DiagnosticsSnapshot): string {
   const name = (k: 'trainer' | 'strap') => d.deviceNames[k] ?? 'not chosen';
   const errors = Object.entries(d.errors).filter(([, m]) => m);
   return [
-    'Trainer app diagnostics. Written by the app; read-only for the coach.',
+    'Parborne diagnostics. Written by the app; read-only for the coach.',
     `Session started: ${d.startedAt.toISOString()}`,
     `Browser: ${d.userAgent}`,
     `Trainer: ${d.status.trainer} (${name('trainer')})`,

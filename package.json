@@ -1,9 +1,9 @@
 {
-  "name": "trainer-app",
+  "name": "parborne",
   "version": "0.22.0",
   "private": true,
   "type": "module",
-  "description": "Browser trainer app: virtual gearing for a smart trainer over Web Bluetooth FTMS",
+  "description": "Parborne, a browser trainer app: virtual gearing for a smart trainer over Web Bluetooth FTMS",
   "scripts": {
     "docs": "node scripts/build-docs.mjs",
     "predev": "npm run docs",

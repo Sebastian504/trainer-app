@@ -448,7 +448,7 @@ export interface LinkNotice {
 /** The block of plain text the rider pastes into the chat with the coach */
 export function buildReport(code: LinkCode, details: string[], raw: string): string {
   return [
-    'Trainer app: a coach link did not work.',
+    'Parborne: a coach link did not work.',
     `Problem: ${code}`,
     ...details,
     `Link as received (first ${QUOTE_CHARS} characters): ${raw.slice(0, QUOTE_CHARS)}${raw.length > QUOTE_CHARS ? '…' : ''}`,

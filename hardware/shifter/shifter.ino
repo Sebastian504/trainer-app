@@ -1,4 +1,4 @@
-// Two handlebar buttons as a USB serial shifter for the trainer app.
+// Two handlebar buttons as a USB serial shifter for Parborne.
 // Works on any Arduino (Uno, Nano, Pro Micro, ...). Open the app in Chrome and press
 // "Connect Shifter". Wire each button between its pin and GND; no resistors needed.
 const int HARDER_PIN = 2;  // '+' : one gear harder

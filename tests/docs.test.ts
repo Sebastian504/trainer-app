@@ -13,8 +13,8 @@ const examples = (file: string) =>
 
 describe('documentation examples', () => {
   for (const file of [
-    'skills/trainer-coach-folder/SKILL.md',
-    'skills/trainer-coach-links/SKILL.md',
+    'skills/parborne-coach-folder/SKILL.md',
+    'skills/parborne-coach-links/SKILL.md',
     'docs/workout-format.md',
   ]) {
     it(`${file} examples are valid workouts`, () => {
@@ -28,7 +28,7 @@ describe('documentation examples', () => {
   }
 
   it('the skill describes the new fields and no longer the three CP files', () => {
-    const skill = readFileSync('skills/trainer-coach-folder/SKILL.md', 'utf8');
+    const skill = readFileSync('skills/parborne-coach-folder/SKILL.md', 'utf8');
     for (const word of ['category', 'note', 'ramp', 'cpEffort', 'source', 'scale', 'gradient']) {
       expect(skill).toContain(`\`${word}\``);
     }
@@ -37,14 +37,14 @@ describe('documentation examples', () => {
   });
 
   describe('the coach links skill', () => {
-    const skill = readFileSync('skills/trainer-coach-links/SKILL.md', 'utf8');
-    const folder = readFileSync('skills/trainer-coach-folder/SKILL.md', 'utf8');
+    const skill = readFileSync('skills/parborne-coach-links/SKILL.md', 'utf8');
+    const folder = readFileSync('skills/parborne-coach-folder/SKILL.md', 'utf8');
 
     it('is separate: the folder skill only points to it', () => {
-      expect(folder).toContain('trainer-coach-links');
+      expect(folder).toContain('parborne-coach-links');
       expect(folder).not.toContain('built-ins:start');
       expect(folder).not.toContain('#customz=');
-      expect(skill).toContain('name: trainer-coach-links');
+      expect(skill).toContain('name: parborne-coach-links');
       expect(skill.length).toBeLessThan(folder.length);
     });
 
@@ -79,7 +79,7 @@ describe('documentation examples', () => {
         'profile.json',
         'library.json',
         'inbox',
-        'trainer-coach-folder',
+        'parborne-coach-folder',
         'logs/',
       ]) {
         expect(skill).not.toContain(word);

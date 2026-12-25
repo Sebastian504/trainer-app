@@ -1,13 +1,13 @@
-# Trainer App: user guide
+# Parborne: user guide
 
-The Trainer App turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about you or your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
+Parborne turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about you or your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
 
 It is also in the app, under **Help** in the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
 
 > **For your coach or AI assistant:** give it one of these two instruction files. Each page has a link to the plain file to download.
 >
-> - [**Coach folder skill**](../skills/trainer-coach-folder/SKILL.md): for an agent on your computer that reads your rides and writes workouts into a shared folder. ([plain file](skill-coach-folder.md))
-> - [**Coach links skill**](../skills/trainer-coach-links/SKILL.md): for a coach in a chat window that sends you a link to ride a workout or route now. ([plain file](skill-coach-links.md))
+> - [**Coach folder skill**](../skills/parborne-coach-folder/SKILL.md): for an agent on your computer that reads your rides and writes workouts into a shared folder. ([plain file](skill-coach-folder.md))
+> - [**Coach links skill**](../skills/parborne-coach-links/SKILL.md): for a coach in a chat window that sends you a link to ride a workout or route now. ([plain file](skill-coach-links.md))
 
 ## Quick start
 
@@ -228,7 +228,7 @@ The app has no server and no account. A coach, human or AI, can still work with 
 
 - **In:** the agent writes workout files or GPX routes into the folder's `inbox/`. When you start the app or press **Start**, it asks "2 new items in the coach folder" with **Add to my library** or **Later**. A file that is not valid moves to `inbox/rejected/` with a note that says why.
 - **Out:** when you press **Stop**, the app writes the ride to `rides/` as `.fit`, `.csv` (one row per second), and `.json` (a summary with power, normalized power, heart rate, per-step results, route, and difficulty). It also keeps `profile.json` (threshold power, W′, test efforts), `library.json` (everything you can ride), and session logs up to date.
-- The app writes a `SKILL.md` into the folder (the [coach folder skill](../skills/trainer-coach-folder/SKILL.md)) that tells an agent how all of this works, so you can point an agent such as Claude Code at the folder and ask it to look at your last ride or build you a training week.
+- The app writes a `SKILL.md` into the folder (the [coach folder skill](../skills/parborne-coach-folder/SKILL.md)) that tells an agent how all of this works, so you can point an agent such as Claude Code at the folder and ask it to look at your last ride or build you a training week.
 - After a restart the browser may ask once more for permission. Open the Coach folder dialog and choose **Allow access**.
 
 ### Coach links (for a coach in a chat window)
@@ -238,7 +238,7 @@ A coach that cannot see your folder can give you a link. Clicking it opens the a
 - A link can name a built-in workout or route, set a workout's parameters for this ride only, or carry a one-off workout inside it.
 - A link never starts a ride, and never changes your library, saved values, or profile. It waits while a dialog is open, and is ignored with a message during a ride.
 - If a link does not work, the app says why in plain words and offers a text block to **Copy** and paste back to the coach.
-- Give your coach the [coach links skill](../skills/trainer-coach-links/SKILL.md). It is also in the coach folder as `coach-links/SKILL.md`, and any chat assistant can use it.
+- Give your coach the [coach links skill](../skills/parborne-coach-links/SKILL.md). It is also in the coach folder as `coach-links/SKILL.md`, and any chat assistant can use it.
 
 ### Privacy
 

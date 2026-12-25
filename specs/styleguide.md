@@ -1,4 +1,4 @@
-# Trainer App style guide
+# Parborne style guide
 
 The app is an **instrument**: calm, large numbers, readable from 2 m. Its character comes from mountain roads: contour lines, gradient colors, and milestones. Decoration never competes with a value, and nothing moves for show.
 
@@ -55,7 +55,7 @@ No bright rims around boxes: a light outline reads as focus or selection. Cards 
 | **Gradient**      | Large, in its gradient color, with a wedge that rises or falls with the road. Gray while ERG holds the power. It sits in a plain card in the left column, or on the elevation profile on a route, flush with the profile’s edge. Its size and color set it apart, not its frame.                                                                                    |
 | **Milestone**     | After the stones on French mountain roads (`.stone`), for **what is left**: a rounded colored head with the heading, a straight edge below it, and a chalk body with the value and its unit. Taller than wide. The head takes the color of what is being ridden: the gradient on a route, ERG or free in a workout, green in a free ride. Two at a time. On a route they stand on top of each other to the right of the map. |
 | **Contour lines** | Behind the left column only. A new landscape at every launch (`src/contours.ts`). The steeper the road, the closer the lines. Never behind values.                                              |
-| **Logo**          | Contour rings around a summit triangle (`src/ui/Logo.tsx`, and the same drawing in `public/icon.svg`). No stripes or bars.                                                                      |
+| **Logo**          | A milestone with an orange head (`src/ui/Logo.tsx`, and the same drawing in `public/icon.svg`). No stripes or bars.                                                                      |
 
 ## Small screens
 

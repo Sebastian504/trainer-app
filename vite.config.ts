@@ -27,8 +27,8 @@ export default defineConfig({
         globIgnores: ['version.json'],
       },
       manifest: {
-        name: 'Trainer App',
-        short_name: 'Trainer',
+        name: 'Parborne',
+        short_name: 'Parborne',
         display: 'fullscreen',
         orientation: 'landscape',
         background_color: '#0c1512',

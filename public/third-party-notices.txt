@@ -1,6 +1,6 @@
-Third-party notices for Trainer App
+Third-party notices for Parborne
 
-Trainer App is licensed under the GNU General Public License, version 3 or later.
+Parborne is licensed under the GNU General Public License, version 3 or later.
 The parts below are included with it and keep their own licenses.
 
 The built-in routes contain data (c) OpenStreetMap contributors, available under the

@@ -1,11 +1,11 @@
 ---
-name: trainer-coach-links
-description: Send a cyclist a link that opens the Trainer app with a workout or route already selected, so they can ride it now. Use when the user wants to be told "ride this" in a chat, wants a workout started with certain parameter values, or wants a one-off workout. Needs no account and no access to the rider's computer.
+name: parborne-coach-links
+description: Send a cyclist a link that opens Parborne with a workout or route already selected, so they can ride it now. Use when the user wants to be told "ride this" in a chat, wants a workout started with certain parameter values, or wants a one-off workout. Needs no account and no access to the rider's computer.
 ---
 
-# Trainer app: coach links
+# Parborne: coach links
 
-The rider uses a web app (the Trainer app) with a smart trainer. You give them a link in the chat. When they click it, the app opens with one workout or route already selected, and they press Start. A link never starts a ride and never changes anything the rider has saved.
+The rider uses a web app (Parborne) with a smart trainer. You give them a link in the chat. When they click it, the app opens with one workout or route already selected, and they press Start. A link never starts a ride and never changes anything the rider has saved.
 
 ## The link
 

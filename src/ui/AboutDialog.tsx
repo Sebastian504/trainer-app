@@ -8,7 +8,7 @@ export function AboutDialog(props: { onClose: () => void }) {
   return (
     <div class="overlay" role="dialog" aria-label="About" {...backdrop(props.onClose)}>
       <div class="panel">
-        <h2>Trainer App</h2>
+        <h2>Parborne</h2>
         <p>
           Version <strong>{APP_VERSION}</strong>
         </p>

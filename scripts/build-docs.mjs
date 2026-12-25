@@ -18,12 +18,12 @@ th{background:var(--panel)}
 // The coach skills are published next to the documentation: the user guide links to them in this
 // repository's paths, which are rewritten here to the pages built below.
 const SKILLS = [
-  { dir: 'trainer-coach-folder', page: 'skill-coach-folder' },
-  { dir: 'trainer-coach-links', page: 'skill-coach-links' },
+  { dir: 'parborne-coach-folder', page: 'skill-coach-folder' },
+  { dir: 'parborne-coach-links', page: 'skill-coach-links' },
 ];
 
 const page = (md, rewrite = (html) => html) => {
-  const title = /^# (.+)$/m.exec(md)?.[1] ?? 'Trainer App';
+  const title = /^# (.+)$/m.exec(md)?.[1] ?? 'Parborne';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><style>${CSS}</style></head>
@@ -47,7 +47,7 @@ for (const file of readdirSync('docs').filter((f) => f.endsWith('.md'))) {
 }
 
 // The tables of built-in workouts and routes in the coach links skill follow the files (FR-16.11)
-const skillPath = 'skills/trainer-coach-links/SKILL.md';
+const skillPath = 'skills/parborne-coach-links/SKILL.md';
 const skill = readFileSync(skillPath, 'utf8');
 const updated = injectTables(skill, builtInTables());
 if (updated !== skill) writeFileSync(skillPath, updated);
