@@ -1,20 +1,23 @@
 /** What a card of the ride history shows (FR-27.2, FR-27.3). Pure: figures and an SVG string. */
 import { totals } from './fit';
 import {
+  MAX_POINTS,
   routeBands,
   routePoints,
+  thin,
   unreachedSteps,
   workoutBars,
   workoutTop,
   type Box,
+  type PowerPoint,
 } from './rideImage';
 import { ascentRidden, normalizedPower } from './rideSummary';
 import type { Ride, Sample } from './types';
 import { expandWorkout, lapsFor, totalSeconds, type Step } from './workout';
 import { boundaries, ZONE_COLORS, zoneOf } from './zones';
 
-/** A graph draws at most this many points */
-export const MAX_POINTS = 300;
+export { MAX_POINTS, thin, type PowerPoint };
+
 export const GRAPH: Box = { gx: 0, gy: 0, gw: 600, gh: 150 };
 
 export interface CardFigure {
@@ -48,38 +51,6 @@ export function historyFigures(ride: Ride, ftpNow?: number): CardFigure[] {
   if (ride.workout && np !== undefined && ftp)
     add('TSS', ((t.timerSec * np * (np / ftp)) / (ftp * 3600)) * 100);
   return out;
-}
-
-/** One point of the power line. `x` is 0 to 1; no `y` means a gap. */
-export interface PowerPoint {
-  x: number;
-  y?: number;
-}
-
-/**
- * Averages the power into at most `MAX_POINTS` equal stretches of `span`. A missing reading never
- * counts as 0. A stretch with samples but no reading is a gap. A stretch without any sample is a
- * gap only with `gapWhenEmpty`: on the plan of a workout nothing was ridden there.
- */
-export function thin(
-  samples: readonly { x: number; power?: number }[],
-  span: number,
-  gapWhenEmpty = false,
-): PowerPoint[] {
-  const n = Math.max(1, Math.min(MAX_POINTS, Math.ceil(span)));
-  const bins = Array.from({ length: n }, () => ({ sum: 0, count: 0, seen: false }));
-  for (const s of samples) {
-    const bin = bins[Math.min(n - 1, Math.max(0, Math.floor((s.x / (span || 1)) * n)))]!;
-    bin.seen = true;
-    if (s.power === undefined) continue;
-    bin.sum += s.power;
-    bin.count++;
-  }
-  return bins.flatMap((b, i) => {
-    const x = (i + 0.5) / n;
-    if (b.count) return [{ x, y: b.sum / b.count }];
-    return b.seen || gapWhenEmpty ? [{ x }] : [];
-  });
 }
 
 /**

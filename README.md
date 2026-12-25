@@ -25,7 +25,7 @@ npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
 2. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
 3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
-4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again (the app goes to full screen), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and, for a route or workout ride, a picture of the ride.
+4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again (the app goes to full screen), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and a picture of the ride.
 
 The screen stays on while a ride is running.
 
@@ -166,7 +166,7 @@ Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A meas
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
 - **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
-- On **Stop** the ride is saved to history (the last 30 are kept on this device, shown in **☰ → History** as cards with a graph of your power, and can be deleted there) and a dialog opens with **Download .fit only** (named like `2026-12-19-1000-col-de-la-madone.fit`, with the route or workout name, or `ride` for a free ride, and the same base as the picture) and, for a ride on a route or a workout, a 1080 × 698 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed and heart rate. The workout card shows the segments (steps not reached are dimmed) and a test result such as "Estimated threshold power 232 W". Figures with no value are left out, and the card shows no threshold power or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. The dialog has a **Strava** block: **Download .fit and open Strava** (downloads the file and opens Strava's upload page in a new tab) and **Copy description** (the figures of the ride as text to paste). Attach the picture on Strava by hand. The app makes no Strava request.
+- On **Stop** the ride is saved to history (the last 30 are kept on this device, shown in **☰ → History** as cards with a graph of your power, and can be deleted there) and a dialog opens with **Download .fit only** (named like `2026-12-19-1000-col-de-la-madone.fit`, with the route or workout name, or `ride` for a free ride, and the same base as the picture) and a 1080 × 698 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. The workout card shows the segments (steps not reached are dimmed) with duration and TSS on the milestones, or after a test one with the result. The free ride card shows your power over time in the colours of your zones, with time and distance. Figures with no value are left out, and the card shows no threshold power or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. The dialog has a **Strava** block: **Download .fit and open Strava** (downloads the file and opens Strava's upload page in a new tab) and **Copy description** (the figures of the ride as text to paste). Attach the picture on Strava by hand. The app makes no Strava request.
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
 
@@ -304,7 +304,7 @@ src/
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
   fit.ts            builds the .fit activity file
   fitEncoder.ts     writes the FIT binary format
-  rideImage.ts      draws the route or workout card as an SVG string (rideImageRaster.ts turns it into a PNG)
+  rideImage.ts      draws the card of a ride as an SVG string (rideImageRaster.ts turns it into a PNG)
   history.ts        rolling per-second history behind the tile graphs
   graph.ts          scales and SVG paths for those graphs
   calibration.ts    calibration ride

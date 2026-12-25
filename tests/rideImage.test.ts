@@ -123,6 +123,30 @@ describe('ride card', () => {
     expect(buildRideCard(workoutRide())).not.toContain('Ascent');
   });
 
+  it('gives a workout milestones for duration and TSS, with its bars below them', () => {
+    const svg = buildRideCard(workoutRide({ n: 400 }), { ftp: 200 })!;
+    const drawn = texts(svg);
+    expect(drawn.map((t) => t.body)).toEqual(expect.arrayContaining(['Duration', 'min', 'TSS']));
+    const bottom = drawn.find((t) => t.body === 'min')!.y;
+    for (const [, x, y, w] of svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g)) {
+      if (+x! + +w! > 750) expect(+y!).toBeGreaterThan(bottom);
+    }
+    // without a threshold power there is no TSS: the average power stands in
+    const without = texts(buildRideCard(workoutRide({ n: 400 }))!).map((t) => t.body);
+    expect(without).toContain('Power');
+    expect(without).not.toContain('TSS');
+  });
+
+  it('gives a free ride its power curve, with milestones for time and distance', () => {
+    const r = ride({ n: 600, make: (i) => ({ power: 100 + i / 3 }) });
+    expect(cardKind(r)).toBe('free');
+    const svg = buildRideCard(r)!;
+    const bodies = texts(svg).map((t) => t.body);
+    expect(bodies).toEqual(expect.arrayContaining(['Free ride', 'Time', 'Distance', '10']));
+    expect(bodies.some((b) => b.startsWith('up to '))).toBe(true);
+    expect(svg).toMatch(/<path d="M[\d.,L]+" fill="none"/);
+  });
+
   it('picks gradient colours like the app', () => {
     for (const g of [-0.02, 0.02, 0.06, 0.1, 0.14]) {
       const svg = buildRideCard(routeRide({ make: (i) => ({ altitude: i, gradient: g }) }))!;
@@ -157,8 +181,9 @@ describe('ride card', () => {
     }
   });
 
-  it('has no card for a free ride or a ride under 60 s', () => {
-    expect(buildRideCard(ride({}))).toBeUndefined();
+  it('has no card for a ride under 60 s, or a free ride without power', () => {
+    expect(buildRideCard(ride({ n: 59 }))).toBeUndefined();
+    expect(buildRideCard(ride({ make: () => ({ power: undefined }) }))).toBeUndefined();
     expect(buildRideCard(routeRide({ n: 59 }))).toBeUndefined();
     expect(buildRideCard(workoutRide({ n: 59 }))).toBeUndefined();
     expect(
@@ -246,16 +271,19 @@ describe('ride card', () => {
       'Test series effort 310 W',
     );
     expect(testResultLine(workoutRide())).toBeUndefined();
-    expect(buildRideCard(workoutRide({ ftpResults: [res({ estimate: 232 })] }))).toContain(
-      'Estimated threshold power 232 W',
-    );
-    expect(buildRideCard(workoutRide())).not.toContain('Estimated');
+    // on the card it is one milestone, in place of those for duration and TSS
+    const card = (r: Partial<RideFtpResult>) =>
+      texts(buildRideCard(workoutRide({ ftpResults: [res(r)] }), { ftp: 200 })!).map((t) => t.body);
+    expect(card({ estimate: 232 })).toEqual(expect.arrayContaining(['Threshold', '232']));
+    expect(card({ kind: 'cp', cpWatts: 310 })).toEqual(expect.arrayContaining(['Effort', '310']));
+    expect(card({ estimate: 232 })).toContain('Duration'); // as a figure, not a milestone
+    expect(buildRideCard(workoutRide())).not.toContain('Threshold');
   });
 
   it('names the file after the ride and the card kind', () => {
     expect(cardFilename(routeRide())).toBe('2026-12-21-1000-col-de-la-madone-route.png');
     expect(cardFilename(workoutRide())).toBe('2026-12-21-1000-intervals-workout.png');
-    expect(cardFilename(ride({}))).toBeUndefined();
+    expect(cardFilename(ride({}))).toBe('2026-12-21-1000-ride-free.png');
   });
 
   it('holds no personal detail', () => {

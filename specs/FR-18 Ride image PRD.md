@@ -25,13 +25,12 @@ In scope:
 
 - A route card: the gradient-coloured elevation profile of what was ridden, the route name, and the key figures
 - A workout card: the workout's segments, the workout name, and the key figures
-- A post-ride dialog after Stop, with Download .fit and, for a route or workout ride, the card preview with Download PNG (and Share where the browser has it)
+- A post-ride dialog after Stop, with Download .fit and, the card preview with Download PNG (and Share where the browser has it)
 - The same dialog from the ride history
 - The `.fit` file no longer downloads by itself at Stop
 
 Out of scope:
 
-- A card for a free ride (no route and no workout: no card; its post-ride dialog offers the `.fit` only)
 - A map or any map tiles (Strava draws the map)
 - More than one format, size, or colour theme
 - Uploading to Strava, or any Strava account link
@@ -60,7 +59,7 @@ Top to bottom, in a dark theme like the app:
 
 - The workout name, and the date
 - The **workout's segments** as the target graph the app already draws: violet for ERG, blue for simulation, grey for free steps, and a full-height red bar for a max effort. It shows the planned workout, not the ridden power. When the rider stopped early, the segments that were not reached are shown dimmed.
-- A row of figures (below), and for a test (FTP effort, ramp, or critical power effort) the result line the app already works out, for example "Estimated FTP 232 W"
+- A row of figures (below), and for a test (FTP effort, ramp, or critical power effort) the result on one milestone, for example "Threshold 232 W"
 
 ### Figures
 
@@ -68,8 +67,10 @@ Each figure is a large value over a small label. A figure with no value is left 
 
 | Card | Figures |
 | --- | --- |
-| Route | Distance, time, ascent ridden, average power, normalized power, average speed, average heart rate |
-| Workout | Duration, average power, normalized power, TSS, average heart rate, average cadence |
+| Route | On milestones: distance and ascent ridden. In the row: time, average power, normalized power, average speed, average heart rate |
+| Workout | On milestones: duration and TSS (without a threshold power, average power). In the row: average power, normalized power, average heart rate, average cadence |
+| Test workout | On one milestone: the result. In the row: duration, average power, normalized power, TSS, average heart rate, average cadence |
+| Free ride | On milestones: time and distance. In the row: average power, normalized power, average heart rate |
 
 Normalized power and TSS need what the ride summary needs (30 s of power; TSS also needs an FTP), and are left out without them. Heart rate and cadence are left out without a strap or sensor. With virtual gears, speed and distance are virtual, as in the ride; with physical gears they are the trainer's.
 
@@ -82,18 +83,18 @@ The card is built as SVG, then drawn to a canvas and saved as PNG, using only br
 ### Where it appears
 
 - **Stop** ends the ride and opens the **post-ride dialog**. The `.fit` file no longer downloads by itself. If the ride has a result to decide first (an FTP, ramp, or CP result card, or the FTP suggestion), that dialog comes first, and the post-ride dialog opens when it is closed.
-- The dialog shows the ride's name ("Free ride" for a free ride) and time, the ride's figures when there is no card, a **Download .fit only** button, and, for a ride with a route or a workout, the card, a **Download PNG** button, and, in a browser that can share files (`navigator.canShare` with a file), a **Share** button that hands the image to the system share sheet, so on a phone it can go straight to Strava. A free ride shows its figures and the `.fit` button.
+- The dialog shows the ride's name ("Free ride" for a free ride) and time, the ride's figures when there is no card, a **Download .fit only** button, and the card, a **Download PNG** button, and, in a browser that can share files (`navigator.canShare` with a file), a **Share** button that hands the image to the system share sheet, so on a phone it can go straight to Strava. A ride without a card shows its figures and the `.fit` button.
 - Closing the dialog does not lose anything: the ride is saved to the history as before, and each history entry opens the same dialog (today it has a **Download .fit** button).
-- File names: the ride's file base for the `.fit`, and the file base plus `-route.png` or `-workout.png` for the card, for example `2026-12-21-1000-col-de-la-madone-route.png`.
+- File names: the ride's file base for the `.fit`, and the file base plus `-route.png`, `-workout.png`, or `-free.png` for the card, for example `2026-12-21-1000-col-de-la-madone-route.png`.
 
 ## Functional requirements
 
-1. **FR-18.1** A ride with a route gets a **route card**, and a ride with a workout gets a **workout card**. A ride with both cannot happen (a ride is one or the other). A free ride has no card.
+1. **FR-18.1** A ride with a route gets a **route card**, and a ride with a workout gets a **workout card**. A ride with both cannot happen (a ride is one or the other). Any other ride gets a **free ride card**: its power over time, with the line of the actual power over bars in the colours of the zones of its day. The milestones take the colour of the kind of ride (route orange, workout purple, test green, free blue), and the graph stays below them.
 2. **FR-18.2** The image is a PNG of 1080 × 698 px, drawn in the browser with no network request.
 3. **FR-18.3** The route card shows the route name, the date, and the elevation profile of the ridden part, filled by gradient band with the app's gradient colours. The profile comes from the recorded samples.
 4. **FR-18.4** The workout card shows the workout name, the date, and the workout's segments in the colours of the app's workout graph, including red full-height max-effort bars. Steps not reached when the ride stopped are dimmed.
 5. **FR-18.5** Each card shows the figures in the table above, and leaves out every figure that has no value. The remaining figures share the row evenly.
-6. **FR-18.6** A test workout's card shows the test result line (FTP, ramp, or critical power estimate) when the ride produced one.
+6. **FR-18.6** A test workout's card shows the test result (FTP, ramp, or critical power estimate) on a milestone when the ride produced one.
 7. **FR-18.7** A route ridden at a difficulty below 100 % says so in one line.
 8. **FR-18.8** Stop opens a **post-ride dialog** instead of downloading the `.fit` file. It has **Download .fit only** for every ride, and for a ride with a card, the card preview. Nothing is downloaded without a click. A result card or FTP suggestion from the same ride comes first, and the post-ride dialog follows it.
 9. **FR-18.9** Each ride in the history opens the same dialog, replacing the **Download .fit** button there. An interrupted ride that is exported from the recovery dialog keeps its **Export .fit** button.
@@ -117,10 +118,10 @@ Automated:
 1. The route card's profile uses only samples with an altitude, and a ride that stopped halfway covers only the ridden distance.
 2. Gradient bands pick the same colours as `bandColor` in the app.
 3. A card leaves out every figure whose value is missing (no heart-rate strap, no FTP, under 30 s of power), and the row has no gap.
-4. A free ride and a ride under 60 s have no card.
+4. A ride under 60 s has no card, nor a free ride without power readings.
 5. The workout card dims the steps that were not reached, and draws a max effort as a full-height red bar.
 6. The SVG has the right size (1080 × 698) and no text outside the safe area.
-7. The test result line appears for an FTP, a ramp, and a CP ride, and not for other workouts.
+7. The test result milestone appears for an FTP, a ramp, and a CP ride, and not for other workouts.
 8. The file name has the ride's file base and `-route` or `-workout`.
 
 Manual:
@@ -136,5 +137,4 @@ Manual:
 
 - Does the Strava phone app, or the activity page, crop the landscape card? Only the feed on the website is measured.
 - Should the workout card draw the ridden power over the planned segments? The first version shows the plan only. The power line would show how well the rider held it, but it makes the card busier.
-- A free-ride card, with the power graph and figures, was left out on purpose. It could come later.
 - Skipped stretches of a route show as the recorded jump in altitude. If that looks wrong, the card could mark them.

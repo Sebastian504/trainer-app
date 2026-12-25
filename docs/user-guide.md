@@ -25,7 +25,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
 4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). Starting a ride also switches to full screen; press F or Esc to leave it.
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
-6. Press **Stop** and confirm. A dialog offers **Download .fit only**, and for a route or workout ride a picture of the ride with **Download PNG** (and **Share** on phones).
+6. Press **Stop** and confirm. A dialog offers **Download .fit only** and a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
 
 The screen stays on while a ride is running. If the page closes mid-ride, the app offers to resume, export, or discard the ride when you open it again.
@@ -192,7 +192,7 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 - One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
 - **Stop** saves the ride to the history (the last 30 are kept on this device) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times.
 - **Download .fit only** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
-- **Download PNG** gives a 1080 × 698 px picture, the shape Strava’s website shows. A **route card** shows the profile you rode, coloured by gradient, with distance, time, ascent, power, speed, and heart rate. A **workout card** shows the planned steps (steps you did not reach are dimmed) and the result of a test. Figures with no value are left out, and the card shows no threshold power or personal detail.
+- **Download PNG** gives a 1080 × 698 px picture, the shape Strava’s website shows. A **route card** shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. A **workout card** shows the planned steps (steps you did not reach are dimmed), with duration and TSS on the milestones; after a test, one milestone shows the result. A **free ride card** shows your power over time in the colours of your zones, with time and distance on the milestones. Figures with no value are left out, and the card shows no threshold power or personal detail.
 - Nothing downloads without a click.
 
 ### Putting a ride on Strava
@@ -207,7 +207,7 @@ The app is compatible with Strava, with no account link and no setup. It sends n
 2. Press **Copy description** (a short text with the figures of the ride, and the test result of a test workout). If the browser refuses the clipboard, the text appears in a box to copy by hand.
 3. On Strava's page, choose the downloaded file and paste the description. Strava names the activity itself, and you can edit it there.
 4. Save the activity.
-5. To add the picture of a route or workout ride, press **Download PNG** and attach it on Strava, or press **Share** on a phone. Strava has no way for an app to add a picture.
+5. To add the picture of the ride, press **Download PNG** and attach it on Strava, or press **Share** on a phone. Strava has no way for an app to add a picture.
 
 Strava's help describes the [file upload](https://support.strava.com/hc/en-us/articles/216917947-Uploading-and-Importing-Activities). The upload page is made for a computer; whether it takes a file on a phone is not yet confirmed.
 

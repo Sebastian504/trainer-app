@@ -10,7 +10,8 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - A race ridden in one piece counts toward your threshold power at its own length, so every hard race makes the next par harder.
 - With a threshold power you entered yourself, scores are marked unofficial.
 - **New built-in routes:** NY Central Park, Porlock Toll Road, and Worthy Toll Road.
-- The ride picture is set in the app’s own font, and on a route card distance and ascent stand on two milestones over the profile.
+- The ride picture is set in the app’s own font, and its main figures stand on milestones like those of the app: distance and ascent on a route, duration and TSS on a workout, and the result after a test.
+- **Free rides get a picture too:** your power over time in the colours of your zones, with time and distance.
 - The warm-up before a race now shows a graph of the suggested effort, with a short push before you ease off.
 
 ## 0.21: Rider ability

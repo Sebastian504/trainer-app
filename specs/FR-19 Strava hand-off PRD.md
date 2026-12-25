@@ -8,7 +8,7 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md) and the [Ride image PRD](FR-18%20Rid
 
 ## Overview
 
-A ride ends with a `.fit` file and, for a route or workout ride, a picture card. The rider puts both on Strava by hand: upload the file at strava.com/upload, retype a description, then attach the picture. This feature makes that hand-off short without any Strava account link, app registration, or network request from our app.
+A ride ends with a `.fit` file and, a picture card. The rider puts both on Strava by hand: upload the file at strava.com/upload, retype a description, then attach the picture. This feature makes that hand-off short without any Strava account link, app registration, or network request from our app.
 
 The post-ride dialog gets a **Strava** block with:
 
@@ -70,7 +70,7 @@ Plain text of at most two lines:
 - Line 1, only for a test with a result: the result line the card uses, for example "Estimated FTP 232 W".
 - Line 2: the figures, in the order of the ride card, as `Label value` joined by ` · `, for example "Distance 31.4 km · Time 1:02:10 · Ascent 612 m · Avg power 214 W · NP 231 W · Avg HR 148".
 
-A free ride has no card but gets the same line from a short list: time, distance, average power, normalized power, average heart rate. A figure with no value is left out, as on the card. A route ridden at less than 100 % difficulty adds "Difficulty 80 %". The text has no FTP value apart from a test result, no rider name, and no location (the same rule as the card, FR-18.11). If there is nothing to say (a ride under 60 s with no power), the button is not shown.
+A free ride gets the same line from a short list: time, distance, average power, normalized power, average heart rate. A figure with no value is left out, as on the card. A route ridden at less than 100 % difficulty adds "Difficulty 80 %". The text has no FTP value apart from a test result, no rider name, and no location (the same rule as the card, FR-18.11). If there is nothing to say (a ride under 60 s with no power), the button is not shown.
 
 The name of the activity is not copied. Strava names the new activity itself and the rider can edit it there.
 

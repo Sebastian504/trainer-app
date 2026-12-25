@@ -3,8 +3,9 @@ import { ascentRidden, fileBase, normalizedPower } from './rideSummary';
 import { bandColor } from './route';
 import type { Ride, RideFtpResult, Sample } from './types';
 import { expandWorkout, lapsFor, peakWatts, totalSeconds, type Step } from './workout';
+import { boundaries, ZONE_COLORS, zoneOf } from './zones';
 
-/** Ride image (FR-18): one card per route or workout ride, as an SVG string. */
+/** Ride image (FR-18): one card per ride, as an SVG string. */
 
 export const CARD_W = 1080;
 /** The shape of the photo box in Strava's feed, 676 × 437: any other shape is cut off there */
@@ -35,19 +36,14 @@ const ERG = '#b58cff';
 const FONT = "'Barlow Semi Condensed', system-ui, sans-serif";
 /** The heads of the milestones */
 const ORANGE = '#fb923c';
-/** A route card keeps these out of its row of figures: they stand on milestones over the profile */
-const STONE_LABELS: Record<string, { head: string; unit: string }> = {
-  'Distance km': { head: 'Distance', unit: 'km' },
-  'Ascent m': { head: 'Ascent', unit: 'm' },
-};
-const STONE_W = 134;
+const STONE_W = 142;
 const STONE_HEAD_H = 62;
 const STONE_H = 164;
 const STONE_GAP = 16;
 /** The stones rise from the graph into the space beside the date */
 const STONE_TOP = MARGIN_Y + 68;
 
-export type CardKind = 'route' | 'workout';
+export type CardKind = 'route' | 'workout' | 'free';
 
 export interface CardOptions {
   /** The rider's threshold power in watts, only to work out TSS. It is never drawn. */
@@ -61,19 +57,17 @@ export interface Figure {
   plain: string;
 }
 
-/** The figures of a ride without a card, for the Strava description (FR-19.4) */
-export type FigureKind = CardKind | 'free';
-
 /** Which card a ride gets, or undefined when it gets none (FR-18.1, FR-18.14) */
 export function cardKind(ride: Ride): CardKind | undefined {
   if (totals(ride).timerSec < MIN_CARD_S) return undefined;
   if (ride.route) {
     return ride.samples.filter((s) => s.altitude !== undefined).length >= 2 ? 'route' : undefined;
   }
-  return ride.workout ? 'workout' : undefined;
+  if (ride.workout) return 'workout';
+  return ride.samples.filter((s) => s.power !== undefined).length >= 2 ? 'free' : undefined;
 }
 
-/** `<file base>-route.png` or `<file base>-workout.png` (FR-18.10) */
+/** `<file base>-route.png`, `-workout.png`, or `-free.png` (FR-18.10) */
 export function cardFilename(ride: Ride): string | undefined {
   const kind = cardKind(ride);
   return kind && `${fileBase(ride)}-${kind}.png`;
@@ -92,7 +86,7 @@ function clock(totalSeconds: number): string {
 }
 
 /** The figures of a card, in order, without the ones that have no value (FR-18.5) */
-export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}): Figure[] {
+export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}): Figure[] {
   const t = totals(ride);
   const np = normalizedPower(ride.samples);
   const tss =
@@ -151,14 +145,25 @@ export function cardFigures(ride: Ride, kind: FigureKind, opts: CardOptions = {}
   return out.filter((f): f is Figure => f !== undefined);
 }
 
+/** What the last test of the ride gave, if it had one */
+function testResult(ride: Ride): { kind: 'effort' | 'threshold'; watts: number } | undefined {
+  const results = (ride.ftpResults ?? []).flatMap((r: RideFtpResult) => {
+    const effort = r.kind === 'cp';
+    const watts = effort ? r.cpWatts : r.estimate;
+    return watts === undefined
+      ? []
+      : [{ kind: effort ? ('effort' as const) : ('threshold' as const), watts }];
+  });
+  return results.at(-1);
+}
+
 /** The result line of a test workout, for example "Estimated threshold power 232 W" (FR-18.6) */
 export function testResultLine(ride: Ride): string | undefined {
-  const lines = (ride.ftpResults ?? []).flatMap((r: RideFtpResult) => {
-    const kind = r.kind ?? 'ftp';
-    if (kind === 'cp') return r.cpWatts === undefined ? [] : [`Test series effort ${r.cpWatts} W`];
-    return r.estimate === undefined ? [] : [`Estimated threshold power ${r.estimate} W`];
-  });
-  return lines.at(-1);
+  const r = testResult(ride);
+  if (!r) return undefined;
+  return r.kind === 'effort'
+    ? `Test series effort ${r.watts} W`
+    : `Estimated threshold power ${r.watts} W`;
 }
 
 /** Rows of figures, as even as possible, at most `most` in a row */
@@ -231,6 +236,47 @@ function frame(ride: Ride, name: string, figs: Figure[], most = MAX_PER_ROW): La
   return { parts, gx: MARGIN_X, gy, gw: innerW, gh: firstRowTop - 24 - gy, dateY };
 }
 
+/** A graph draws at most this many points */
+export const MAX_POINTS = 300;
+
+/** One point of the power line. `x` is 0 to 1; no `y` means a gap. */
+export interface PowerPoint {
+  x: number;
+  y?: number;
+}
+
+/**
+ * Averages the power into at most `MAX_POINTS` equal stretches of `span`. A missing reading never
+ * counts as 0. A stretch with samples but no reading is a gap. A stretch without any sample is a
+ * gap only with `gapWhenEmpty`: on the plan of a workout nothing was ridden there.
+ */
+export function thin(
+  samples: readonly { x: number; power?: number }[],
+  span: number,
+  gapWhenEmpty = false,
+): PowerPoint[] {
+  const n = Math.max(1, Math.min(MAX_POINTS, Math.ceil(span)));
+  const bins = Array.from({ length: n }, () => ({ sum: 0, count: 0, seen: false }));
+  for (const s of samples) {
+    const bin = bins[Math.min(n - 1, Math.max(0, Math.floor((s.x / (span || 1)) * n)))]!;
+    bin.seen = true;
+    if (s.power === undefined) continue;
+    bin.sum += s.power;
+    bin.count++;
+  }
+  return bins.flatMap((b, i) => {
+    const x = (i + 0.5) / n;
+    if (b.count) return [{ x, y: b.sum / b.count }];
+    return b.seen || gapWhenEmpty ? [{ x }] : [];
+  });
+}
+
+/** What stands on a graph: the graph stays below `y` from `x` on */
+export interface Clear {
+  x: number;
+  y: number;
+}
+
 export type RoutePoint = Sample & { altitude: number };
 
 export const routePoints = (ride: Ride): RoutePoint[] =>
@@ -240,11 +286,7 @@ export const routePoints = (ride: Ride): RoutePoint[] =>
  * The elevation profile over distance, filled by gradient band. Needs two points. With `clear`, the
  * profile stays below `y` from `x` on, where something stands on the graph.
  */
-export function routeBands(
-  pts: readonly RoutePoint[],
-  box: Box,
-  clear?: { x: number; y: number },
-): string[] {
+export function routeBands(pts: readonly RoutePoint[], box: Box, clear?: Clear): string[] {
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const span = Math.max(hi - lo, 20); // a flat route stays flat
@@ -276,38 +318,11 @@ export function routeBands(
   return parts;
 }
 
-/** A milestone as in the app: a domed orange head over the figure */
-function stone(x: number, y: number, f: Figure): string {
-  const { head, unit } = STONE_LABELS[f.label]!;
-  const mid = x + STONE_W / 2;
-  const r = STONE_W / 2;
-  const dome = `M${n1(x)},${n1(y + 46)}A${r},46 0 0 1 ${n1(x + STONE_W)},${n1(y + 46)}`;
-  // three digits and a decimal are too wide
-  const value = f.value.length > 4 ? String(Math.round(Number(f.value))) : f.value;
-  return [
-    `<path d="${dome}V${n1(y + STONE_H - 8)}q0,8 -8,8H${n1(x + 8)}q-8,0 -8,-8Z" fill="${FG}"/>`,
-    `<path d="${dome}V${n1(y + STONE_HEAD_H)}H${n1(x)}Z" fill="${ORANGE}"/>`,
-    `<path d="M${n1(x)},${n1(y + STONE_HEAD_H)}h${STONE_W}" stroke="${BG}" stroke-width="4"/>`,
-    text(mid, y + 48, 30, BG, head, 'middle', 700),
-    text(mid, y + STONE_HEAD_H + 62, 64, BG, value, 'middle', 700),
-    text(mid, y + STONE_HEAD_H + 92, 30, BG, unit, 'middle', 600),
-  ].join('');
-}
-
-function routeProfile(ride: Ride, L: Layout, stones: Figure[]): void {
+function routeProfile(ride: Ride, L: Layout, clear: Clear | undefined): void {
   const pts = routePoints(ride);
   // the axis takes the foot of the graph's space
   const box = { ...L, gh: L.gh - 40 };
-  const width = stones.length * STONE_W + (stones.length - 1) * STONE_GAP;
-  const left = L.gx + L.gw - width;
-  L.parts.push(
-    ...routeBands(
-      pts,
-      box,
-      stones.length ? { x: left - STONE_GAP, y: STONE_TOP + STONE_H + STONE_GAP } : undefined,
-    ),
-    ...stones.map((f, i) => stone(left + i * (STONE_W + STONE_GAP), STONE_TOP, f)),
-  );
+  L.parts.push(...routeBands(pts, box, clear));
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const d0 = (pts[0] as Sample).distance;
@@ -345,11 +360,24 @@ export function workoutBars(
   unreached: ReadonlySet<number>,
   top: number,
   box: Box,
+  clear?: Clear,
 ): string[] {
   const total = totalSeconds(steps) || 1;
   const base = box.gy + box.gh;
   const x = (s: number) => box.gx + (s / total) * box.gw;
-  const y = (w: number) => base - (w / top) * box.gh;
+  /** The height of a step's higher end, as a share of the box */
+  const share = (s: Step) =>
+    s.kind === 'max' ? 1 : s.watts === undefined ? 0.18 : (peakWatts(s) ?? 0) / top;
+  // all bars alike, so that they still compare
+  let height = box.gh;
+  if (clear) {
+    for (const s of steps) {
+      if (x(s.start + s.seconds) > clear.x && share(s) > 0) {
+        height = Math.min(height, (base - clear.y) / share(s));
+      }
+    }
+  }
+  const y = (w: number) => base - (w / top) * height;
   return steps.map((s) => {
     const fill =
       s.kind === 'max' ? ERR : s.watts === undefined ? DIM : s.control === 'sim' ? SIM : ERG;
@@ -365,22 +393,147 @@ export function workoutBars(
       shape = `<polygon points="${n1(x0)},${n1(base)} ${n1(x0)},${n1(y(s.watts))} ${n1(x1)},${n1(y(s.rampTo))} ${n1(x1)},${n1(base)}"`;
     } else {
       // a max effort has no target but is the hardest part: full height, in red
-      const h =
-        s.kind === 'max'
-          ? box.gh
-          : s.watts === undefined
-            ? box.gh * 0.18
-            : (s.watts / top) * box.gh;
+      const h = share(s) * height;
       shape = `<rect x="${n1(x0)}" y="${n1(base - h)}" width="${n1(x1 - x0)}" height="${n1(h)}"`;
     }
     return `${shape} fill="${fill}" opacity="${opacity}" data-step="${s.index}"/>`;
   });
 }
 
-function workoutGraph(ride: Ride, L: Layout, timerSeconds: number): void {
+/** The actual power over time, over the colours of the zones of its day */
+function powerGraph(ride: Ride, L: Layout, clear: Clear | undefined): void {
+  const points = thin(
+    ride.samples.map((s, i) => ({ x: i, power: s.power })),
+    ride.samples.length,
+  );
+  const box = { ...L, gh: L.gh - 40 };
+  const base = box.gy + box.gh;
+  const top = Math.max(100, ...points.map((p) => (p.y ?? 0) * 1.1));
+  const x = (share: number) => box.gx + share * box.gw;
+  let height = box.gh;
+  if (clear) {
+    for (const p of points) {
+      if (p.y && x(p.x) >= clear.x - 4) {
+        height = Math.min(height, ((base - clear.y) * top) / p.y);
+      }
+    }
+  }
+  const y = (w: number) => base - (w / top) * height;
+  const z = ride.zones;
+  const bounds = z?.ftp ? boundaries(z.ftp, z.power) : undefined;
+  const w = box.gw / points.length;
+  let line = '';
+  let pen = false;
+  for (const p of points) {
+    if (p.y === undefined) {
+      pen = false;
+      continue;
+    }
+    const fill = bounds ? ZONE_COLORS[zoneOf(p.y, bounds) - 1] : ACCENT;
+    // a little wider than its stretch, so that no seams show between bars
+    L.parts.push(
+      `<rect x="${n1(x(p.x) - w / 2)}" y="${n1(y(p.y))}" width="${n1(w + 0.3)}" height="${n1(base - y(p.y))}" fill="${fill}" opacity="0.7"/>`,
+    );
+    line += `${pen ? 'L' : 'M'}${n1(x(p.x))},${n1(y(p.y))}`;
+    pen = true;
+  }
+  L.parts.push(
+    `<path d="${line}" fill="none" stroke="${FG}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`,
+  );
+  const axisY = base + 36;
+  const peak = Math.round(Math.max(...points.map((p) => p.y ?? 0)));
+  L.parts.push(
+    text(L.gx, axisY, 30, DIM, '0:00'),
+    text(L.gx + L.gw / 2, axisY, 30, DIM, `up to ${peak} W`, 'middle'),
+    text(L.gx + L.gw, axisY, 30, DIM, clock(ride.samples.length), 'end'),
+  );
+}
+
+function workoutGraph(ride: Ride, L: Layout, clear: Clear | undefined): void {
   const steps = expandWorkout((ride.workout as NonNullable<Ride['workout']>).resolved);
-  const unreached = unreachedSteps(ride, steps, timerSeconds);
-  L.parts.push(...workoutBars(steps, unreached, workoutTop(steps), L));
+  const unreached = unreachedSteps(ride, steps, ride.samples.length);
+  L.parts.push(...workoutBars(steps, unreached, workoutTop(steps), L, clear));
+}
+
+/** The figure on a milestone */
+interface Stone {
+  head: string;
+  value: string;
+  unit: string;
+}
+
+const durationStone = (head: string, seconds: number): Stone => {
+  const minutes = Math.round(seconds / 60);
+  return minutes < 60
+    ? { head, value: String(minutes), unit: 'min' }
+    : {
+        head,
+        value: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`,
+        unit: 'h',
+      };
+};
+
+/**
+ * The milestones of a card, their colour, and the labels of the figures that moved onto them: the
+ * others keep their row at the foot of the card.
+ */
+function milestonesOf(
+  ride: Ride,
+  kind: CardKind,
+  figs: readonly Figure[],
+): { stones: Stone[]; colour: string; moved: string[] } {
+  const stones: Stone[] = [];
+  const moved: string[] = [];
+  const move = (label: string, stone: (value: string) => Stone) => {
+    const f = figs.find((x) => x.label === label);
+    if (!f) return false;
+    stones.push(stone(f.value));
+    moved.push(label);
+    return true;
+  };
+  // three digits and a decimal are too wide
+  const distance = (value: string): Stone => ({
+    head: 'Distance',
+    value: value.length > 4 ? String(Math.round(Number(value))) : value,
+    unit: 'km',
+  });
+  if (kind === 'route') {
+    move('Distance km', distance);
+    move('Ascent m', (value) => ({ head: 'Ascent', value, unit: 'm' }));
+    return { stones, colour: ORANGE, moved };
+  }
+  const seconds = totals(ride).timerSec;
+  if (kind === 'free') {
+    move('Time', () => durationStone('Time', seconds));
+    move('Distance km', distance);
+    return { stones, colour: SIM, moved };
+  }
+  // the result is the point of a test
+  const test = testResult(ride);
+  if (test) {
+    const head = test.kind === 'effort' ? 'Effort' : 'Threshold';
+    return { stones: [{ head, value: String(test.watts), unit: 'W' }], colour: ACCENT, moved };
+  }
+  move('Duration', () => durationStone('Duration', seconds));
+  if (!move('TSS', (value) => ({ head: 'TSS', value, unit: 'points' }))) {
+    move('Avg power W', (value) => ({ head: 'Power', value, unit: 'W avg' }));
+  }
+  return { stones, colour: ERG, moved };
+}
+
+/** A milestone as in the app: a domed head over the figure */
+function stoneShape(x: number, y: number, s: Stone, colour: string): string {
+  const mid = x + STONE_W / 2;
+  const r = STONE_W / 2;
+  const dome = `M${n1(x)},${n1(y + 46)}A${r},46 0 0 1 ${n1(x + STONE_W)},${n1(y + 46)}`;
+  return [
+    `<path d="${dome}V${n1(y + STONE_H - 8)}q0,8 -8,8H${n1(x + 8)}q-8,0 -8,-8Z" fill="${FG}"/>`,
+    `<path d="${dome}V${n1(y + STONE_HEAD_H)}H${n1(x)}Z" fill="${colour}"/>`,
+    `<path d="M${n1(x)},${n1(y + STONE_HEAD_H)}h${STONE_W}" stroke="${BG}" stroke-width="4"/>`,
+    text(mid, y + 48, 30, BG, s.head, 'middle', 700),
+    text(mid, y + STONE_HEAD_H + 62, 64, BG, s.value, 'middle', 700),
+    text(mid, y + STONE_HEAD_H + 92, 30, BG, s.unit, 'middle', 600),
+  ].join('');
 }
 
 /**
@@ -391,25 +544,27 @@ export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | unde
   const kind = cardKind(ride);
   if (!kind) return undefined;
   const all = cardFigures(ride, kind, opts);
-  const stones = kind === 'route' ? all.filter((f) => f.label in STONE_LABELS) : [];
-  const figs = all.filter((f) => !stones.includes(f));
-  const name = ride.route?.file.name ?? ride.workout?.resolved.name ?? 'Ride';
-  const L = frame(ride, name, figs, kind === 'route' ? MAX_PER_ROW + 1 : MAX_PER_ROW);
+  const { stones, colour, moved } = milestonesOf(ride, kind, all);
+  const figs = all.filter((f) => !moved.includes(f.label));
+  const name = ride.route?.file.name ?? ride.workout?.resolved.name ?? 'Free ride';
+  const L = frame(ride, name, figs, MAX_PER_ROW + 1);
 
-  let note: string | undefined;
-  if (kind === 'route') {
-    routeProfile(ride, L, stones);
-    const difficulty = ride.route?.difficulty;
-    if (difficulty !== undefined && difficulty < 100)
-      note = `Difficulty ${Math.round(difficulty)} %`;
-  } else {
-    workoutGraph(ride, L, ride.samples.length);
-    note = testResultLine(ride);
-  }
-  if (note && kind === 'workout') {
-    L.parts.push(text(L.gx + L.gw, L.dateY, NOTE_PX, ACCENT, note, 'end', 600));
-  } else if (note) {
+  const width = stones.length * STONE_W + (stones.length - 1) * STONE_GAP;
+  const left = L.gx + L.gw - width;
+  const clear = stones.length
+    ? { x: left - STONE_GAP, y: STONE_TOP + STONE_H + STONE_GAP }
+    : undefined;
+  if (kind === 'route') routeProfile(ride, L, clear);
+  else if (kind === 'workout') workoutGraph(ride, L, clear);
+  else powerGraph(ride, L, clear);
+  L.parts.push(
+    ...stones.map((s, i) => stoneShape(left + i * (STONE_W + STONE_GAP), STONE_TOP, s, colour)),
+  );
+
+  const difficulty = ride.route?.difficulty;
+  if (difficulty !== undefined && difficulty < 100) {
     // the milestones have the right side: the note goes to the middle of the date's line
+    const note = `Difficulty ${Math.round(difficulty)} %`;
     L.parts.push(text(L.gx + L.gw / 2, L.dateY, NOTE_PX, DIM, note, 'middle', 600));
   }
 
