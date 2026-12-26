@@ -1,20 +1,22 @@
 import type { Controller } from '../controller';
-import { effortLabel, estimateCp } from '../powerProfile';
+import { bandOf, currentCalibration, effortLabel, FROM_TEST } from '../powerProfile';
 import { clock, dash } from './format';
-import { SeriesProgress } from './PowerProfileDialog';
+import { Measurement } from './Measurement';
 
 /**
- * The result of a 20 min effort, a ramp, or an effort of the test series. Nothing is stored without
- * the rider's choice (FR-13.12). A measured threshold power is only raised, by the ride itself.
+ * The result of a 20 min effort, a ramp, or a test effort. A threshold power is set only by the
+ * rider's choice (FR-13.12); a test effort fills its half of the measurement (FR-28.2). A measured threshold power is only raised, by the ride itself.
  */
 export function ResultCard({ c }: { c: Controller }) {
   const r = c.ftpResult;
   if (!r) return null;
   const profile = c.profile.profile;
   const cp = r.kind === 'cp';
-  const est = cp ? estimateCp(profile.efforts) : undefined;
+  const effort = r.cp?.effort;
+  const kind = effort && bandOf(effort.seconds);
+  const counted = kind && currentCalibration(profile, Date.now())[kind];
   const measured = !!profile.ability?.measured;
-  const canStore = !measured && (cp ? !!est?.ok && !!r.cp?.effort : r.estimate !== undefined);
+  const canStore = !measured && !cp && r.estimate !== undefined;
   const current = c.profile.threshold;
   const watts = (v: number | undefined) => (v === undefined ? dash : `${v.toFixed(0)} W`);
 
@@ -22,7 +24,7 @@ export function ResultCard({ c }: { c: Controller }) {
     <div
       class="overlay"
       role="dialog"
-      aria-label={cp ? 'Test series effort result' : 'Threshold test result'}
+      aria-label={cp ? 'Test effort result' : 'Threshold test result'}
     >
       <div class="panel">
         <h2>{r.name}</h2>
@@ -73,26 +75,25 @@ export function ResultCard({ c }: { c: Controller }) {
           ))}
 
         {cp && r.cp?.problem && <p class="warn">{r.cp.problem}</p>}
-        {cp && r.cp?.effort && (
+        {effort && (
           <>
             <p>
-              Stored: {effortLabel(r.cp.effort)} at <strong>{r.cp.effort.watts} W</strong>.
+              Stored: {effortLabel(effort)} at <strong>{effort.watts} W</strong>.
             </p>
-            <SeriesProgress efforts={profile.efforts} />
-            {r.cp.sameDay && (
-              <p class="hint">
-                Another effort was ridden today, so the estimate is less reliable if you were not
-                rested.
+            {!kind && (
+              <p class="warn">
+                This length does not count toward your threshold power: ride 2 to 5, or 10 to 20
+                minutes.
               </p>
             )}
-            {est?.ok ? (
-              <p class="ftp">
-                {est.complete ? 'Threshold power' : 'Provisional threshold power'}{' '}
-                <strong>{est.cp} W</strong>, W′ <strong>{est.wprime} kJ</strong>
-                {!est.complete && <span class="hint"> (the 7 min effort improves it)</span>}
+            {counted && counted.course === FROM_TEST && counted.watts > effort.watts && (
+              <p class="hint">Your stronger effort of {counted.watts} W stands.</p>
+            )}
+            {!measured && <Measurement profile={profile} />}
+            {r.cp?.sameDay && (
+              <p class="hint">
+                Another effort was ridden today: if you were not rested, ride this one again.
               </p>
-            ) : (
-              est && <p class={est.reason === 'not-enough' ? 'hint' : 'warn'}>{est.message}</p>
             )}
           </>
         )}

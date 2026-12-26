@@ -1,8 +1,8 @@
 import { stateOf } from './ability';
 import {
   bandOf,
-  estimateCp,
-  seriesState,
+  currentCalibration,
+  FROM_TEST,
   threshold,
   wprimeKj,
   type PowerProfile,
@@ -20,11 +20,10 @@ export function buildProfile(
 ) {
   const a = profile.ability;
   const watts = threshold(profile, now.getTime());
-  const state = seriesState(profile.efforts);
-  const est = estimateCp(profile.efforts);
+  const used = currentCalibration(profile, now.getTime());
   return {
     format: 'trainer-app-profile',
-    version: 3,
+    version: 4,
     updatedAt: now.toISOString(),
     ...(appUrl ? { appUrl } : {}),
     // threshold power: critical power, the one number for training and racing (FR-28)
@@ -41,13 +40,10 @@ export function buildProfile(
       at: e.at,
       source: e.source,
       band: bandOf(e.seconds),
-      counts: Object.values(state.used).some((u) => u.id === e.id),
+      counts: [used.short, used.long].some(
+        (u) => u?.course === FROM_TEST && u.at === e.at && u.watts === e.watts,
+      ),
     })),
-    cpSeries: {
-      estimate: est.ok
-        ? { cpWatts: est.cp, wPrimeKj: est.wprime, complete: est.complete }
-        : { problem: est.message },
-    },
     maxHeartRate: settings.maxHr,
     // percentages always; watts and bpm once there is something to take them of
     powerZones: {

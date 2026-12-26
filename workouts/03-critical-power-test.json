@@ -1,7 +1,7 @@
 {
   "name": "Threshold test series",
   "category": "test",
-  "description": "One all-out effort between a warm-up and a cool-down. The series needs three efforts of different lengths (about 3, 12, and 7 min) on separate days: the app suggests the next length and works out your threshold power and W′ when it has enough. Pace each effort evenly and go as hard as you can hold for the whole time.",
+  "description": "One all-out effort between a warm-up and a cool-down. Your threshold power and W′ are measured from two efforts, one of about 3 and one of about 12 min, best on separate days: the app suggests the length that is missing. Pace each effort evenly and go as hard as you can hold for the whole time.",
   "parameters": [
     {
       "id": "ftp",

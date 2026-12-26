@@ -67,7 +67,7 @@ CP = (Pl · Tl − Ps · Ts) / (Tl − Ts)
 W′ = (Ps − CP) · Ts
 ```
 
-- A test series effort ridden in the app (FR-13.13) counts as a race: one of 2 to 5 minutes as the short effort, one of 10 to 20 minutes as the long one, if ridden in the last 180 days. A rider with both is measured without a race, and one with the short effort only rides the long race. Efforts typed in do not count.
+- A test effort ridden in the app (FR-13.13) counts as a race: one of 2 to 5 minutes as the short effort, one of 10 to 20 minutes as the long one, if ridden in the last 180 days. A rider with both is measured without a race, and one with the short effort only rides the long race. Efforts typed in do not count.
 - `Ps` must be higher than `Pl`. If not, one effort was not maximal, and the app asks the rider to repeat one, saying which and why. It names the short one.
 - W′ is limited to 2 to 50 kJ. At a limit, `CP = Pl − W′ / Tl`.
 - A CP outside 40 to 600 W is rejected, with a message.
@@ -157,9 +157,15 @@ After the short race: the average power, and what the long race will add. After 
 
 ## The profile
 
-The Power profile dialog gets a section at the top, **Ability**: threshold power in W and W/kg, the state and its date, a line saying what it is used for, and a button to the races or to enter a value. W′ is shown under a disclosure.
+The Power profile dialog shows the rider's numbers, the curve they make, and how they are measured, and little else.
 
-This section takes the place of the dialog's FTP and Critical power sections. A rise or a decline changes workout targets and zones too, and the app says so when it happens. Workout files keep the parameter sources `ftp` and `cp`; both give the threshold power.
+- **Numbers.** Threshold power in W and W/kg, and W′ in kJ, with one line giving the state and its date.
+- **Power curve.** What the ability predicts from 2 minutes to 3 hours, on a logarithmic time axis, with the fade beyond 20 minutes (FR-29). Nothing is drawn under 2 minutes, where the model is not valid. Dots mark the best efforts actually ridden: the best average of the rides in the history at 2, 3, 5, 7, 12, 20, 30, 45, 60, 90, 120, and 180 minutes, and the races and tests at their own length. Below it stand the predictions for 5 min, 20 min, and 1 h. A pointer or a finger reads off any duration. Without a value only the dots are shown.
+- **Measurement.** Until the ability is measured: the two efforts, short and long, each either ridden (power, time, race or test, and date) or not, why they do not fit if they do not, and a button to the race to ride next. Tests are ridden from **Workout** and fill the same two places.
+- **Value.** **Enter a value** (or **Change**) while nothing is measured, with **Clear** and "I don't know my threshold power" inside it.
+- **Measure again.** Empties both efforts, for one that came out wrong. A measured value stays as an entered one until it is measured again. It asks first.
+
+Race form (FR-29.7) is shown in the Race dialog. A rise or a decline changes workout targets and zones too, and the app says so when it happens. Workout files keep the parameter sources `ftp` and `cp`; both give the threshold power.
 
 ## Functional requirements
 
@@ -172,7 +178,7 @@ This section takes the place of the dialog's FTP and Critical power sections. A 
    6. **FR-28.6 Race activity.** The fourth choice, the introduction, and the two races.
    7. **FR-28.7 Counting.** Whether an effort counts, and if not, why.
    8. **FR-28.8 Coaching.** Prompts and target power.
-   9. **FR-28.9 Profile and use.** The Ability section, the messages after a ride, and threshold power in place of FTP and CP in workouts, zones, route estimates, and fields.
+   9. **FR-28.9 Profile and use.** The Power profile dialog, the messages after a ride, and threshold power in place of FTP and CP in workouts, zones, route estimates, and fields.
    10. **FR-28.10 Ride record.** Each ride keeps the ability it was started with, which par needs later.
    11. **FR-28.11 Coach folder.** `profile.json` gets the ability and its state.
    12. **FR-28.12 Documentation.** README, user guide, and the coach folder skill.

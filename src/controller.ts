@@ -102,7 +102,6 @@ import { loadDifficulty, saveDifficulty, type RouteLibrary } from './routeLibrar
 import {
   averagePower,
   checkEffort,
-  estimateCp,
   isoDate,
   ProfileStore,
   rampEstimate,
@@ -1356,10 +1355,8 @@ export class Controller {
   /** "Set as my threshold power" (FR-13.12); not offered for a measured one (FR-28) */
   acceptFtpResult(): void {
     const r = this.ftpResult;
-    if (r?.kind === 'cp') {
-      const est = estimateCp(this.profile.profile.efforts);
-      if (est.ok) this.profile.enter(est.cp, 'tested', est.wprime);
-    } else if (r?.estimate !== undefined) {
+    // a test effort stores itself and offers nothing here
+    if (r?.estimate !== undefined) {
       this.profile.enter(r.estimate, 'tested');
     }
     this.ftpResult = undefined;
@@ -2096,7 +2093,7 @@ function describeTest(test: TrainerTest): string {
 }
 
 function describeEffort(r: FtpResult): string {
-  const name = { ftp: '20 min effort', ramp: 'Ramp test', cp: 'Series effort' }[r.kind];
+  const name = { ftp: '20 min effort', ramp: 'Ramp test', cp: 'Test effort' }[r.kind];
   const watts = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v)} W`);
   return (
     `${name} “${r.name}”: ${r.seconds} of ${r.plannedSeconds} s, average ${watts(r.avg)}, maximum ${watts(r.max)}` +

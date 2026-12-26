@@ -223,17 +223,16 @@ A **coach link** says "ride this now": a link in the chat that opens the app wit
 - To give the rider something to keep: the **folder** (`inbox/`). A link to something you just dropped there works only after the rider has added it, and then by its new id (read it in `library.json`).
 - The base address of links is `appUrl` in `profile.json`.
 
-## Threshold power and the test series
+## Threshold power and the test efforts
 
-The app has one built-in workout, "Threshold test series": a warm-up, one all-out effort (a `max` step with `cpEffort`), and a cool-down. The app runs the series itself. It stores each effort, tells the rider which length to ride next, and works out threshold power and W′. You do not need to compute them: read `cpSeries` and `ability` in `profile.json` (below).
+The app has one built-in workout, "Threshold test series": a warm-up, one all-out effort (a `max` step with `cpEffort`), and a cool-down. Threshold power and W′ are measured from two such efforts, one short and one long, or from the two races. You do not need to compute them: read `ability` in `profile.json` (below).
 
 How the app does it, so you can explain it to the rider:
 
-- An effort is one of three **bands**: short (2 to 4 min), medium (5 to 9 min), long (10 to 20 min). The classic protocol is 3, 12, and 7 minutes, and the app suggests them in that order. After 3 and 12 there is a provisional estimate, and the 7 minute effort completes it.
-- The newest effort of each band counts, as long as it is no more than 42 days older than the newest effort. Older ones are expired.
-- The efforts should be maximal and ridden rested, ideally on different days. An effort counts only if it ran its full length with power readings for at least 90 % of it.
-- The estimate fits work (average power × seconds) against time: the slope is the threshold power (critical power), the intercept is W′. The app refuses a set whose powers do not fall with duration (an effort in a shorter band was probably not maximal), or with a threshold power outside 40 to 600 W or W′ outside 2 to 50 kJ.
-- Nothing is stored until the rider chooses "Set as my threshold power" on the result card. The rider can also add an effort from another app, or enter a threshold power by hand.
+- An effort of 2 to 5 minutes is the **short** one, of 10 to 20 minutes the **long** one. The app suggests 3 and 12. Other lengths count for neither.
+- With both, ridden in the app in the last 180 days, the threshold power is measured without a race. A race can stand in for either.
+- The efforts should be maximal and ridden rested, ideally on different days. An effort counts only if it ran its full length with power readings for at least 90 % of it. The short one must be stronger than the long one.
+- The rider can also enter a threshold power by hand, while nothing is measured.
 - **The two races** (Start, then Race) measure the threshold power from a short and a long all-out effort, after which it cannot be edited: every ride can raise it, it declines by 1 % per 30 days after 90 days without an effort near the limit, and after 180 days without a ride it is provisional until both races are ridden again. You cannot prescribe them in a file; ask the rider to ride them.
 
 To prescribe a test, tell the rider to open **Workout → Threshold test series**, which is already filled with the next effort length. Do not write your own test series files.
@@ -347,7 +346,6 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
       "counts": true
     }
   ],
-  "cpSeries": { "estimate": { "cpWatts": 232, "wPrimeKj": 18.4, "complete": false } },
   "maxHeartRate": 183,
   "powerZones": {
     "upToPctThreshold": [55, 75, 90, 105, 120, 150],
@@ -367,7 +365,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 - `powerZones` and `heartRateZones` are the rider’s zone boundaries (upper limit of every zone but the last). `maxHeartRate` is entered by the rider and is missing until they do, and so is `upToBpm`; `upToW` needs a threshold power. Use these zones when you talk about intensity.
 - `appUrl` is the address the rider's app is served from: the base of coach links.
 - `ability` is missing until the rider has a value. `thresholdWatts` is the one number for training and racing (critical power; it is usually a few percent above an FTP). `state` is `entered` (not measured; `source` then says where it came from: `tested` in the app, `entered` by the rider, or `estimated`, a rough guess you should treat as approximate), `measured` (by the two races), or `provisional` (measured, but no ride for 180 days). `date` is when it was set or last raised.
-- `cpEfforts` are the efforts of the threshold test series: `minutes`, average `watts`, when (`at`), `source` (`ride` or `entered`), the `band`, and whether it currently `counts` (the newest of its band, not expired). `cpSeries.estimate` is what the app would work out from them now, either `{ cpWatts, wPrimeKj, complete }` (`complete` is false with only a short and a long effort) or `{ problem }` with the reason there is none. The `ability` stays when efforts expire or are deleted, so it can be older than the efforts.
+- `cpEfforts` are the efforts of the threshold test series: `minutes`, average `watts`, when (`at`), `source` (`ride`, or `entered` in older files), the `band` (`short` or `long`, absent for other lengths), and whether it currently `counts` toward the measurement. The `ability` stays when efforts no longer count, so it can be older than the efforts.
 - An entered threshold power is often a rough estimate. If it is, or if `ability` is missing, prefer by-feel workouts or the ramp test over precise power prescriptions.
 
 ## Working well

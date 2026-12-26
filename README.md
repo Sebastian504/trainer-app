@@ -156,11 +156,11 @@ As the road turns, the wind is a headwind, a tailwind, or a side wind. The map s
 
 ## Threshold power and races (beta)
 
-**Threshold power** (critical power, CP, in the model `P(T) = CP + W′ / T`) is the rider's ability, and the one number for training and racing: it sets workout targets, power zones, route time estimates, and ride fields. It can be typed in, taken from a test, or **measured** by two all-out races (**Start → Race**): a short one (Tokyo, or Zurich (short) for very strong riders) and a long one (Montreal). Each opens with a 3 minute warm-up that is not recorded, and paces the rider with prompts and, in the first half, a target power. A race counts only in one piece, at 100 % difficulty, without a skip.
+**Threshold power** (critical power, CP, in the model `P(T) = CP + W′ / T`) is the rider's ability, and the one number for training and racing: it sets workout targets, power zones, route time estimates, and ride fields. It can be typed in, taken from a test, or **measured** (from two test efforts too) by two all-out races (**Start → Race**): a short one (Tokyo, or Zurich (short) for very strong riders) and a long one (Montreal). Each opens with a 3 minute warm-up that is not recorded, and paces the rider with prompts and, in the first half, a target power. A race counts only in one piece, at 100 % difficulty, without a skip.
 
-Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
+Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. **☰ → Power profile** shows it with W′, the power curve they predict, and your best efforts. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
 
-**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 40 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, optionally with your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
+**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 20 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, optionally with your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**, shown in the Race dialog. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
 
 ## Recording, export and history
 
@@ -207,7 +207,7 @@ The app keeps a profile for each trainer, on the device, under the trainer's Blu
 
 - **Choose an empty folder of your own**, such as `~/trainer`. The browser refuses your home folder itself, Downloads, and system folders. The app creates `inbox/` and `rides/`, writes `SKILL.md` (the instructions for the agent, also in `skills/parborne-coach-folder/`), and writes the rides it still has from before.
 - **In:** the agent drops workout files (see `docs/workout-format.md`) or GPX routes into `inbox/`. The app looks there when the app starts and when you press **Start**, then asks "2 new items in the coach folder" with **Add to my library** or **Later**. Added files move to `inbox/done/`. A file that is not valid moves to `inbox/rejected/` with a `.error.txt` that says why.
-- **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your threshold power and its state, W′, the test series efforts, masses, and gearing. `library.json` lists every workout with its type.
+- **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your threshold power and its state, W′, the test efforts, masses, and gearing. `library.json` lists every workout with its type.
 - **After a restart** the browser may ask once more for permission. Press **Start** or open the Coach folder dialog and choose **Allow access**.
 
 ## Coach links
@@ -300,7 +300,7 @@ src/
   score.ts          scores, the board of your races, and race form; no browser APIs
   boardStore.ts     the boards, in IndexedDB
   courses.ts        the race courses
-  powerProfile.ts   the stored ability, the test series, and parameter pre-filling
+  powerProfile.ts   the stored ability, the test efforts, and parameter pre-filling
   recorder.ts       1 Hz sampling, pause and auto-pause, saving, recovery
   controller.ts     glue: shifting, throttled trainer commands, reconnect, recording, workout engine
   fit.ts            builds the .fit activity file

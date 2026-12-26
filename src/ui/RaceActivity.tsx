@@ -26,6 +26,7 @@ import {
   abilityLabel,
   currentCalibration,
   FROM_TEST,
+  nextCalibration,
   type CalibrationEffort,
 } from '../powerProfile';
 import type { Route } from '../route';
@@ -33,7 +34,7 @@ import { bestOf, formatScore } from '../score';
 import type { RouteLibrary } from '../routeLibrary';
 import type { Ride } from '../types';
 import { backdrop } from './backdrop';
-import { BoardTable, UNREADABLE_BOARD, useBoards } from './Board';
+import { BoardTable, RaceForm, UNREADABLE_BOARD, useBoards } from './Board';
 import { clock, km } from './format';
 import { WorkoutGraph } from './WorkoutGraph';
 
@@ -182,13 +183,7 @@ export function RacePanel(props: {
       : undefined;
 
   // only the race to ride next is the primary action
-  const next: RaceKind | undefined = !done.short
-    ? 'short'
-    : !done.long
-      ? 'long'
-      : pair
-        ? 'short'
-        : undefined;
+  const next = nextCalibration(done);
 
   const calibration = (
     <>
@@ -255,6 +250,7 @@ export function RacePanel(props: {
             <p>
               Your ability: <strong>{abilityLabel(profile, now)}</strong>
             </p>
+            <RaceForm c={c} />
             {state === 'provisional' && (
               <p class="warn">
                 You had not ridden for a long time. Both races measure you again, and the result

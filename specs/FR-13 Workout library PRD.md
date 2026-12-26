@@ -1,6 +1,6 @@
 # Workout library – PRD
 
-**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md).
+**Since FR-28** (0.21), threshold power takes the place of FTP and critical power: wherever this document says FTP or CP, the app uses and shows threshold power. See the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md). Its profile section also replaces the Power profile dialog described here (FR-13.9) and the critical power series with its estimate (FR-13.12 for that effort, and FR-13.13).
 
 Dec 20, 2026 · @You
 
@@ -135,12 +135,7 @@ The app keeps three numbers for the rider, each optional, each with a date and a
 | CP | W | CP workouts | `tested` (computed from efforts, FR-13.13), `entered` |
 | W′ | kJ | Shown, and written to `profile.json` for the coach | same as CP |
 
-**The Power profile dialog** is a settings-style dialog, opened from the ☰ menu, from the workout picker, and from the parameter dialog. The menu entry carries the value, for example "Power profile · FTP 245 W", or "Power profile · set your FTP" when there is none, so the FTP is visible without opening anything. The dialog shows:
-
-- **FTP**: the value, its source and date ("tested 12 Oct"), and buttons to change it and to clear it. Changing it by hand is how a rider records an FTP found by a test elsewhere, and the source becomes `entered`.
-- **Critical power**: CP and W′ with the same information and the same buttons, a progress list of the CP test series (FR-13.13) with a button to ride the next test, and a way to add an effort ridden elsewhere.
-- **"I don't know my FTP"**, shown while there is no FTP, and always available as a link: the two ways to find a value without a test (FR-13.11).
-- A line of help: what the numbers are used for, and that they can be changed any time.
+**The Power profile dialog** is a settings-style dialog, opened from the ☰ menu, from the workout picker, and from the parameter dialog. The menu entry carries the value, so it is visible without opening anything. What the dialog shows is described in the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md), under The profile.
 
 Today the app saves a tested FTP silently when an FTP test finishes. That changes here: a test that quietly rewrites every workout's targets is a risk when the test was paced badly. The result cards now ask (FR-13.12). The existing stored FTP is read as a tested FTP, so nobody loses theirs.
 
@@ -166,17 +161,13 @@ Most riders do not know their FTP, even roughly, and many will never ride a test
 
 ## Tests that take several rides
 
-A critical power estimate needs maximal efforts of different lengths, ridden when rested, normally on different days. The app owns the protocol so the rider does not have to.
+The threshold power is measured by two maximal efforts of different lengths, ridden rested, normally on different days (FR-28.2). The test workout ("Threshold test series", one `max` step with `cpEffort`) can ride either of them.
 
-**Efforts.** A CP effort has a length, an average power, and a date. It is one of three **bands**: short (2 to 4 min), medium (5 to 9 min), or long (10 to 20 min). The classic protocol is 3, 7, and 12 minutes.
+**Efforts.** An effort has a length, an average power, and a date. One of 2 to 5 minutes is the short effort, one of 10 to 20 minutes the long one. Other lengths are stored but count for neither. The app keeps them on the device, not in the ride history, which rolls over.
 
-**The series.** The app keeps the efforts on the device (not in the ride history, which rolls over). For each band it uses the newest effort, as long as that effort is no more than 42 days older than the newest effort in the set. An older one is shown as expired and counts as missing.
+**Guidance.** The test's effort length is pre-filled with the missing one (3 or 12 minutes), and with both present with the older. The parameter dialog shows the two efforts of the measurement, says so when a length of 5 to 10 minutes is chosen, and says to ride on a different day if a test effort was ridden in the last 24 hours. It does not block.
 
-**The estimate.** With a short and a long effort, the app can estimate. With all three, the estimate is complete, and a two-effort estimate is labelled provisional. It uses the work-time model: work (average power × seconds) against time is a straight line, whose slope is CP and whose intercept is W′. Two efforts give the line exactly. Three give the least-squares line.
-
-**Guidance.** The CP test's effort length is pre-filled with the next missing band, in this order: short (3 min), long (12 min), medium (7 min). After 3 and 12 there is an estimate, and the 7 minute effort improves it. The parameter dialog shows the progress ("1 of 3 done: 3 min on 20 Dec ✓, 12 min, 7 min") and says why the order matters. If the rider changes the length to a band that is already done, the dialog says that the earlier effort will be replaced. If another effort of the series was ridden in the last 24 hours, the dialog says to ride on a different day, or after at least 30 minutes of easy riding if the rider cannot. It does not block.
-
-**Checks.** An effort counts only if it ran its full length and at least 90% of its seconds have a power reading. A set is refused with an explanation if the powers do not fall with duration (an effort in a shorter band was probably not maximal; the card names the shorter effort of the pair that breaks the order and asks to redo it), or if CP is outside 40 to 600 W, or W′ outside 2 to 50 kJ.
+**Checks.** An effort counts only if it ran its full length and at least 90 % of its seconds have a power reading.
 
 ## Browsing the library
 
@@ -204,13 +195,10 @@ Each row shows a small target graph, the name, the duration, a type label, a bad
    9. **FR-13.9 Power profile dialog.** As described in Power profile. It is reachable in at most two taps from the start screen and from the workout picker, and its menu entry shows the current FTP. Editing a number takes one field and one Save, and Clear asks for confirmation. A value outside the limits in FR-13.8 is refused next to the field. The dialog works before any device is connected. During a ride it is read-only.
    10. **FR-13.10 Parameter sources.** A parameter with a `source` is pre-filled, in this order: the profile value (times `scale`), else the value last used for this workout, else the file's `default`. The profile therefore wins over a stored last-used value, so a new FTP reaches every workout. The pre-filled value is rounded to the parameter's `step` and limited to its `min` and `max`. The rider can still change it in the dialog for this ride. Next to such a field the dialog shows where the value comes from ("your FTP, tested 12 Oct"; "your FTP, rough estimate"; or, with none, "no FTP set, easy example value · Set up FTP"). A tested or entered number older than 8 weeks adds "consider retesting". The `cpNextEffort` source follows FR-13.13.
    11. **FR-13.11 FTP without a test.** The "I don't know my FTP" flow offers the level table and the rider mass (shown, and editable, from the settings), and shows the resulting number before it is stored. The from-rides offer is made once, on the result of the ride that raised it, as a card with "Set as my FTP" and "Not now". Neither stores anything without the rider's choice. An estimated FTP is replaced by any test result or hand entry.
-   12. **FR-13.12 Result cards.** The result cards of an FTP test (FR-10.13), a ramp test, and a CP effort ask the rider before storing anything: **Set as my FTP** (or CP) and **Keep my current value**, and the card is not dismissed until one is chosen. With no previous value, the options are "Set as my FTP" and "Close". A `ramp` step with `ftpEstimate` ends at its planned time or when the rider skips it. Its card shows the best average power over any 60 consecutive seconds of the step, and the estimate, 75% of that, rounded to whole watts. If the step ran less than 120 s in total, the card says there is no estimate. On a `max` step, `ftpEstimate` keeps its existing meaning: 95% of the average.
-   13. **FR-13.13 CP test series.**
-       - **Recording.** A completed `cpEffort` step that passes the checks stores an effort (length, average power, date, source `ride`). An incomplete one stores nothing, and its card says why. The result card of a `cpEffort` shows the effort, the state of the series, and, if an estimate is possible, CP and W′ with "Set as my critical power" and "Keep my current value" (FR-13.12).
-       - **Guidance.** The `cpNextEffort` parameter is pre-filled with the next missing band (3, 12, then 7 min) and, once all three are present and valid, with the band of the oldest effort, so the rider refreshes the series in turn. The parameter dialog and the Power profile dialog show the series (Tests that take several rides), the notice about riding on a different day, and the replacement notice.
-       - **Estimate and checks.** As in Tests that take several rides, including expiry after 42 days, provisional versus complete, and the refusal rules with a message that names the effort to redo.
-       - **Efforts from elsewhere.** The Power profile dialog adds an effort from another app: length in whole minutes (2 to 20), average power, and date. Its source is `entered`, it takes part in the series like any other, and it can be deleted.
-       - **Managing.** The Power profile dialog lists the efforts with date, length, power, and a delete button, and "Start the series again", which asks for confirmation. A stored CP and W′ stay until changed, even when the efforts expire or are deleted.
+   12. **FR-13.12 Result cards.** The result cards of an FTP test (FR-10.13) and a ramp test ask the rider before storing anything: **Set as my FTP** and **Keep my current value**, and the card is not dismissed until one is chosen. With no previous value, the options are "Set as my FTP" and "Close". A `ramp` step with `ftpEstimate` ends at its planned time or when the rider skips it. Its card shows the best average power over any 60 consecutive seconds of the step, and the estimate, 75% of that, rounded to whole watts. If the step ran less than 120 s in total, the card says there is no estimate. On a `max` step, `ftpEstimate` keeps its existing meaning: 95% of the average.
+   13. **FR-13.13 Test efforts.**
+       - **Recording.** A completed `cpEffort` step that passes the checks stores an effort (length, average power, date, source `ride`). An incomplete one stores nothing, and its card says why. The result card shows the effort and the two efforts of the measurement. It offers nothing to set: the app measures from the two when no ride is on (FR-28.2).
+       - **Guidance.** As in Tests that take several rides.
    14. **FR-13.14 Built-in set.** The built-in files in `workouts/` are those in Built-in workouts, each with `category`, a description, and, where it needs the rider's numbers, parameters with a `source`, each passing the existing validation including the min and max checks. A test fails the build if any built-in does not parse, has no category, or has no description.
    15. **FR-13.15 Picker.** The picker offers the FTP line, search, type chips with counts, duration chips, the "No FTP needed" chip, "Clear filters", and a result count, with the behaviour described in Browsing the library. Filters combine with AND. Chips are real buttons with `aria-pressed`. The filter state stays while the picker is closed and reopened in the same session, and starts empty after a reload. An empty result says so and offers "Clear filters".
    16. **FR-13.16 Rows.** Each row has a thumbnail graph, name, duration, type label, control badge, and a favorite star. Tapping the row expands it (see Browsing the library). Only one row is expanded at a time. The row actions are reachable by touch with targets of at least 44 px.
@@ -254,9 +242,8 @@ Done when every item below passes on the real trainer in Chrome on Linux and on 
 - [ ] After setting the FTP to 250 W, every FTP-sourced parameter in every workout pre-fills 250 W, even for workouts ridden before with another value. The ramp test pre-fills 100 W and 20 W per minute.
 - [ ] A ramp in ERG moves the trainer's power smoothly, within ±5% of the line, in 1 W steps at most once per second.
 - [ ] The ramp test can be left with Skip, shows the best minute and the 75% estimate, and "Set as my FTP" stores it. "Keep my current value" does not.
-- [ ] The CP test pre-fills 3 min first, then 12 min, then 7 min. After the first two efforts there is a provisional estimate, after the third a complete one, and both match a hand calculation of the same data.
-- [ ] An effort that is cut short, or has under 90% power readings, is not stored and says why. A set whose powers do not fall with duration is refused, and the message names the effort to redo.
-- [ ] An effort entered from another app joins the series. An effort older than 42 days counts as missing. Deleting efforts does not change a stored CP.
+- [ ] The test pre-fills 3 min first, then 12 min. With both ridden, the threshold power is measured without a race.
+- [ ] An effort that is cut short, or has under 90% power readings, is not stored and says why. A long effort as strong as the short one asks for the short one again.
 - [ ] Starting a second effort within 24 hours of the first shows the notice and still allows it.
 - [ ] A recorded ride from before this change still opens, recovers, and exports.
 - [ ] Favorites and last-ridden times survive a reload, and deleting a workout removes them.
@@ -269,8 +256,8 @@ Done when every item below passes on the real trainer in Chrome on Linux and on 
 Test plan:
 
 1. Unit tests: `category`, `note`, `source`, `scale`, and `cpEffort` parsing and validation, ramp validation (equal ends, out of range, `perMinute`, parameter references, inside a repeat), ramp target by second, the best 60 s average with gaps in the data, the 120 s minimum, parameter prefill precedence (profile, then last used, then default) with `scale`, rounding to step, and the min and max, profile migration from the old FTP key, limits, the level estimate, the 20 minute best-power search (with gaps, short rides, and ties), stable id derivation, migration of old built-in values, derived facts, filtering and sorting (including Other and empty results), favorites and recents bookkeeping, and the built-in set test in FR-13.14.
-2. CP series tests with fixed numbers: bands at their edges (2, 4, 5, 9, 10, and 20 min), newest effort per band, expiry at 42 days, provisional and complete estimates against hand-computed values, least squares with three efforts, monotonic check and the named effort, CP and W′ limits, the 90% power-reading rule, the next-effort order in every state, and the 24 hour notice.
-3. Mock-device tests: a ramp against the mock's target-power mode, including a reload and a dropped connection, the FTP flow from a test to the stored FTP, and a full CP series across three simulated days.
+2. Test effort tests with fixed numbers: the lengths at their edges (2, 5, 10, and 20 min), the next effort, the 90% power-reading rule, and the 24 hour notice.
+3. Mock-device tests: a ramp against the mock's target-power mode, including a reload and a dropped connection, the FTP flow from a test to the stored FTP, and the two test efforts across simulated days.
 4. A hand check of a full ramp test, one VO2max workout, one sweet spot workout, one climbing workout, and one CP effort on the trainer, with a Strava upload for the laps.
 
 ## Relationship to other features
@@ -289,13 +276,12 @@ Open questions:
 - [ ] The level table (W/kg values) is a rough guide. Is it acceptable to show it without a disclaimer beyond "rough estimate"?
 - [ ] Riders with an estimated FTP will often find it too high or too low. Should this PRD include an intensity adjustment during an ERG workout (for example plus and minus 5% keys and buttons, applying to every target for the rest of the ride)? It is the natural safety net for rough numbers, and the structured workouts PRD lists it as future work. It touches the engine, the ride view, and the handlebar buttons, so it is left out here.
 - [ ] Should a tested CP pre-fill FTP when there is no FTP (CP is usually a little above FTP), or stay separate? It stays separate here.
-- [ ] Should the 8 week "consider retesting" hint and the 42 day series expiry be settings? They are fixed here.
+- [ ] Should the 8 week "consider retesting" hint be a setting? It is fixed here.
 
 Future work, after this feature:
 
 - Intensity adjustment during a workout (see above), and showing "percent of FTP" next to every target
 - Target graphs coloured by percent of FTP, so intensity can be seen at a glance in the picker
-- Further test series (for example a 5 and 20 minute pair) using the same machinery
 - A gradient taken from a parameter, so one climbing workout fits any climb
 - Nested repeats (sets of intervals)
 - Suggestions: "a workout for the time you have", and later a simple plan

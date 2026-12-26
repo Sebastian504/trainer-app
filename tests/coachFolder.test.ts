@@ -419,7 +419,7 @@ describe('coach folder: workout library fields and the skill', () => {
     await folder.writeProfile(DEFAULT_SETTINGS, {
       efforts: [
         { id: 'a', seconds: 180, watts: 400, at: '2026-12-01T10:00:00Z', source: 'ride' },
-        { id: 'b', seconds: 720, watts: 300, at: '2026-12-03T10:00:00Z', source: 'entered' },
+        { id: 'b', seconds: 720, watts: 300, at: '2026-12-03T10:00:00Z', source: 'ride' },
       ],
       ability: {
         cp: 266,
@@ -434,7 +434,7 @@ describe('coach folder: workout library fields and the skill', () => {
     expect(p.ability).toMatchObject({ thresholdWatts: 266, wPrimeKj: 25, date: '2026-12-03' });
     expect(p.cpEfforts).toHaveLength(2);
     expect(p.cpEfforts[0]).toMatchObject({ minutes: 3, band: 'short', counts: true });
-    expect(p.cpSeries.estimate).toMatchObject({ complete: false });
+    expect(p).not.toHaveProperty('cpSeries');
     await folder.setup('old skill');
     await folder.writeSkill('new skill');
     expect(await text(root, 'SKILL.md')).toBe('new skill');

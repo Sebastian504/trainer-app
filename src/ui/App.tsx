@@ -790,16 +790,6 @@ export function App({
             setShowProfile(false);
             setStartStep('race');
           }}
-          onRideNext={() => {
-            const cpTest = library
-              .list()
-              .find((e) => e.def.parameters.some((p) => p.source === 'cpNextEffort'));
-            setShowProfile(false);
-            if (cpTest) {
-              setPickId(cpTest.id);
-              setStartStep('workout');
-            }
-          }}
         />
       )}
 

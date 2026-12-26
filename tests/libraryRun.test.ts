@@ -260,7 +260,7 @@ describe('a threshold power offer after a ride (FR-13.11)', () => {
   });
 });
 
-describe('a CP test series over three days (FR-13.13)', () => {
+describe('the threshold test over three days (FR-13.13)', () => {
   const cpTest = BUILT_INS.find((b) => b.id === 'builtin:critical-power-test')!;
 
   const ride = async (profile: ProfileStore, cadence: number) => {
@@ -276,7 +276,7 @@ describe('a CP test series over three days (FR-13.13)', () => {
     return { c, minutes };
   };
 
-  it('pre-fills 3, 12, then 7 min, and estimates when the right efforts exist', async () => {
+  it('pre-fills 3, then 12 min, and measures from the two efforts', async () => {
     const profile = new ProfileStore(mem());
     const seen: number[] = [];
     const cadences = [110, 90, 100];
@@ -294,8 +294,11 @@ describe('a CP test series over three days (FR-13.13)', () => {
       await c.stop();
       c.dispose();
     }
-    expect(seen).toEqual([3, 12, 7]);
-    expect(profile.threshold).toBeUndefined(); // nothing stored without the rider's choice
+    expect(seen).toEqual([3, 12, 3]);
+    expect(profile.threshold).toBeUndefined();
+    // the app measures once no ride is on (FR-28.2)
+    expect(profile.measureFromTests()?.now).toBe(profile.threshold);
+    expect(profile.state).toBe('measured');
   });
 
   it('stores nothing from an effort that is cut short, and says why', async () => {
@@ -317,26 +320,6 @@ describe('a CP test series over three days (FR-13.13)', () => {
     const { c } = await ride(profile, 90);
     expect(c.ftpResult?.cp?.sameDay).toBe(true);
     expect(profile.profile.efforts).toHaveLength(2);
-    c.dispose();
-  });
-
-  it('stores threshold power and W′ on "Set as my threshold power", counting an effort from elsewhere', async () => {
-    const profile = new ProfileStore(mem());
-    profile.addEffort({ seconds: 180, watts: 1, at: '2026-11-28T10:00:00Z', source: 'entered' });
-    const { c } = await ride(profile, 100); // next effort: 12 min
-    const eff = profile.profile.efforts.find((e) => e.seconds === 720)!;
-    expect(eff.watts).toBeGreaterThan(60);
-    // a 3 min effort at 1.5 times the 12 min power, entered by hand, replaces the placeholder
-    profile.addEffort({
-      seconds: 180,
-      watts: Math.round(eff.watts * 1.5),
-      at: '2026-11-30T10:00:00Z',
-      source: 'entered',
-    });
-    c.acceptFtpResult();
-    expect(profile.profile.ability).toMatchObject({ source: 'tested', measured: false });
-    expect(profile.threshold).toBeCloseTo(eff.watts * 0.83, -1);
-    expect(profile.profile.ability!.wprime).toBeGreaterThan(0);
     c.dispose();
   });
 });

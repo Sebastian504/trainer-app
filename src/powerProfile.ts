@@ -1,6 +1,6 @@
 /**
  * The rider's power profile (FR-13.8 to FR-13.13, FR-28.1): the ability (threshold power and W′),
- * the efforts of the calibration races, and the efforts of the critical power test series. Pure
+ * the efforts of the two calibration races, and the efforts of the threshold test workout. Pure
  * functions on plain data, plus a small store on top of localStorage at the end.
  */
 import {
@@ -31,12 +31,11 @@ export const LIMITS = {
 } as const;
 
 export const DAY_MS = 86_400_000;
-/** An effort older than this, compared with the newest effort, no longer counts (FR-13.13) */
-export const EXPIRY_DAYS = 42;
 /** A tested or entered number older than this gets a "consider retesting" (FR-13.10) */
 export const RETEST_DAYS = 56;
 export const RECENT_EFFORT_H = 24;
 
+/** An effort of the threshold test workout */
 export interface CpEffort {
   id: string;
   seconds: number;
@@ -84,11 +83,11 @@ export function wprimeKj(p: PowerProfile, now = Date.now()): number | undefined 
   return p.ability && Math.round(valuesAt(p.ability, now).wprime * 10) / 10;
 }
 
-/** The course of a calibration effort that was a test of the series, not a race */
+/** The course of a calibration effort that was a test workout, not a race */
 export const FROM_TEST = 'test';
 
 /**
- * The test series effort that stands in for a race: the best one of the band that was ridden in the
+ * The test effort that stands in for a race: the best one of its length that was ridden in the
  * app, not longer ago than it takes an ability to turn provisional.
  */
 function testEffort(p: PowerProfile, kind: RaceKind, now: number): CalibrationEffort | undefined {
@@ -191,21 +190,15 @@ export function rampEstimate(
   return { best60: shown, estimate: seconds >= 120 ? Math.round(shown * 0.75) : undefined };
 }
 
-// ---- the CP series (FR-13.13) ----
+// ---- test efforts (FR-13.13, FR-28.2) ----
 
-export type Band = 'short' | 'medium' | 'long';
-export const BANDS: readonly Band[] = ['short', 'medium', 'long'];
-/** The classic protocol */
-export const BAND_MINUTES: Record<Band, number> = { short: 3, medium: 7, long: 12 };
-const BAND_LABEL: Record<Band, string> = { short: 'short', medium: 'medium', long: 'long' };
-export const bandLabel = (b: Band): string => BAND_LABEL[b];
-/** Which band missing efforts are asked for first */
-const NEXT_ORDER: readonly Band[] = ['short', 'long', 'medium'];
+/** The lengths the test workout asks for, one for each of the two efforts of a measurement */
+export const TEST_MINUTES: Record<RaceKind, number> = { short: 3, long: 12 };
 
-export function bandOf(seconds: number): Band | undefined {
+/** Which of the two efforts a test of this length stands for; other lengths stand for neither */
+export function bandOf(seconds: number): RaceKind | undefined {
   const m = seconds / 60;
   if (m >= 2 && m < 5) return 'short';
-  if (m >= 5 && m < 10) return 'medium';
   if (m >= 10 && m <= 20) return 'long';
   return undefined;
 }
@@ -213,114 +206,25 @@ export function bandOf(seconds: number): Band | undefined {
 export const effortLabel = (e: Pick<CpEffort, 'seconds'>): string =>
   `${Math.round((e.seconds / 60) * 10) / 10} min`;
 
-export interface SeriesState {
-  /** The newest effort of each band, valid or not */
-  newest: Partial<Record<Band, CpEffort>>;
-  /** The efforts that count: the newest of each band, not expired */
-  used: Partial<Record<Band, CpEffort>>;
-  expired: Band[];
-  missing: Band[];
-}
-
 const atMs = (e: CpEffort) => new Date(e.at).getTime();
 
-export function seriesState(efforts: readonly CpEffort[]): SeriesState {
-  const newest: SeriesState['newest'] = {};
-  efforts.forEach((e) => {
-    const b = bandOf(e.seconds);
-    if (!b) return;
-    const cur = newest[b];
-    if (!cur || atMs(e) >= atMs(cur)) newest[b] = e;
-  });
-  const all = Object.values(newest);
-  const top = Math.max(-Infinity, ...all.map(atMs));
-  const used: SeriesState['used'] = {};
-  const expired: Band[] = [];
-  for (const b of BANDS) {
-    const e = newest[b];
-    if (!e) continue;
-    if (top - atMs(e) > EXPIRY_DAYS * DAY_MS) expired.push(b);
-    else used[b] = e;
-  }
-  return { newest, used, expired, missing: BANDS.filter((b) => !used[b]) };
+/** The effort to ride next for a measurement; none when both are there and fit */
+export function nextCalibration(c: Calibrations): RaceKind | undefined {
+  if (!c.short) return 'short';
+  if (!c.long) return 'long';
+  return fitAbility(c.short, c.long).ok ? undefined : 'short';
 }
 
-export type Estimate =
-  | { ok: true; cp: number; wprime: number; complete: boolean; efforts: CpEffort[] }
-  | { ok: false; reason: 'not-enough' | 'order' | 'limits'; message: string; redo?: CpEffort };
-
-/** Work against time is a straight line: slope CP, intercept W′ (least squares for three) */
-export function fitCp(points: readonly { seconds: number; watts: number }[]) {
-  const n = points.length;
-  const xs = points.map((p) => p.seconds);
-  const ys = points.map((p) => p.seconds * p.watts);
-  const mx = xs.reduce((a, b) => a + b, 0) / n;
-  const my = ys.reduce((a, b) => a + b, 0) / n;
-  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
-  const sxy = xs.reduce((a, x, i) => a + (x - mx) * (ys[i]! - my), 0);
-  const cp = sxy / sxx;
-  return { cp, wprimeJ: my - cp * mx };
+/** The length in minutes the test workout is pre-filled with: the missing one, else the older */
+export function nextEffortMinutes(profile: PowerProfile, now = Date.now()): number {
+  const c = currentCalibration(profile, now);
+  const older = c.short && c.long && c.long.at < c.short.at ? 'long' : 'short';
+  return TEST_MINUTES[nextCalibration(c) ?? older];
 }
 
-export function estimateCp(efforts: readonly CpEffort[]): Estimate {
-  const st = seriesState(efforts);
-  const have = BANDS.map((b) => st.used[b]).filter((e): e is CpEffort => !!e);
-  const { short, long, medium } = st.used;
-  if (!short || !long) {
-    return {
-      ok: false,
-      reason: 'not-enough',
-      message: `A short (2 to 4 min) and a long (10 to 20 min) effort are needed${st.expired.length ? '; an older one has expired' : ''}.`,
-    };
-  }
-  const ordered = [...have].sort((a, b) => a.seconds - b.seconds);
-  for (let i = 1; i < ordered.length; i++) {
-    const a = ordered[i - 1]!;
-    const b = ordered[i]!;
-    if (b.watts >= a.watts) {
-      return {
-        ok: false,
-        reason: 'order',
-        redo: a,
-        message: `The ${effortLabel(a)} effort (${a.watts} W) was not harder than the ${effortLabel(b)} effort (${b.watts} W), so it was probably not maximal. Redo the ${effortLabel(a)} effort.`,
-      };
-    }
-  }
-  const { cp, wprimeJ } = fitCp(ordered);
-  const wprime = Math.round(wprimeJ / 100) / 10;
-  const cpR = Math.round(cp);
-  if (
-    cpR < LIMITS.threshold.min ||
-    cpR > LIMITS.threshold.max ||
-    wprime < LIMITS.wprime.min ||
-    wprime > LIMITS.wprime.max
-  ) {
-    return {
-      ok: false,
-      reason: 'limits',
-      message: `The efforts give a threshold power of ${cpR} W and W′ ${wprime} kJ, which is outside what is plausible (threshold power ${LIMITS.threshold.min} to ${LIMITS.threshold.max} W, W′ ${LIMITS.wprime.min} to ${LIMITS.wprime.max} kJ). Check that every effort was maximal and evenly paced.`,
-    };
-  }
-  return { ok: true, cp: cpR, wprime, complete: !!medium, efforts: ordered };
-}
-
-/** The length in minutes the CP test should be pre-filled with (FR-13.13) */
-export function nextEffortMinutes(efforts: readonly CpEffort[]): number {
-  const st = seriesState(efforts);
-  for (const b of NEXT_ORDER) if (!st.used[b]) return BAND_MINUTES[b];
-  const oldest = BANDS.map((b) => st.used[b]!).sort((a, b) => atMs(a) - atMs(b))[0]!;
-  return BAND_MINUTES[bandOf(oldest.seconds)!];
-}
-
-/** An effort of the series ridden in the last 24 hours */
+/** A test effort ridden in the last 24 hours */
 export function recentEffort(efforts: readonly CpEffort[], now: number): CpEffort | undefined {
   return efforts.find((e) => now - atMs(e) < RECENT_EFFORT_H * 3_600_000 && now >= atMs(e));
-}
-
-/** The band is already done, so a new effort replaces that one (FR-13.13) */
-export function replacedBy(efforts: readonly CpEffort[], minutes: number): CpEffort | undefined {
-  const b = bandOf(minutes * 60);
-  return b ? seriesState(efforts).used[b] : undefined;
 }
 
 /** Why an effort does not count, or undefined when it does (FR-13.13 Checks) */
@@ -368,7 +272,7 @@ export function prefillValues(params: readonly ParamDef[], ctx: PrefillContext):
     let v: number | undefined;
     if (p.source === 'ftp' || p.source === 'cp') v = threshold(ctx.profile);
     else if (p.source === 'wprime') v = wprimeKj(ctx.profile);
-    else if (p.source === 'cpNextEffort') v = nextEffortMinutes(ctx.profile.efforts);
+    else if (p.source === 'cpNextEffort') v = nextEffortMinutes(ctx.profile);
     if (v !== undefined && p.source !== 'cpNextEffort') v *= p.scale ?? 1;
     if (v === undefined) {
       const saved = ctx.lastUsed?.[p.id];
@@ -394,7 +298,7 @@ export function sourceNote(
   now: Date = new Date(),
 ): SourceNote {
   if (source === 'cpNextEffort') {
-    return { text: 'the next effort of your test series', missing: false, link: true };
+    return { text: 'the effort your measurement needs next', missing: false, link: true };
   }
   const name = source === 'wprime' ? 'W′' : 'threshold power';
   const a = profile.ability;
@@ -762,14 +666,28 @@ export class ProfileStore {
     return effort;
   }
 
-  removeEffort(id: string): void {
-    this.data.efforts = this.data.efforts.filter((e) => e.id !== id);
-    this.commit();
-  }
-
-  /** "Start the series again" */
-  clearEfforts(): void {
-    this.data.efforts = [];
+  /**
+   * Empty both efforts and forget that the value was measured, for one that came out wrong. The
+   * value stays as a starting point that can be changed, until it is measured again.
+   */
+  measureAgain(): void {
+    const now = this.now();
+    const a = this.data.ability;
+    if (a?.measured) {
+      const v = valuesAt(a, now.getTime());
+      this.setAbility({
+        cp: v.cp,
+        wprime: v.wprime,
+        measured: false,
+        source: 'tested',
+        date: a.date,
+        confirmedAt: now.toISOString(),
+      });
+    }
+    this.data.calibration = {
+      ...(this.data.calibration?.useZurich ? { useZurich: true } : {}),
+      testsAfter: now.toISOString(),
+    };
     this.commit();
   }
 }

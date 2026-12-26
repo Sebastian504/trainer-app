@@ -1647,9 +1647,6 @@ select.chip.on {
 .pp button.link {
   min-height: 44px;
 }
-.pp-value {
-  font-size: 18px;
-}
 .pp-guess {
   display: flex;
   flex-direction: column;
@@ -1679,21 +1676,131 @@ select.chip.on {
   padding: 8px;
   color: var(--fg);
 }
-.pp-series {
-  margin: 0;
+.pp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  font-size: 1.3rem;
 }
-.pp-efforts {
+.pp-big {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.pp-slots {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.pp-efforts li {
+.pp-slots li {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 4px 10px;
   padding: 4px 0;
+}
+.pp-slots li.done > span:first-child {
+  color: var(--accent);
+}
+
+/* the power curve: the predicted line in chalk, the rider's efforts in green */
+.pcurve {
+  margin: 0;
+}
+.pc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 24px;
+  color: var(--dim);
+}
+.pc-legend strong {
+  color: var(--fg);
+}
+.pc-key::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.pc-key.is-line::before {
+  width: 18px;
+  height: 2px;
+  background: var(--fg);
+}
+.pc-key.is-effort::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pc-marks {
+  margin: 4px 0 0;
+}
+.pc-frame {
+  padding: 8px 16px 0 52px;
+}
+.pc-plot {
+  position: relative;
+  height: clamp(140px, 30vh, 240px);
+  touch-action: pan-y;
+}
+.pc-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pc-plot polyline {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.pc-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+.pc-row > span {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--dim);
+}
+.pc-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.pc-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--dim);
+}
+.pc-ticks {
+  position: relative;
+  height: 22px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.pc-ticks span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.pc-ticks span:first-child {
+  transform: none;
 }
 .notice {
   display: flex;
@@ -3470,10 +3577,6 @@ h2 .badge.beta {
   margin: 0.25rem 0;
 }
 .race-outcome .big {
-  font-size: 1.4rem;
-}
-.pp-threshold .pp-value {
-  margin-right: 0.5rem;
   font-size: 1.4rem;
 }
 

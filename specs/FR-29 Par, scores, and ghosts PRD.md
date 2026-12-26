@@ -94,7 +94,7 @@ A race ridden in one piece (no pause, auto-pause, reload, or gap in the power of
 
 ## Race form
 
-A rider's form is their recent racing as one number: the equivalent power as a share of `P(time)`, for example "101 %". It is the average of the best 5 of the last 10 ranked races, over all courses, and needs 3. It is in power for the same reason as the limit above, so that flat courses and climbs weigh alike. The Ability section of the profile (FR-28) shows it under the threshold power.
+A rider's form is their recent racing as one number: the equivalent power as a share of `P(time)`, for example "101 %". It is the average of the best 5 of the last 10 ranked races, over all courses, and needs 3. It is in power for the same reason as the limit above, so that flat courses and climbs weigh alike. The **Race** dialog shows it under the threshold power.
 
 ## Your board
 

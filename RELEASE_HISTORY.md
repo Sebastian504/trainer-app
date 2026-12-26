@@ -11,6 +11,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - With a threshold power you entered yourself, scores are marked unofficial.
 - **New built-in routes:** NY Central Park, Porlock Toll Road, and Worthy Toll Road.
 - The ride picture is set in the app’s own font, and its main figures stand on milestones like those of the app: distance and ascent on a route, duration and TSS on a workout, and the result after a test.
+- **A simpler Power profile.** It shows your threshold power and W′, a **power curve** with your best efforts, and which of the two efforts of the measurement are done. A test of 3 or 12 minutes or a race fills each; the 7 minute effort and efforts typed in are gone, and **Measure again** starts over. Race form moved to **Race**.
 - **Easier par on long courses.** Beyond 20 minutes, the power expected of you now falls further, closer to what riders really hold. A long race also counts for more toward your threshold power. Courses you finish in under 20 minutes keep their par.
 - Buttons have rounded corners again, to go with the milestone.
 - In **Race**, the calibration races have their buttons on the right like the other races, and only the one to ride next stands out.

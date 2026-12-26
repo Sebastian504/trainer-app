@@ -13,7 +13,7 @@ import {
   type Filters,
   type TypeFilter,
 } from '../libraryView';
-import { bandOf, describeValue, recentEffort, replacedBy, sourceNote } from '../powerProfile';
+import { describeValue, recentEffort, sourceNote } from '../powerProfile';
 import {
   CATEGORIES,
   checkValues,
@@ -27,7 +27,8 @@ import {
 import type { LibraryEntry, WorkoutLibrary } from '../workoutLibrary';
 import { ConfirmDialog } from './ConfirmDialog';
 import { clock } from './format';
-import { PowerProfileDialog, SeriesProgress } from './PowerProfileDialog';
+import { Measurement } from './Measurement';
+import { PowerProfileDialog } from './PowerProfileDialog';
 import { WorkoutGraph } from './WorkoutGraph';
 import { backdrop } from './backdrop';
 
@@ -144,14 +145,6 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
         onClose={() => {
           setProfileOpen(undefined);
           setProfileRev((n) => n + 1);
-        }}
-        onRideNext={() => {
-          const cpTest = entries.find((e) =>
-            e.def.parameters.some((p) => p.source === 'cpNextEffort'),
-          );
-          setProfileOpen(undefined);
-          setProfileRev((n) => n + 1);
-          if (cpTest) setChosen(cpTest);
         }}
       />
     );
@@ -444,10 +437,6 @@ function ParamsDialog(props: {
   const cpParam = def.parameters.find((p) => p.source === 'cpNextEffort');
   const effortMin = cpParam ? values[cpParam.id] : undefined;
   const recent = cpParam ? recentEffort(profile.efforts, Date.now()) : undefined;
-  const replaced =
-    cpParam && effortMin !== undefined && Number.isFinite(effortMin) && bandOf(effortMin * 60)
-      ? replacedBy(profile.efforts, effortMin)
-      : undefined;
 
   return (
     <div
@@ -460,21 +449,20 @@ function ParamsDialog(props: {
         <h2>{def.name}</h2>
         {cpParam && (
           <div class="notice">
-            <SeriesProgress efforts={profile.efforts} />
+            <Measurement profile={profile} />
             <p class="hint">
-              The order matters: after the 3 and 12 min efforts there is already an estimate, and
-              the 7 min effort improves it. Ride each effort rested, ideally on a different day.
+              Ride each effort all out and rested, ideally on a different day: one of 2 to 5
+              minutes, and one of 10 to 20.
             </p>
             {recent && (
               <p class="warn">
-                You rode an effort of the series in the last 24 hours. Ride on a different day, or
-                after at least 30 minutes of easy riding if you cannot.
+                You rode a test effort in the last 24 hours. Ride on a different day, or after at
+                least 30 minutes of easy riding if you cannot.
               </p>
             )}
-            {replaced && (
+            {effortMin !== undefined && effortMin >= 5 && effortMin < 10 && (
               <p class="warn">
-                A {Math.round(replaced.seconds / 60)} min effort is already in the series. This one
-                will replace it.
+                An effort of 5 to 10 minutes does not count. Ride 2 to 5, or 10 to 20 minutes.
               </p>
             )}
           </div>

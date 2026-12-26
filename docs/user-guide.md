@@ -120,7 +120,7 @@ A workout is a list of timed steps: **steady** at a power target, **free** (you 
 - Powers are shares of your **power profile** (**☰ → Power profile**), so one workout fits any rider. With no threshold power set, an easy example value is used and you can ride at once.
 - During a workout the view shows the whole plan with a "now" marker, a countdown, and the next step. **Skip** ends a step at once.
 - ERG eases in from a standstill, so you can get going from rest. The shift buttons become **−5 W** and **+5 W**, and change the target for the step. Test steps cannot be changed, so results stay comparable.
-- **Tests:** the 20 minute threshold test, the ramp test, and the threshold test series end with a result card. Nothing is stored until you press **Set as my threshold power**. A measured threshold power (see [Races](#races-and-your-threshold-power-beta)) is only raised by a test, like by any other ride.
+- **Tests:** the 20 minute threshold test, the ramp test, and the threshold test series end with a result card. After the 20 minute and ramp tests nothing is set until you press **Set as my threshold power**. An effort of the series fills one of the two efforts that measure your threshold power (see [Races](#races-and-your-threshold-power-beta)). A measured threshold power (see [Races](#races-and-your-threshold-power-beta)) is only raised by a test, like by any other ride.
 - You can add your own workouts: **Workout → Add your own workout**, then paste the text or choose a file. The format is in the [workout format](workout-format.html) page.
 
 ### Routes
@@ -165,7 +165,9 @@ Your **threshold power** is the one number for training and racing: roughly the 
 
 **It declines** if nothing confirms it: after 90 days without an effort close to your limit, by 1 % for every further 30 days. After 180 days without a ride it is **provisional**, and both races measure it afresh.
 
-**Already tested?** An effort of the **Threshold test series** ridden in the last 180 days counts: one of about 3 minutes replaces the short race, and with a 12 minute one as well you are measured without racing. Efforts you typed in do not count.
+**Tests instead of races.** An effort of the **Threshold test series** ridden in the last 180 days counts: one of 2 to 5 minutes replaces the short race, one of 10 to 20 minutes the long one. With both you are measured without racing.
+
+**☰ → Power profile** shows your threshold power and W′, a curve of what they predict from 2 minutes to 3 hours with your best efforts as dots, and, until you are measured, which of the two efforts are done. If one came out wrong, press **Measure again**.
 
 Once your value is measured, **Race** lists the race courses instead.
 
@@ -181,7 +183,7 @@ Once your value is measured, **Race** lists the race courses instead.
 - **Far under par** (more than 5 % above the power your threshold power predicts) does not rank either: you are stronger than we thought, and the ride raises your threshold power.
 - A race in one piece, without a pause, also counts toward your threshold power at its own length.
 - **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power. Each race on the board, and each calibration race that counted, also keeps your power and heart rate for every second, on this device only.
-- **Race form** in **☰ → Power profile** is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
+- **Race form** in the **Race** dialog is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
 
 Nobody holds the same power for an hour as for 20 minutes, so beyond 20 minutes the expected power keeps falling, and par on a long climb allows for it. The values behind par are a first guess and may still change.
 
