@@ -13,6 +13,8 @@ coverage/
 # Env and local config
 .env
 .env.*
+supabase/.temp/
+supabase/.branches/
 .claude/settings.local.json
 
 # Editor and OS

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/supabase/.temp/**)",
+      "Read(~/.supabase/**)",
+      "Read(~/.config/scw/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/supabase/.temp/**)",
+      "Edit(~/.supabase/**)",
+      "Edit(~/.config/scw/**)"
+    ]
+  }
+}

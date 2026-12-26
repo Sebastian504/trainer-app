@@ -7,6 +7,16 @@ A browser app (Preact, Vite, TypeScript) that drives a smart trainer over Web Bl
 - `npm test`, `npm run lint`, `npx tsc --noEmit`, `npx prettier --check .`: all four must pass before a push. CI runs lint, test and build.
 - `npm run dev` (add `?mock` to the URL for a fake trainer and strap).
 
+## Keys and secrets
+
+Be extra careful with them. The repository is public.
+
+- Secrets live only in Supabase's and GitHub's secret storage. This covers the Supabase secret (`sb_secret_…`) or `service_role` key, the database password, access tokens, and the e-mail (SMTP) credentials.
+- **Agents never handle them:** do not ask for, read, print, create, copy, or set a secret. The owner enters secrets by hand. Code and workflows only refer to them by name.
+- **Never commit them**, not in code, config, tests, docs, or examples. `supabase/config.toml` refers to them with `env(NAME)`.
+- Do not open files that may hold them: `.env` and `.env.*` (also under `supabase/`), `supabase/.temp/`, and `~/.supabase/`.
+- Vite builds every `VITE_` variable into the public app, so a secret never gets that prefix. The Supabase project URL and publishable (or `anon`) key are public by design, and may be in the app.
+
 ## Version number
 
 The app's version is **MAJOR.MINOR.REVISION**, shown in **☰ → Settings → About**.
