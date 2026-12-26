@@ -6,7 +6,7 @@ You shift with the arrow keys or on-screen buttons. The app tells the trainer to
 
 > **Status: work in progress.** Everything below is implemented and unit-tested against mock devices. The Bluetooth link, ERG control and the lap export are written but untested on real hardware, and the `.fit` file is not yet checked against Strava. Add `?mock` to the URL to run without a trainer. See [Roadmap](#roadmap).
 
-The [user guide](docs/user-guide.md) (also built into the app, linked from **☰ → Settings → About**) covers the first ride, the main features, and working with a coach or an AI agent. The [release history](RELEASE_HISTORY.md) lists what changed in each version.
+The [user guide](docs/user-guide.md) (also built into the app, linked from **☰ → About**) covers the first ride, the main features, and working with a coach or an AI agent. The [release history](RELEASE_HISTORY.md) lists what changed in each version.
 
 ## Requirements
 

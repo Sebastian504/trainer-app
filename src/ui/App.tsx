@@ -12,6 +12,7 @@ import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
 import { Accounts, serverConfig } from '../account';
+import { AboutDialog } from './AboutDialog';
 import { AccountDialog } from './AccountDialog';
 import { BackupDialog } from './BackupDialog';
 import { HistoryPanel } from './HistoryPanel';
@@ -114,6 +115,7 @@ export function App({
   const [showHistory, setShowHistory] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [accounts] = useState(() => {
     const server = serverConfig();
     return server && new Accounts(server);
@@ -560,6 +562,7 @@ export function App({
                     window.open(`${import.meta.env.BASE_URL}user-guide.html`, '_blank'),
                 },
                 { label: 'Controls', onSelect: () => setShowKeys(true) },
+                { label: 'About', onSelect: () => setShowAbout(true) },
               ],
             },
           ]}
@@ -1003,6 +1006,8 @@ export function App({
       {showAccount && accounts && (
         <AccountDialog accounts={accounts} onClose={() => setShowAccount(false)} />
       )}
+
+      {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
       {showKeys && <KeysInfo physical={physical} onClose={() => setShowKeys(false)} />}
 

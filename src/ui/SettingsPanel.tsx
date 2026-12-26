@@ -3,7 +3,6 @@ import type { ComponentChildren } from 'preact';
 import { GEAR_PRESETS, presetRange, type GearPreset, type InclinationRange } from '../gearing';
 import type { TrainerProfile } from '../trainerProfile';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
-import { AboutDialog } from './AboutDialog';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -104,7 +103,6 @@ export function SettingsPanel(props: {
   onToggleDebug: () => void;
 }) {
   const [s, setS] = useState(props.settings);
-  const [about, setAbout] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const trainer = props.trainer;
   const profile = trainer?.profile;
@@ -371,9 +369,6 @@ export function SettingsPanel(props: {
             </div>
           </div>
           <div class="row set-footer">
-            <button type="button" onClick={() => setAbout(true)}>
-              About
-            </button>
             <button type="button" onClick={props.onClose}>
               Cancel
             </button>
@@ -383,7 +378,6 @@ export function SettingsPanel(props: {
           </div>
         </form>
       </div>
-      {about && <AboutDialog onClose={() => setAbout(false)} />}
       {confirmDelete && (
         <ConfirmDialog
           title="Delete this trainer profile?"

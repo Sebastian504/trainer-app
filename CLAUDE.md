@@ -19,7 +19,7 @@ Be extra careful with them. The repository is public.
 
 ## Version number
 
-The app's version is **MAJOR.MINOR.REVISION**, shown in **☰ → Settings → About**.
+The app's version is **MAJOR.MINOR.REVISION**, shown in **☰ → About**.
 
 | Part     | Changes                                                         | How                                                                                                                                  |
 | -------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

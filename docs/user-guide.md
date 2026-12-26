@@ -30,7 +30,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 
 The screen stays on while a ride is running. If the page closes mid-ride, the app offers to resume, export, or discard the ride when you open it again.
 
-**Installing it.** In Chrome, use **Install app** (or **Add to Home screen** on Android) for a full-screen app that also works offline. The app checks for a new version by itself and tells you in a snack bar ("Version 0.10.60 is available"). It installs with one reload when no ride is on. Your version is in **☰ → Settings → About**.
+**Installing it.** In Chrome, use **Install app** (or **Add to Home screen** on Android) for a full-screen app that also works offline. The app checks for a new version by itself and tells you in a snack bar ("Version 0.10.60 is available"). It installs with one reload when no ride is on. Your version is in **☰ → About**.
 
 ## The ride view
 
@@ -221,7 +221,8 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, the two entries below, and **About** with the version.
+- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, and the two entries below.
+- **☰ → About:** the version, the user guide, the privacy notice, the source code, and the licences.
 - **☰ → Power profile:** your threshold power, measured in two races, from a test, entered by hand, or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
 - **☰ → Settings → Show debug drawer** (or D): raw readings and the last commands, for when something does not connect.
@@ -267,4 +268,4 @@ The app stores your settings, library, and history on your device. The coach fol
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
 - **A dialog is stuck behind another.** Result cards and the threshold power suggestion come first, then the ride dialog.
 - **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, run the **trainer test** (see [Your trainer](#your-trainer)). If the warning stays, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
-- **A new version does not show up.** Close the app completely and open it again, or look at **☰ → Settings → About** to see which version you have.
+- **A new version does not show up.** Close the app completely and open it again, or look at **☰ → About** to see which version you have.

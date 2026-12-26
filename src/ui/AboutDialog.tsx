@@ -3,7 +3,7 @@ import { backdrop } from './backdrop';
 
 const SOURCE_URL = 'https://github.com/Sebastian504/parborne';
 
-/** The app's name and version, reached from the settings */
+/** The app's name and version, reached from the menu */
 export function AboutDialog(props: { onClose: () => void }) {
   return (
     <div class="overlay" role="dialog" aria-label="About" {...backdrop(props.onClose)}>
