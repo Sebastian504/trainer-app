@@ -16,6 +16,7 @@ export function BackupDialog(props: {
 }) {
   const [chosen, setChosen] = useState<Backup>();
   const [error, setError] = useState<string>();
+  const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
   const c = props.controller;
 
@@ -42,15 +43,17 @@ export function BackupDialog(props: {
     if (!file) return;
     void run('The file could not be read', async () => {
       const parsed = parseBackup(await file.text());
-      if (parsed.ok) setChosen(parsed.value);
-      else setError(parsed.error);
+      if (parsed.ok) {
+        setReplace(false);
+        setChosen(parsed.value);
+      } else setError(parsed.error);
     });
   };
 
   const restore = (backup: Backup) => {
     setChosen(undefined);
     void run('The backup could not be imported', async () => {
-      await c.restoreBackup(backup);
+      await c.restoreBackup(backup, { replace });
       location.reload();
     });
   };
@@ -94,11 +97,25 @@ export function BackupDialog(props: {
       {chosen && (
         <ConfirmDialog
           title="Import this backup?"
-          message={`Made on ${chosen.made.slice(0, 10)}, with ${counted(chosen.history.length, 'ride')}. Its rides and race times are added to those here. Its settings, power profile, and libraries replace yours. The app then restarts.`}
+          message={`Made on ${chosen.made.slice(0, 10)}, with ${counted(chosen.history.length, 'ride')}. ${
+            replace
+              ? 'Its rides, race times, and boards take the place of those here, which are deleted for good.'
+              : 'Its rides and race times are added to those here.'
+          } Its settings, power profile, and libraries replace yours. The app then restarts.`}
           confirmLabel="Import"
+          danger={replace}
           onConfirm={() => restore(chosen)}
           onCancel={() => setChosen(undefined)}
-        />
+        >
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={replace}
+              onChange={(e) => setReplace(e.currentTarget.checked)}
+            />
+            Delete the rides, race times, and boards here
+          </label>
+        </ConfirmDialog>
       )}
     </div>
   );

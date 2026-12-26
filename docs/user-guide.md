@@ -201,7 +201,7 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 
 **☰ → Backup data** keeps your data safe, or takes it to another computer. **Download backup** gives one file with your rides, settings, power profile, race times and boards, trainer profiles, and imported workouts and routes. It holds your heart rate and weight, so keep it to yourself.
 
-To bring it in, open **☰ → Backup data** there, or **Import a backup** on the first-run screen, and choose the file. Its rides and race times are added to those already there, and its settings, profile, and libraries replace them. The app then restarts. The coach folder and the paired devices are not in the file: choose them again.
+To bring it in, open **☰ → Backup data** there, or **Import a backup** on the first-run screen, and choose the file. Its rides and race times are added to those already there, and its settings, profile, and libraries replace them. Tick **Delete the rides, race times, and boards here** to take over only those of the file, for example to get rid of test rides. The history keeps the newest 30 rides, so without the tick older rides of the file may not fit. The app then restarts. The coach folder and the paired devices are not in the file: choose them again.
 
 ### Putting a ride on Strava
 

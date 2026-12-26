@@ -105,11 +105,37 @@ export function parseBackup(
     : { ok: false, error: 'The backup file is damaged.' };
 }
 
+/** Deletes every ride, time, board entry, and recording here that the backup does not hold */
+async function dropOthers(backup: Backup, stores: Stores): Promise<void> {
+  const drop = async (
+    here: readonly { id: string }[],
+    kept: readonly { id: string }[],
+    remove: (id: string) => Promise<void>,
+  ) => {
+    const ids = new Set(kept.map((e) => e.id));
+    for (const e of here) if (!ids.has(e.id)) await remove(e.id);
+  };
+  const { store, races, boards } = stores;
+  await drop(await store.listHistory(), backup.history, (id) => store.deleteFromHistory(id));
+  await drop(await races.all(), backup.races, (id) => races.delete(id));
+  await drop(await boards.all(), backup.board, (id) => boards.delete(id));
+  await drop(await boards.calibrations(), backup.calibrations, (id) =>
+    boards.deleteCalibration(id),
+  );
+}
+
 /**
- * Rides, times, and board entries are added to those here. Settings, profile, and libraries are
- * replaced by those of the file. Reload the app afterwards, as it holds the old values in memory.
+ * Rides, times, and board entries are added to those here, or take their place with `replace`.
+ * Settings, profile, and libraries are always replaced by those of the file. Reload the app
+ * afterwards, as it holds the old values in memory.
  */
-export async function restoreBackup(backup: Backup, stores: Stores): Promise<void> {
+export async function restoreBackup(
+  backup: Backup,
+  stores: Stores,
+  options: { replace?: boolean } = {},
+): Promise<void> {
+  // before the file's are added: the history holds only so many, and the old ones must not count
+  if (options.replace) await dropOthers(backup, stores);
   for (const ride of backup.history) await stores.store.addToHistory(ride);
   for (const entry of backup.races) await stores.races.add(entry);
   for (const entry of backup.board) await stores.boards.add(entry);

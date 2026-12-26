@@ -1682,9 +1682,10 @@ export class Controller {
   }
 
   /** The app has to be reloaded afterwards */
-  async restoreBackup(backup: Backup): Promise<void> {
+  async restoreBackup(backup: Backup, options?: { replace?: boolean }): Promise<void> {
     await this.raceSaving;
-    await restoreBackup(backup, { store: this.opts.store, races: this.races, boards: this.boards });
+    const stores = { store: this.opts.store, races: this.races, boards: this.boards };
+    await restoreBackup(backup, stores, options);
     this.racesRev++;
     this.boardRev++;
   }

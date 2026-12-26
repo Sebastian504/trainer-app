@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { backdrop } from './backdrop';
 
 /** In-app replacement for window.confirm: modal, same look as the other dialogs */
@@ -9,6 +10,8 @@ export function ConfirmDialog(props: {
   danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** A choice that goes with the confirmation */
+  children?: ComponentChildren;
 }) {
   return (
     <div
@@ -20,6 +23,7 @@ export function ConfirmDialog(props: {
       <div class="panel confirm-panel">
         <h2>{props.title}</h2>
         {props.message && <p class="hint">{props.message}</p>}
+        {props.children}
         <div class="row">
           <button autofocus onClick={props.onCancel}>
             Cancel

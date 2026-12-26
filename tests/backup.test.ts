@@ -79,6 +79,23 @@ describe('backup', () => {
     expect((await to.store.listHistory()).map((r) => r.id)).toEqual(['newer', 'ride-1']);
   });
 
+  it('takes the place of the rides, times, and boards here when asked to', async () => {
+    const backup = await makeBackup(await filled());
+    const to = browser();
+    for (let i = 0; i < 30; i++) {
+      await to.store.addToHistory({ ...ride, id: `test-${i}`, startedAt: 2000 + i });
+    }
+    await to.races.add({ ...time, id: 'test', course: 'def' } as unknown as RaceEntry);
+    await to.boards.add({ ...entry, id: 'test', model: 1, parVersion: 1 } as unknown as BoardEntry);
+    await to.boards.keepCalibration({ ...record, id: 'test' } as unknown as CalibrationRecord);
+    await restoreBackup(backup, to, { replace: true });
+    // older than all that was there, and still kept
+    expect((await to.store.listHistory()).map((r) => r.id)).toEqual(['ride-1']);
+    expect((await to.races.all()).map((r) => r.id)).toEqual(['ride-1']);
+    expect((await to.boards.all()).map((r) => r.id)).toEqual(['ride-1']);
+    expect((await to.boards.calibrations()).map((r) => r.id)).toEqual(['ride-2']);
+  });
+
   it.each([
     ['not JSON', 'hello'],
     ['another file', '{"format":"trainer-app-route"}'],
