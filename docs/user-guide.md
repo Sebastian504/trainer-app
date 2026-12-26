@@ -1,6 +1,6 @@
 # Parborne: user guide
 
-Parborne turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about you or your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
+Parborne turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
 
 It is also in the app, under **Help** in the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
 
@@ -228,7 +228,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ## Working with a coach or an AI agent
 
-The app has no server and no account. A coach, human or AI, can still work with it in two ways. Both leave you in control: nothing is added to your library or started without your click.
+A coach needs no server and no account. A coach, human or AI, can still work with it in two ways. Both leave you in control: nothing is added to your library or started without your click.
 
 ### The coach folder (for an agent on your computer)
 
@@ -248,9 +248,18 @@ A coach that cannot see your folder can give you a link. Clicking it opens the a
 - If a link does not work, the app says why in plain words and offers a text block to **Copy** and paste back to the coach.
 - Give your coach the [coach links skill](../skills/parborne-coach-links/SKILL.md). It is also in the coach folder as `coach-links/SKILL.md`, and any chat assistant can use it.
 
+### Account
+
+An account is optional. It is meant for global boards, which are still being built, so for now it only holds your display name.
+
+- **Sign up:** **☰ → Account**, enter your e-mail address, and type the code that is mailed to you. Then pick a display name.
+- **Passkey:** while signed in, **Add a passkey** lets you sign in later with your fingerprint, face, screen lock, or password manager. An e-mail code always works too.
+- **Sign out** forgets the account in this browser. Your rides stay.
+- To have your account deleted, see the [privacy notice](privacy.html).
+
 ### Privacy
 
-The app stores your settings, library, and history on your device. The coach folder is a folder you choose, and an agent only sees what is in it. A coach link carries its content in the address after `#`, which a browser never sends to a server. The one thing the app loads from elsewhere by itself is the map, behind a route and in the route overview: the addresses of the map pictures show which area is looked at. Your rides, route files, and figures are not sent, and **Map background** in the settings turns it off.
+The app stores your settings, library, and history on your device. The coach folder is a folder you choose, and an agent only sees what is in it. A coach link carries its content in the address after `#`, which a browser never sends to a server. The one thing the app loads from elsewhere by itself is the map, behind a route and in the route overview: the addresses of the map pictures show which area is looked at. Your rides, route files, and figures are not sent, and **Map background** in the settings turns it off. If you make an account, the [privacy notice](privacy.html) says what it stores.
 
 ## Troubleshooting
 

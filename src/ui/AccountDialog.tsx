@@ -138,7 +138,10 @@ export function AccountDialog(props: { accounts: Accounts; onClose: () => void }
             </label>
             <p class="hint">
               Your e-mail address and display name are stored with Supabase, which runs our server.
-              Nothing else is sent.
+              Nothing about your rides is sent.{' '}
+              <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
+                Privacy notice
+              </a>
             </p>
             {message}
             <div class="row">

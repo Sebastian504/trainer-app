@@ -20,6 +20,10 @@ export function AboutDialog(props: { onClose: () => void }) {
           <a href={`${import.meta.env.BASE_URL}user-guide.html`} target="_blank" rel="noopener">
             User guide
           </a>
+          {' · '}
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
+            Privacy notice
+          </a>
         </p>
         <p class="hint">
           Copyright © 2026 Sebastian Bossung. Free software under the GNU General Public License,

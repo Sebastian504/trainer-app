@@ -1,6 +1,6 @@
 # Parborne
 
-A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, or simulates the road while you shift your own bike's gears, using only open Bluetooth standards. No Zwift, no Zwift hardware, no backend.
+A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, or simulates the road while you shift your own bike's gears, using only open Bluetooth standards. No Zwift, no Zwift hardware, and no account needed.
 
 You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file for Strava (compatible with Strava, with no account link). It can also run structured workouts, with the trainer holding a target power (ERG) or you in charge of gear and gradient.
 
@@ -260,7 +260,7 @@ On the first run, a dialog asks whether you use virtual or physical gears, then 
 
 Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://app.parborne.com/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
-It is a static page: no backend, and no network calls apart from the map tiles behind a route and in the route overview (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
+The app is a static page that works without a server. An optional account (**☰ → Account**) uses [Supabase](supabase/README.md), see the [privacy notice](docs/privacy.md). Without one there are no network calls apart from the map tiles behind a route and in the route overview (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
 
 ### How it works
 
