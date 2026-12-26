@@ -4,7 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.22: Par and scores
 
-- **Race against par (beta).** Once your threshold power is measured, **Race** lists seven courses, each with your **par**: the time you should need on it. Your score is how far under or over par you finish, so that it means the same for a strong and a weak rider.
+- **Race against par (beta).** Once your threshold power is measured, **Race** lists eight courses, each with your **par**: the time you should need on it. Your score is how far under or over par you finish, so that it means the same for a strong and a weak rider.
 - **Par rides with you** as a ghost, with the gap in seconds. You can have your best score ride beside it.
 - **A board of your own races** on every race course, and your **race form** in the Power profile after three ranked races.
 - A race ridden in one piece counts toward your threshold power at its own length, so every hard race makes the next par harder.
@@ -14,6 +14,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - When importing a backup, you can delete the rides, race times, and boards on the device, and keep only those of the file.
 - **A simpler Power profile.** It shows your threshold power and W′, a **power curve** with your best efforts, and which of the two efforts of the measurement are done. A test of 3 or 12 minutes or a race fills each; the 7 minute effort and efforts typed in are gone, and **Measure again** starts over. Race form moved to **Race**.
 - **Easier par on long courses.** Beyond 20 minutes, the power expected of you now falls further, closer to what riders really hold. A long race also counts for more toward your threshold power. Courses you finish in under 20 minutes keep their par.
+- **A long race course:** Kotor, 25 km and 1234 m of climbing, which takes about 100 minutes or more.
 - Buttons have rounded corners again, to go with the milestone.
 - In **Race**, the calibration races have their buttons on the right like the other races, and only the one to ride next stands out.
 - **☰ → Backup data** saves all your data to one file and brings it in again, on this or another computer.

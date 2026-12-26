@@ -7,7 +7,7 @@ Extends the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md) (FR-28), which
 **Status: implemented in 0.22 (Race stays marked beta). Tested with unit tests and the mock trainer; the check on the trainer is still open.** Choices made while building:
 
 - Only a ride started from **Race** is scored. The same road chosen under **Route** keeps the FR-25 table and ghost.
-- There are seven race courses. Marburg is not one: it is so short and steep that 5 kg change a score by about 2 %.
+- There are eight race courses. Marburg is not one: it is so short and steep that 5 kg change a score by about 2 %.
 - A scored race is also a route ride, so its time still enters the FR-25 table.
 - Once the ability is measured, the calibration races leave the list: Tokyo and Montreal are courses like the others. This replaces the folded section of FR-28.
 - The board keeps the 10 best unofficial scores of a course too, and the last 10 ranked races of all courses, which race form needs.
@@ -62,9 +62,9 @@ f(T) = (20 min / T)^0.11    for longer
 
 ## Race courses
 
-The owner marks built-in routes as race courses. Imported routes are never scored. A race course can be ridden at full power nearly all the way: it has no significant downhill, as a guide nothing steeper than −2 % for more than a few hundred metres. Its par for a rider of 2.8 W/kg is 2 to 75 minutes. It can be ridden seated: no wall that would have to be taken standing.
+The owner marks built-in routes as race courses. Imported routes are never scored. A race course can be ridden at full power nearly all the way: it has no significant downhill, as a guide nothing steeper than −2 % for more than a few hundred metres. Its par for a rider of 2.8 W/kg is 2 to 120 minutes. It can be ridden seated: no wall that would have to be taken standing.
 
-At launch there are about eight: the two calibration courses (Tokyo and Montreal), three of 3 to 8 minutes (Zurich-short, which also stands in for Tokyo, among them), two of 20 to 30 (Albispass and Porto), and one well-known climb (Col de la Madone). More are added as riders arrive. A course that changes, in its road or wind, is a new course with a new board (FR-25.1).
+At launch there are about eight: the two calibration courses (Tokyo and Montreal), three of 3 to 8 minutes (Zurich-short, which also stands in for Tokyo, among them), two of 20 to 30 (Albispass and Porto), and two long climbs (Col de la Madone and Kotor). More are added as riders arrive. A course that changes, in its road or wind, is a new course with a new board (FR-25.1).
 
 The **Race** choice of the start dialog lists them, each with its length, ascent, your par, and your best score. The two calibration courses come first until the ability is measured. Every race opens with the warm-up (FR-28.13), and the ready screen shows par.
 
