@@ -13,3 +13,11 @@ Set up each project by hand in its dashboard. Secrets are typed there, and nowhe
    the subject from `config.toml` and the body from `templates/code.html`. This needs step 2.
 4. **Authentication → Sign In / Providers → Email:** expiry 600 seconds. Code length 6 in
    `parborne`, and 8 in `parborne-dev`, so that a code shows which project sent it.
+5. **Authentication → Passkeys:** enable it, with these values. A changed Relying Party ID makes
+   every passkey unusable.
+
+| Field                      | `parborne`                 | `parborne-dev`          |
+| -------------------------- | -------------------------- | ----------------------- |
+| Relying Party Display Name | Parborne                   | Parborne dev            |
+| Relying Party ID           | `parborne.com`             | `localhost`             |
+| Relying Party Origins      | `https://app.parborne.com` | `http://localhost:5173` |

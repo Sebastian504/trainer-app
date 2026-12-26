@@ -375,6 +375,22 @@ button.primary {
   padding: 8px;
   color: var(--fg);
 }
+.passkeys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.passkeys li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+.passkeys li .hint {
+  display: block;
+}
+
 .panel form {
   display: flex;
   flex-direction: column;

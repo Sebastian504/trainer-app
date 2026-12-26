@@ -13,3 +13,12 @@ content_path = "./supabase/templates/code.html"
 [auth.email.template.magic_link]
 subject = "Your Parborne sign-in code"
 content_path = "./supabase/templates/code.html"
+
+[auth.passkey]
+enabled = true
+
+# parborne's values. parborne-dev has localhost and http://localhost:5173 instead.
+[auth.webauthn]
+rp_display_name = "Parborne"
+rp_id = "parborne.com"
+rp_origins = ["https://app.parborne.com"]

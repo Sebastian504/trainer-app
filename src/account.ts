@@ -15,6 +15,17 @@ export interface Account {
   name?: string;
 }
 
+export interface Passkey {
+  id: string;
+  /** As the server names it, after the kind of device or password manager */
+  label: string;
+  created: string;
+  lastUsed?: string;
+}
+
+export const passkeysSupported = (): boolean =>
+  typeof window !== 'undefined' && !!window.PublicKeyCredential;
+
 /** Keys in localStorage. Not under the app's own prefix, so no backup file holds them. */
 export const SESSION_KEY = 'parborne-account.session';
 export const ACCOUNT_KEY = 'parborne-account';
@@ -42,13 +53,39 @@ const makeClient: MakeClient = async ({ url, key }) => {
 interface ServerError {
   message: string;
   code?: string;
+  name?: string;
+  /** What the browser threw, behind a passkey error */
+  cause?: unknown;
 }
 
+/** The rider closed the browser's passkey prompt */
+export class Cancelled extends Error {}
+
 function explain(error: ServerError): Error {
+  if (error.name === 'NotAllowedError' || error.code === 'ERROR_CEREMONY_ABORTED') {
+    return new Cancelled('The passkey prompt was closed.');
+  }
+  if (error.code === 'webauthn_credential_exists') {
+    return new Error('This device already has a passkey for your account.');
+  }
+  if (error.code === 'webauthn_credential_not_found') {
+    return new Error('That passkey no longer belongs to an account. Use an e-mail code.');
+  }
+  if (error.code === 'too_many_passkeys') {
+    return new Error('Your account has as many passkeys as it can hold. Remove one first.');
+  }
+  if (error.code === 'passkey_disabled') {
+    return new Error('Passkeys are not switched on. Use an e-mail code.');
+  }
   if (error.code === '23505') return new Error('That name is taken.');
   if (error.code === 'otp_expired') return new Error('That code is wrong or has expired.');
   if (error.code?.startsWith('over_')) {
     return new Error('Too many tries. Wait a minute, then try again.');
+  }
+  // the library's message for an error it does not know says nothing: show the browser's own
+  const cause = error.cause as { name?: string; message?: string } | undefined;
+  if (error.code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY' && cause?.message) {
+    return new Error(`The passkey did not work: ${cause.name ?? 'Error'}: ${cause.message}`);
   }
   return new Error(error.message);
 }
@@ -109,6 +146,41 @@ export class Accounts {
     const named = { ...account, name: (data as { display_name: string } | null)?.display_name };
     this.remember(named);
     return named;
+  }
+
+  /** Without an address: the browser offers the passkeys it holds for this app */
+  async signInWithPasskey(): Promise<Account> {
+    const { data, error } = await (await this.server()).auth.signInWithPasskey();
+    if (error) throw explain(error);
+    const user = data!.user!;
+    const account: Account = { email: user.email ?? '' };
+    this.remember(account);
+    return this.withName(user.id, account);
+  }
+
+  async addPasskey(): Promise<void> {
+    await this.userId();
+    const { error } = await (await this.server()).auth.registerPasskey();
+    if (error) throw explain(error);
+  }
+
+  async passkeys(): Promise<Passkey[]> {
+    await this.userId();
+    const { data, error } = await (await this.server()).auth.passkey.list();
+    if (error) throw explain(error);
+    return (data ?? []).map((k) => ({
+      id: k.id,
+      label: k.friendly_name || 'Passkey',
+      created: k.created_at,
+      lastUsed: k.last_used_at,
+    }));
+  }
+
+  /** On the server only: the device or password manager keeps its now useless copy */
+  async removePasskey(passkeyId: string): Promise<void> {
+    await this.userId();
+    const { error } = await (await this.server()).auth.passkey.delete({ passkeyId });
+    if (error) throw explain(error);
   }
 
   private async userId(): Promise<string> {
