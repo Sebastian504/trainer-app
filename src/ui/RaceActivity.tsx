@@ -21,6 +21,7 @@ import {
 import { RACE_COURSES } from '../courses';
 import type { Controller } from '../controller';
 import { bodyOf } from '../physics';
+import { loadRaceView, saveRaceView, type PickerView } from '../overviewMap';
 import { courseOf, formatRaceTime } from '../race';
 import {
   abilityLabel,
@@ -36,6 +37,8 @@ import type { Ride } from '../types';
 import { backdrop } from './backdrop';
 import { BoardTable, RaceForm, UNREADABLE_BOARD, useBoards } from './Board';
 import { clock, km } from './format';
+import { RaceMap, type MapCourse } from './RaceMap';
+import { MAP_SCREEN, useMedia } from './useMedia';
 import { WorkoutGraph } from './WorkoutGraph';
 
 /** The race courses by library id, in the order of the list */
@@ -182,6 +185,35 @@ export function RacePanel(props: {
       ? `Ride the short race again: its ${done.short.watts} W was not higher than the ${done.long.watts} W of the long race, so it was probably not all out.`
       : undefined;
 
+  // desktop and tablet can show the courses on a map (FR-29.2)
+  const large = useMedia(MAP_SCREEN);
+  const [viewChoice, setViewChoice] = useState<PickerView>(() => loadRaceView());
+  const map = large && c.settings.mapBackground && viewChoice === 'map';
+  const setView = (v: PickerView) => {
+    setViewChoice(v);
+    saveRaceView(v);
+  };
+  const pars = useMemo(
+    () => new Map([...(courses ?? [])].map(([id, r]) => [id, c.parNow(r)?.par.seconds])),
+    [courses, c.settings, c.profile.profile.ability],
+  );
+  const mapCourses: MapCourse[] = [...(courses ?? [])].map(([id, route]) => {
+    const kind: RaceKind | undefined = !calibrating.includes(id)
+      ? undefined
+      : id === shortId
+        ? 'short'
+        : 'long';
+    const seconds = kind ? values && predictSeconds(route, values, body) : pars.get(id);
+    return {
+      id,
+      name: route.name,
+      start: [route.lat[0]!, route.lon[0]!],
+      ...(seconds ? { time: formatRaceTime(seconds).replace(/\.\d$/, '') } : {}),
+      ...(kind === 'long' && longWhy ? { why: longWhy } : {}),
+      onRace: () => (kind ? select(kind, route, id) : race(id, route)),
+    };
+  });
+
   // only the race to ride next is the primary action
   const next = nextCalibration(done);
 
@@ -223,10 +255,30 @@ export function RacePanel(props: {
 
   return (
     <div class="overlay" role="dialog" aria-label="Race" {...backdrop(props.onClose)}>
-      <div class="panel wide race-panel">
-        <h2>
-          Race <span class="badge beta">beta</span>
-        </h2>
+      <div class={`panel wide race-panel${map && !intro ? ' mapview' : ''}`}>
+        <div class="row between">
+          <h2>
+            Race <span class="badge beta">beta</span>
+          </h2>
+          {large && !intro && (
+            <div class="view-switch" role="group" aria-label="View">
+              {!c.settings.mapBackground && (
+                <span class="hint">The map needs Map background, in the settings.</span>
+              )}
+              <button class="chip" aria-pressed={!map} onClick={() => setView('list')}>
+                List
+              </button>
+              <button
+                class="chip"
+                aria-pressed={map}
+                disabled={!c.settings.mapBackground}
+                onClick={() => setView('map')}
+              >
+                Map
+              </button>
+            </div>
+          )}
+        </div>
         {intro ? (
           <>
             <p>
@@ -257,28 +309,38 @@ export function RacePanel(props: {
                 replaces the old one.
               </p>
             )}
-            <p class="hint">
-              {measured
-                ? 'A race is scored against par, the time you should need. Under par is better.'
-                : 'Ride both calibration races to get a measured threshold power. Until then, scores on the other courses are unofficial.'}
-            </p>
-            {pair && <p class="warn">{pair}</p>}
-            {error && <p class="error">{error}</p>}
-            {boards === null && <p class="error">{UNREADABLE_BOARD}</p>}
-            {!courses && <p class="hint">Loading the courses…</p>}
-            {courses && !measured && (
+            {map ? (
               <>
-                {calibration}
-                <h3 class="course-group">Other courses</h3>
+                {error && <p class="error">{error}</p>}
+                {!courses && <p class="hint">Loading the courses…</p>}
+                {courses && <RaceMap courses={mapCourses} />}
+              </>
+            ) : (
+              <>
+                <p class="hint">
+                  {measured
+                    ? 'A race is scored against par, the time you should need. Under par is better.'
+                    : 'Ride both calibration races to get a measured threshold power. Until then, scores on the other courses are unofficial.'}
+                </p>
+                {pair && <p class="warn">{pair}</p>}
+                {error && <p class="error">{error}</p>}
+                {boards === null && <p class="error">{UNREADABLE_BOARD}</p>}
+                {!courses && <p class="hint">Loading the courses…</p>}
+                {courses && !measured && (
+                  <>
+                    {calibration}
+                    <h3 class="course-group">Other courses</h3>
+                  </>
+                )}
+                {courses &&
+                  [...courses]
+                    .filter(([id]) => !calibrating.includes(id))
+                    .map(([id, route]) => (
+                      <CourseRow key={id} c={c} route={route} onRace={() => race(id, route)} />
+                    ))}
+                <p class="hint">Each race starts with a 3 minute warm-up.</p>
               </>
             )}
-            {courses &&
-              [...courses]
-                .filter(([id]) => !calibrating.includes(id))
-                .map(([id, route]) => (
-                  <CourseRow key={id} c={c} route={route} onRace={() => race(id, route)} />
-                ))}
-            <p class="hint">Each race starts with a 3 minute warm-up.</p>
             <div class="row">
               <button onClick={props.onClose}>Back</button>
             </div>

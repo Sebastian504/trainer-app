@@ -64,6 +64,8 @@ f(T) = (20 min / T)^0.11    for longer
 
 The owner marks built-in routes as race courses. Imported routes are never scored. A race course can be ridden at full power nearly all the way: it has no significant downhill, as a guide nothing steeper than −2 % for more than a few hundred metres. Its par for a rider of 2.8 W/kg is 2 to 120 minutes. It can be ridden seated: no wall that would have to be taken standing.
 
+On desktop and tablet the list has a **Map** view, when map background is on. It opens fitted to all courses, and can be moved and zoomed. Each course is named there with its par, and pressing it chooses the race. Courses too close to tell apart share one label.
+
 At launch there are about eight: the two calibration courses (Tokyo and Montreal), three of 3 to 8 minutes (Zurich-short, which also stands in for Tokyo, among them), two of 20 to 30 (Albispass and Porto), and two long climbs (Col de la Madone and Kotor). More are added as riders arrive. A course that changes, in its road or wind, is a new course with a new board (FR-25.1).
 
 The **Race** choice of the start dialog lists them, each with its length, ascent, your par, and your best score. The two calibration courses come first until the ability is measured. Every race opens with the warm-up (FR-28.13), and the ready screen shows par.

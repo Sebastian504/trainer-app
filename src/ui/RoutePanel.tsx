@@ -57,7 +57,7 @@ import { BestTime, RaceTimes } from './RaceTimes';
 import { RouteOverview, type Popup } from './RouteOverview';
 import { RouteMap, RouteProfile, RouteThumb } from './RouteViews';
 import { backdrop } from './backdrop';
-import { useMedia } from './useMedia';
+import { MAP_SCREEN, useMedia } from './useMedia';
 
 interface Props {
   controller: Controller;
@@ -76,7 +76,6 @@ const km1 = (m: number) => (m / 1000).toFixed(1);
 const pct1 = (v: number) => `${v.toFixed(1)} %`;
 
 /** The window size from which the picker offers the map (FR-23.2) */
-const MAP_SCREEN = '(min-width: 700px) and (min-height: 500px)';
 
 /** "21.3 km · +1 600 m · 7.6 %" */
 const facts = (r: Pick<RouteItem, 'length' | 'ascent' | 'gradient'>) =>

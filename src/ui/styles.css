@@ -3573,6 +3573,62 @@ h2 .badge.beta {
   color: var(--dim);
   margin: 0.75rem 0;
 }
+.race-panel.mapview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.race-flag {
+  position: absolute;
+  margin: -30px 0 0 -20px;
+  overflow: visible;
+  pointer-events: none;
+}
+.race-flag .pole {
+  stroke: var(--fg);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.race-flag .cloth {
+  fill: #fb923c;
+  stroke: var(--bg);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.race-label {
+  position: absolute;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  box-sizing: border-box;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px #0008;
+  cursor: default;
+}
+.race-label button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  background: none;
+  border: none;
+  text-align: left;
+}
+.race-label button:hover:not(:disabled) {
+  background: var(--line);
+}
+.race-label button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .race-outcome {
   margin: 0.25rem 0;
 }

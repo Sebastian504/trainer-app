@@ -269,6 +269,7 @@ export function openingCamera(
 
 const KEY_CAMERA = 'trainer-app.overview-camera';
 const KEY_VIEW = 'trainer-app.route-view';
+const KEY_RACE_VIEW = 'trainer-app.race-view';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function loadCamera(storage: Store = localStorage): Camera | undefined {
@@ -288,9 +289,9 @@ export function loadCamera(storage: Store = localStorage): Camera | undefined {
 
 export type PickerView = 'list' | 'map';
 
-export function loadPickerView(storage: Store = localStorage): PickerView {
+export function loadPickerView(storage: Store = localStorage, key = KEY_VIEW): PickerView {
   try {
-    return storage.getItem(KEY_VIEW) === 'map' ? 'map' : 'list';
+    return storage.getItem(key) === 'map' ? 'map' : 'list';
   } catch {
     return 'list';
   }
@@ -307,3 +308,7 @@ export const saveCamera = (c: Camera, storage: Store = localStorage) =>
   set(storage, KEY_CAMERA, JSON.stringify(c.back ?? c));
 export const savePickerView = (v: PickerView, storage: Store = localStorage) =>
   set(storage, KEY_VIEW, v);
+export const loadRaceView = (storage: Store = localStorage) =>
+  loadPickerView(storage, KEY_RACE_VIEW);
+export const saveRaceView = (v: PickerView, storage: Store = localStorage) =>
+  set(storage, KEY_RACE_VIEW, v);

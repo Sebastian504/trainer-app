@@ -250,7 +250,8 @@ export function SettingsPanel(props: {
                 </label>
                 <p class="hint">
                   Loads map pictures from OpenTopoMap, for your routes and for the areas you look at
-                  in the route overview. Its server sees your IP address and which area you look at.
+                  in the route overview and the race map. Its server sees your IP address and which
+                  area you look at.
                 </p>
                 <label>
                   Graph window

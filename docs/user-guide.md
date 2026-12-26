@@ -175,7 +175,7 @@ Once your value is measured, **Race** lists the race courses instead.
 
 **Par** is the time you should need on a course: the time the app’s speed model gives at the one steady power your threshold power predicts for that long. Your **score** is how far from par you finish, such as **−0:48 · −2.1 %**. Under par is better. So a strong rider and a weak one can compare scores, although their times are far apart.
 
-- **Press Start, then Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times.
+- **Press Start, then Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
 - Every race starts with the warm-up. The ready screen shows par.
 - **The par ghost** rides the par ride: **8 s under par** in green, **12 s over par** in red. With **Your best** switched on (on the ready screen, or in **☰ → Settings**), your best score on the course rides too, converted to today’s par.
 - A race counts from start to finish at 100 % difficulty without a skip. The clock runs through pauses.
