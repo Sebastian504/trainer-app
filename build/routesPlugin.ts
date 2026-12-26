@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import type { Plugin } from 'vite';
@@ -43,6 +43,21 @@ export function routeIndex(built: Built[]) {
   }));
 }
 
+/** Changes when a route file is added, removed, or written */
+export function stampOf(dir: string): string {
+  try {
+    return readdirSync(dir)
+      .sort()
+      .map((f) => {
+        const s = statSync(join(dir, f));
+        return `${f}:${s.mtimeMs}:${s.size}`;
+      })
+      .join('|');
+  } catch {
+    return '';
+  }
+}
+
 /** Served as <base>routes/index.json and <base>routes/<id>.json, in dev and in the build */
 export function routesPlugin(dir = 'routes'): Plugin {
   let base = '/';
@@ -50,6 +65,13 @@ export function routesPlugin(dir = 'routes'): Plugin {
     'index.json': JSON.stringify(routeIndex(built)),
     ...Object.fromEntries(built.map((b) => [`${b.id}.json`, b.json])),
   });
+  // processing every route takes most of a second: the dev server does it again only after a change
+  let served: { stamp: string; files: Record<string, string> } | undefined;
+  const current = (): Record<string, string> => {
+    const stamp = stampOf(dir);
+    if (served?.stamp !== stamp) served = { stamp, files: files(buildRoutes(dir)) };
+    return served.files;
+  };
   return {
     name: 'trainer-app-routes',
     configResolved(c) {
@@ -65,7 +87,7 @@ export function routesPlugin(dir = 'routes'): Plugin {
         const prefix = `${base}routes/`;
         const url = (req.url ?? '').split('?')[0] ?? '';
         if (!url.startsWith(prefix)) return next();
-        const body = files(buildRoutes(dir))[url.slice(prefix.length)];
+        const body = current()[url.slice(prefix.length)];
         if (body === undefined) return next();
         res.setHeader('Content-Type', 'application/json');
         res.end(body);

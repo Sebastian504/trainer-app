@@ -3491,6 +3491,10 @@ h2 .badge.beta {
   justify-content: space-between;
   gap: 1rem;
 }
+/* the buttons keep their column: the text beside them wraps */
+.course-head > button {
+  flex: none;
+}
 .course h3 {
   margin: 0.5rem 0 0;
 }

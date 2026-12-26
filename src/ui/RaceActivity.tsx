@@ -181,6 +181,15 @@ export function RacePanel(props: {
       ? `Ride the short race again: its ${done.short.watts} W was not higher than the ${done.long.watts} W of the long race, so it was probably not all out.`
       : undefined;
 
+  // only the race to ride next is the primary action
+  const next: RaceKind | undefined = !done.short
+    ? 'short'
+    : !done.long
+      ? 'long'
+      : pair
+        ? 'short'
+        : undefined;
+
   const calibration = (
     <>
       {(
@@ -191,18 +200,26 @@ export function RacePanel(props: {
       ).map(
         ([kind, route, id, effort, why]) =>
           route && (
-            <section key={kind}>
-              <h3>{RACE_NAME[kind]}</h3>
-              <p class="hint">
-                {route.name} · {km(route.length)} km
-                {values &&
-                  ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
-              </p>
-              {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
-              {why && <p class="hint">{why}</p>}
-              <button class="primary" disabled={!!why} onClick={() => select(kind, route, id)}>
-                Ride the {kind} race
-              </button>
+            <section class="course" key={kind}>
+              <div class="course-head">
+                <div>
+                  <h3>{RACE_NAME[kind]}</h3>
+                  <p class="hint">
+                    {route.name} · {km(route.length)} km
+                    {values &&
+                      ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
+                  </p>
+                  {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
+                  {why && <p class="hint">{why}</p>}
+                </div>
+                <button
+                  class={kind === next ? 'primary' : undefined}
+                  disabled={!!why}
+                  onClick={() => select(kind, route, id)}
+                >
+                  Ride the {kind} race
+                </button>
+              </div>
             </section>
           ),
       )}

@@ -12,6 +12,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **New built-in routes:** NY Central Park, Porlock Toll Road, and Worthy Toll Road.
 - The ride picture is set in the app’s own font, and its main figures stand on milestones like those of the app: distance and ascent on a route, duration and TSS on a workout, and the result after a test.
 - Buttons have rounded corners again, to go with the milestone.
+- In **Race**, the calibration races have their buttons on the right like the other races, and only the one to ride next stands out.
 - **☰ → Backup data** saves all your data to one file and brings it in again, on this or another computer.
 - **The app is now called Parborne**, with a milestone as its icon. Your rides, settings, and profile stay. The two coach skills are now `parborne-coach-folder` and `parborne-coach-links`.
 - Races keep your power and heart rate for every second, on this device, so that they can go on the shared boards later.
