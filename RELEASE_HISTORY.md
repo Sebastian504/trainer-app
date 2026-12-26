@@ -4,6 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.22: Par and scores
 
+- The app has moved to **app.parborne.com**. What you saved at the old address does not follow by itself: import a backup of it (**☰ → Backup data**), install the app again, and choose your coach folder and trainer again.
 - **Race against par (beta).** Once your threshold power is measured, **Race** lists eight courses, each with your **par**: the time you should need on it. Your score is how far under or over par you finish, so that it means the same for a strong and a weak rider.
 - **Par rides with you** as a ghost, with the gap in seconds. You can have your best score ride beside it.
 - **A board of your own races** on every race course, and your **race form** in the Power profile after three ranked races.

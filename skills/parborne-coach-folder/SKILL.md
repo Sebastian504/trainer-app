@@ -328,7 +328,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
   "format": "trainer-app-profile",
   "version": 2,
   "updatedAt": "2026-12-19T16:32:00.000Z",
-  "appUrl": "https://sebastian504.github.io/trainer-app/",
+  "appUrl": "https://app.parborne.com/",
   "ability": {
     "state": "measured",
     "thresholdWatts": 232,

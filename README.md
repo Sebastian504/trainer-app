@@ -19,7 +19,7 @@ The [user guide](docs/user-guide.md) (also built into the app, linked from **☰
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173/trainer-app/ (add ?mock for a fake trainer and strap)
+npm run dev          # http://localhost:5173/ (add ?mock for a fake trainer and strap)
 ```
 
 1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
@@ -258,7 +258,7 @@ On the first run, a dialog asks whether you use virtual or physical gears, then 
 
 ### Deployment
 
-Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://sebastian504.github.io/trainer-app/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
+Every push to `main` is linted, tested, built and published to GitHub Pages by `.github/workflows/pages.yml`, at `https://app.parborne.com/`. Open that in Chrome and use "Install app" / "Add to Home screen" to put it on a phone or tablet. The sub-path comes from `base` in `vite.config.ts`; change it if the site moves. Any static host with HTTPS works.
 
 It is a static page: no backend, and no network calls apart from the map tiles behind a route and in the route overview (from OpenTopoMap, which can be turned off), set up as a PWA (the offline check is still on the roadmap). The only runtime dependencies are Preact and the Barlow font; the Garmin FIT SDK is used by the tests only.
 

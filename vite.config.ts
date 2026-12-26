@@ -7,9 +7,9 @@ import { appVersion, versionPlugin } from './build/version.ts';
 
 const version = appVersion();
 
-// The site is served from https://<user>.github.io/trainer-app/
+// The site is served from the root of https://app.parborne.com/
 export default defineConfig({
-  base: '/trainer-app/',
+  base: '/',
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     preact(),

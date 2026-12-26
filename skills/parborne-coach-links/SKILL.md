@@ -9,7 +9,7 @@ The rider uses a web app (Parborne) with a smart trainer. You give them a link i
 
 ## The link
 
-The base address is `https://sebastian504.github.io/trainer-app/`, unless the rider tells you they use another copy. After it come `#` and `key=value` pairs joined by `&`:
+The base address is `https://app.parborne.com/`, unless the rider tells you they use another copy. After it come `#` and `key=value` pairs joined by `&`:
 
 ```
 <base>#workout=builtin:sweet-spot-blocks&p.ftp=250&p.blocks=4
