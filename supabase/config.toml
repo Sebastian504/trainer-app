@@ -1,0 +1,15 @@
+# Supabase project of Parborne. Secrets never go in here: refer to them with env(NAME).
+project_id = "parborne"
+
+[auth.email]
+# 6 digits in parborne; parborne-dev keeps 8, so that a code shows which project sent it
+otp_length = 6
+otp_expiry = 600
+
+[auth.email.template.confirmation]
+subject = "Your Parborne sign-in code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.magic_link]
+subject = "Your Parborne sign-in code"
+content_path = "./supabase/templates/code.html"

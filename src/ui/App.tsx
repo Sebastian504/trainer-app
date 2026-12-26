@@ -11,6 +11,8 @@ import { ZonesDialog } from './ZonesDialog';
 import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
+import { Accounts, serverConfig } from '../account';
+import { AccountDialog } from './AccountDialog';
 import { BackupDialog } from './BackupDialog';
 import { HistoryPanel } from './HistoryPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -111,6 +113,11 @@ export function App({
   const [showDebug, setShowDebug] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [accounts] = useState(() => {
+    const server = serverConfig();
+    return server && new Accounts(server);
+  });
   const [showCal, setShowCal] = useState(false);
   const [showTest, setShowTest] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
@@ -537,6 +544,7 @@ export function App({
               items: [
                 { label: 'Settings', onSelect: () => setShowSettings(true) },
                 { label: 'Backup data', onSelect: () => setShowBackup(true) },
+                ...(accounts ? [{ label: 'Account', onSelect: () => setShowAccount(true) }] : []),
                 {
                   label: document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)',
                   onSelect: toggleFullscreen,
@@ -990,6 +998,10 @@ export function App({
 
       {showBackup && (
         <BackupDialog controller={c} riding={active} onClose={() => setShowBackup(false)} />
+      )}
+
+      {showAccount && accounts && (
+        <AccountDialog accounts={accounts} onClose={() => setShowAccount(false)} />
       )}
 
       {showKeys && <KeysInfo physical={physical} onClose={() => setShowKeys(false)} />}

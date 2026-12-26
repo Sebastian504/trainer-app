@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
