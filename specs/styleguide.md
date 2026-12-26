@@ -37,14 +37,13 @@ The tokens and components live in `src/ui/styles.css`.
 - Numbers use tabular figures.
 - Values are 600 or 700, everything else is 500.
 - Labels are sentence case. Do not set text in all caps.
-- The ride image (`src/rideImage.ts`) uses the system font, because it is drawn outside the page.
+- The ride image (`src/rideImage.ts`) uses the same font, shipped inside the picture (`src/cardFont.ts`), because it is drawn outside the page.
 
 ## Shape
 
-- **One slant.** Every slanted edge leans like `/`, never like `\`. Slanted: title bar buttons, the ERG badge, the gradient and difficulty − and + buttons, the shift buttons, and the gear box. Outer edges of the screen stay straight.
-- Dialogs, cards, inputs, and the device buttons keep rounded corners.
+- Buttons, badges, the gear box, dialogs, cards, and inputs have rounded corners. No slanted or clipped edges: they clash with the round head of the milestone.
 - Value tiles are not cards: they form a grid divided by 1 px lines.
-- A slanted element is clipped, so it has no border or outline. Show keyboard focus with an inset bar at the bottom. A button that waits for a second key press (Skip) gets a light frame that follows the slant.
+- Show keyboard focus with a light outline. A button that waits for a second key press (Skip) gets a light frame.
 
 ## Components
 
