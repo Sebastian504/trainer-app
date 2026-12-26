@@ -47,15 +47,16 @@ Par is the time the speed model gives for the course at **one steady power**, th
 
 ```
 P(T) = (CP + W′ / T) · f(T)
-f(T) = 1                    for T ≤ 40 min
-f(T) = (40 min / T)^0.07    for longer
+f(T) = 1                    for T ≤ 20 min
+f(T) = (20 min / T)^0.11    for longer
 ```
 
 `T` is par itself, so it is found by repeating: assume a time, ride the course at `P(T)` in the model, and take the result as the new `T`, until it changes by less than 0.1 s.
 
 - The model starts from rest and includes the course's wind, at 100 % difficulty.
 - Rider mass, bike mass, CdA, and crr are those of the ride. Par and the actual time use the same values, so they largely cancel.
-- `f` allows for CP overestimating what can be held for long. Its values are a first guess.
+- `f` allows for CP overestimating what can be held for long: a power law of the time. Set against the median records of 144 male professionals, with CP and W′ fitted to the same riders, it is within 1 % at 1 and 2 hours, 2 % at 3, and 3 % at 4. Amateurs probably fade more, so the values may still change. The same curve is used to raise and confirm the ability (FR-28.3).
+- Version 1 of the formula faded from 40 min by `^0.07`. Its scores still rank where par was 20 minutes or less, since it is unchanged there.
 - Par uses the ability at **Start** (FR-28.10). A rise during the ride does not change the score.
 - Par is also known at every position on the course: the time at which the par ride reaches it.
 

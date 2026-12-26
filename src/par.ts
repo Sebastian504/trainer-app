@@ -9,10 +9,7 @@ import { airForce, roadForce, TOP_SPEED_MPS, type Body } from './physics.ts';
 import { gradientAt, headwindAt, type Route } from './route.ts';
 
 /** Raised when a change of the formula changes par: earlier scores then no longer rank */
-export const PAR_VERSION = 1;
-/** CP holds this long; beyond it a rider fades */
-export const LONG_S = 40 * 60;
-export const LONG_EXPONENT = 0.07;
+export const PAR_VERSION = 2;
 const TOLERANCE_S = 0.1;
 
 export interface Ability {
@@ -21,9 +18,8 @@ export interface Ability {
   wprime: number;
 }
 
-/** P(T) = (CP + W′ / T) · f(T) */
-export const parPower = (a: Ability, seconds: number): number =>
-  powerAt(a, seconds) * Math.min(1, (LONG_S / seconds) ** LONG_EXPONENT);
+/** P(T) = (CP + W′ / T) · f(T), with the fade of `ability.ts` */
+export const parPower: (a: Ability, seconds: number) => number = powerAt;
 
 /** A ride's times at every `step` of the course, and at its end, seconds from Start */
 export interface Timeline {

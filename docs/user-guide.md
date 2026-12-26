@@ -183,7 +183,7 @@ Once your value is measured, **Race** lists the race courses instead.
 - **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power. Each race on the board, and each calibration race that counted, also keeps your power and heart rate for every second, on this device only.
 - **Race form** in **☰ → Power profile** is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
 
-The values behind par are a first guess and may still change.
+Nobody holds the same power for an hour as for 20 minutes, so beyond 20 minutes the expected power keeps falling, and par on a long climb allows for it. The values behind par are a first guess and may still change.
 
 You do not have to race. Enter a value in **☰ → Power profile**, or ride with none at all.
 

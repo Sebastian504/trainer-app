@@ -51,9 +51,16 @@ export interface Effort {
   raises?: 'cp' | 'wprime';
 }
 
+/** The model holds this long; beyond it power keeps falling, by a power law of the time */
+export const LONG_S = 20 * 60;
+export const LONG_EXPONENT = 0.11;
+
+/** The share of CP + W′ / T that is left at `seconds` */
+export const fadeAt = (seconds: number): number => Math.min(1, (LONG_S / seconds) ** LONG_EXPONENT);
+
 /** The power that can be held for `seconds`, W */
 export const powerAt = (v: { cp: number; wprime: number }, seconds: number): number =>
-  v.cp + (v.wprime * 1000) / seconds;
+  (v.cp + (v.wprime * 1000) / seconds) * fadeAt(seconds);
 
 const days = (from: string, to: number) => Math.floor((to - Date.parse(from)) / DAY);
 
@@ -90,12 +97,13 @@ export function fitAbility(short: Effort, long: Effort): Fit {
       message: `Ride the short race again: its ${Math.round(short.watts)} W was not higher than the ${Math.round(long.watts)} W of the long race, so it was probably not all out.`,
     };
   }
-  let cp =
-    (long.watts * long.seconds - short.watts * short.seconds) / (long.seconds - short.seconds);
+  // a long race beyond LONG_S is read without its fade
+  const longW = long.watts / fadeAt(long.seconds);
+  let cp = (longW * long.seconds - short.watts * short.seconds) / (long.seconds - short.seconds);
   let wprime = ((short.watts - cp) * short.seconds) / 1000;
   if (wprime < WPRIME_LIMITS.min || wprime > WPRIME_LIMITS.max) {
     wprime = Math.min(WPRIME_LIMITS.max, Math.max(WPRIME_LIMITS.min, wprime));
-    cp = long.watts - (wprime * 1000) / long.seconds;
+    cp = longW - (wprime * 1000) / long.seconds;
   }
   if (cp < THRESHOLD_LIMITS.min || cp > THRESHOLD_LIMITS.max) {
     return {
@@ -135,14 +143,16 @@ export function raiseBy(
 ): { cp: number; wprime: number } {
   if (e.watts <= powerAt(v, e.seconds)) return v;
   let { cp, wprime } = v;
+  // what the effort is worth on the unfaded curve: only efforts beyond LONG_S differ
+  const watts = e.watts / fadeAt(e.seconds);
   if (e.raises ? e.raises === 'wprime' : e.seconds < RAISE_DURATIONS[1]) {
-    wprime = ((e.watts - cp) * e.seconds) / 1000;
+    wprime = ((watts - cp) * e.seconds) / 1000;
     if (wprime > WPRIME_LIMITS.max) {
       wprime = WPRIME_LIMITS.max;
-      cp = e.watts - (wprime * 1000) / e.seconds;
+      cp = watts - (wprime * 1000) / e.seconds;
     }
   } else {
-    cp = e.watts - (wprime * 1000) / e.seconds;
+    cp = watts - (wprime * 1000) / e.seconds;
   }
   return { cp: Math.max(v.cp, Math.min(THRESHOLD_LIMITS.max, cp)), wprime };
 }

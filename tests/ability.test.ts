@@ -5,6 +5,7 @@ import {
   measuredAbility,
   powerAt,
   raiseBy,
+  withEfforts,
   stateOf,
   valuesAt,
   withRide,
@@ -79,6 +80,39 @@ describe('raising (FR-28.3)', () => {
         expect(r.wprime).toBeGreaterThanOrEqual(v.wprime);
       }
     }
+  });
+});
+
+describe('the fade beyond 20 minutes (FR-29)', () => {
+  const v = { cp: 217, wprime: 13.2 };
+  const HOUR = 3600;
+  const atHour = powerAt(v, HOUR);
+
+  it('leaves efforts up to 20 minutes on CP + W′ / T', () => {
+    expect(powerAt(v, 1200)).toBeCloseTo(217 + 13200 / 1200, 6);
+    expect(atHour).toBeCloseTo((217 + 13200 / HOUR) * (1 / 3) ** 0.11, 6);
+  });
+
+  it('takes an hour ridden at the curve as a confirmation, not as a rise', () => {
+    const later = T0 + 130 * DAY;
+    const a = withEfforts(measured(), [{ seconds: HOUR, watts: atHour * 0.99 }], later);
+    expect(a.confirmedAt).toBe(new Date(later).toISOString());
+    expect(a.cp).toBeCloseTo(217 * 0.99, 6);
+  });
+
+  it('raises CP by what a long effort is worth without the fade', () => {
+    const up = raiseBy(v, { seconds: HOUR, watts: atHour * 1.05 });
+    expect(powerAt(up, HOUR)).toBeCloseTo(atHour * 1.05, 6);
+    expect(up.wprime).toBe(v.wprime);
+  });
+
+  it('fits a long race of more than 20 minutes to the same curve', () => {
+    const f = fitAbility(
+      { seconds: 180, watts: powerAt(v, 180) },
+      { seconds: 1800, watts: powerAt(v, 1800) },
+    );
+    expect(f.ok && f.cp).toBeCloseTo(217, 6);
+    expect(f.ok && f.wprime).toBeCloseTo(13.2, 6);
   });
 });
 

@@ -80,6 +80,8 @@ After every recorded ride, of any kind, the app takes the best average power ove
 - **3 minutes:** `W′ = (P − CP) · T`. What exceeds 50 kJ goes to CP.
 - **7, 12, and 20 minutes:** `CP = P − W′ / T`.
 
+Beyond 20 minutes (a long race) the curve is `(CP + W′ / T) · (20 min / T)^0.11` (FR-29), so `P` is divided by that last factor before the formulas above, in the first fit too.
+
 So neither number ever falls because of a good effort. The rider is told after the ride: "Your threshold power is now 238 W (was 232 W). You're stronger than we thought." A rise applies at once and is kept if the ride is deleted from the history.
 
 ### Decline

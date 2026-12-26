@@ -45,8 +45,8 @@ describe('par (FR-29.1)', () => {
   });
 
   it('allows for fading beyond 40 minutes', () => {
-    expect(parPower(rider, 2400)).toBeCloseTo(200 + 15000 / 2400, 6);
-    expect(parPower(rider, 4800)).toBeCloseTo((200 + 15000 / 4800) * 0.5 ** 0.07, 6);
+    expect(parPower(rider, 1200)).toBeCloseTo(200 + 15000 / 1200, 6);
+    expect(parPower(rider, 4800)).toBeCloseTo((200 + 15000 / 4800) * 0.25 ** 0.11, 6);
   });
 
   it('is shorter with more threshold power, and longer with more mass on a climb', () => {
@@ -166,6 +166,13 @@ describe('scores and boards (FR-29.3, FR-29.5, FR-29.7)', () => {
     const old = entry({ parVersion: 0, score: -0.5 });
     expect(boardOf([old]).earlier).toEqual([old]);
     expect(boardOf([old]).ranked).toEqual([]);
+  });
+
+  it('still ranks a score of the first formula where its par has not changed', () => {
+    const short = entry({ parVersion: 1, par: 1200 });
+    const long = entry({ parVersion: 1, par: 1201 });
+    expect(boardOf([short, long]).ranked).toEqual([short]);
+    expect(boardOf([short, long]).earlier).toEqual([long]);
   });
 
   it('takes form from the best 5 of the last 10 ranked races, and needs 3', () => {

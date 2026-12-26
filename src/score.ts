@@ -2,6 +2,7 @@
  * The score of a race (FR-29.3), whether it ranks, a board of your own races (FR-29.5), and race
  * form (FR-29.7). Pure and free of browser APIs, so that a server can run it.
  */
+import { LONG_S } from './ability.ts';
 import { PAR_VERSION, parPower, type Ability } from './par.ts';
 import { SPEED_MODEL_VERSION } from './physics.ts';
 
@@ -103,8 +104,10 @@ export function unofficialOf(
   return state === 'measured' ? undefined : state;
 }
 
+// version 1 faded from 40 min: up to LONG_S its par is the same as today's, so it still ranks
 const isCurrent = (e: BoardEntry) =>
-  e.model === SPEED_MODEL_VERSION && e.parVersion === PAR_VERSION;
+  e.model === SPEED_MODEL_VERSION &&
+  (e.parVersion === PAR_VERSION || (e.parVersion === 1 && e.par <= LONG_S));
 const byScore = (a: BoardEntry, b: BoardEntry) => a.score - b.score || a.date - b.date;
 
 export interface Board {
