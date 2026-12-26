@@ -1,7 +1,7 @@
 import { APP_VERSION } from '../appUpdate';
 import { backdrop } from './backdrop';
 
-const SOURCE_URL = 'https://github.com/Sebastian504/trainer-app';
+const SOURCE_URL = 'https://github.com/Sebastian504/parborne';
 
 /** The app's name and version, reached from the settings */
 export function AboutDialog(props: { onClose: () => void }) {
